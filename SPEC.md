@@ -23,9 +23,8 @@ A supplement to the [README](README.md). What the README already says is not rep
 
 Lines are classified top to bottom, in this order. The "previous node" is the last node before the line (list items included).
 
-1. Empty or whitespace only: a blank line.
-2. The previous node has something on its first line, its value has not ended,
-   the line has the same number of tabs, and a space follows the tabs: a value line.
+1. A multi-line quoted value is open: a value line, or the line that closes it.
+2. Empty or whitespace only: a blank line.
 3. `#` follows the tabs: a comment.
 4. Anything else: a node.
 
@@ -49,10 +48,9 @@ Blank lines are skipped. A comment may have any number of tabs.
 
 | Value | Read as |
 |---|---|
-| One line, starts with `"` and ends with `"` | quoted |
-| One line, starts with `[` and ends with `]` | value list |
-| One line, only `"` | error |
-| Has value lines, and the first line is only `"` | multi-line quoted |
+| Starts with `"` and ends with `"` | quoted |
+| Starts with `[` and ends with `]` | value list |
+| Only `"` | multi-line quoted; the lines that follow belong to it |
 | Anything else | plain |
 
 A value that merely starts with `"` or `[` is plain.
@@ -63,14 +61,6 @@ say: "yes" he said
 ```
 
 To write a string whose whole shape is `"…"` or `[…]`, quote it (`"[todo]"`).
-
-## Value lines
-
-- A blank line between value lines is part of the value (an empty line). Blank lines after the last value line are dropped.
-- Value lines are contiguous. Only blank lines may come between them. A node or a comment ends them.
-- Only a node with something on its first line can have value lines.
-- A value with value lines is not interpreted (except multi-line quoted).
-  It is plain even if a line looks like `name: value` or starts with `#`, `"`, or `[`.
 
 ## Quoted
 
@@ -88,14 +78,19 @@ To write a string whose whole shape is `"…"` or `[…]`, quote it (`"[todo]"`)
 
 Multi-line:
 
-- A first line that is only `"` opens it. The last value line must be only `"`.
+- A value that is only `"` opens it. A line that has one more tab than the node and then only `"` closes it.
+- Every line in between is a value line: a line of the value. Nothing in between is a comment or a node.
+- A value line has at least one more tab than the node. That many tabs are removed; the rest is the line.
+- A blank line in between is an empty line of the value. It needs no tabs.
 - The line breaks of the opening and closing lines are not part of the value. For an empty line at the start or end, put a blank line inside.
+- The escapes apply on each line. A value line that is only `"` is written `\"`.
 - For trailing whitespace, write `\u{20}` or `\t`.
+- An item of a list opens it with `- "`. Its value lines are one tab deeper than the `-`.
 
 ## list
 
 - Something must follow `- `. A line with only `-`, or `-red`, is an error.
-- An item is a node without a name. It can have value lines and children, like `name: value`.
+- An item is a node without a name. It can have a multi-line value and children, like `name: value`.
 - To give items names, do not use a list; repeat nodes with the same name.
 
 ## value list
@@ -129,8 +124,7 @@ An ordered tree. A node has:
 | Error | Example |
 |---|---|
 | Invalid UTF-8, or a character that cannot be written directly | control characters, CR without LF |
-| A line that is not a value line starts with a space | depth written with spaces; a line starting with a space after a node without a value, a child, or a comment |
-| Too few spaces on a value line | fewer than 6 spaces on the line after `item: apple` |
+| A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
 | Too deep | two or more tabs deeper than the previous node; tabs on the first line |
 | Not a node | a character not allowed in a name; neither `:` nor `!` |
 | No space after `:` or `-` | `name:value`, `-red` |
@@ -138,7 +132,7 @@ An ordered tree. A node has:
 | Text or children after `name!` | `closed! x` |
 | Nothing in a list item | a line with only `-`; `-!` |
 | Named nodes and list items mixed | `name: blue` next to `- red` |
-| Unclosed quote | a value that is only `"`; `"abc\"`; multi-line whose last line is not only `"` |
+| Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the file, before the closing `"` |
 | Unescaped `"` inside quotes | `"yes" and "no"` |
 | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |
 | Empty item in a value list | `[a, , b]`, `[a, b,]` |
