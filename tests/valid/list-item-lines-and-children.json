@@ -1,0 +1,15 @@
+{
+  "list": [
+    {
+      "value": "item\nmore",
+      "children": [
+        {
+          "name": "note",
+          "value": "x",
+          "line": 3
+        }
+      ],
+      "line": 1
+    }
+  ]
+}

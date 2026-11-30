@@ -1,0 +1,26 @@
+{
+  "children": [
+    {
+      "name": "mix",
+      "list": [
+        {
+          "value": "New York",
+          "line": 1
+        },
+        {
+          "value": "Tokyo, Japan",
+          "line": 1
+        },
+        {
+          "value": "",
+          "line": 1
+        },
+        {
+          "value": "say \"hi\"",
+          "line": 1
+        }
+      ],
+      "line": 1
+    }
+  ]
+}

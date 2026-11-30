@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.ag text eol=lf
+# Test inputs are kept byte for byte (CRLF, BOM, invalid UTF-8).
+tests/** -text

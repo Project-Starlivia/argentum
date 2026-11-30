@@ -1,0 +1,18 @@
+{
+  "children": [
+    {
+      "name": "tags",
+      "list": [
+        {
+          "value": "red",
+          "line": 1
+        },
+        {
+          "value": "blue",
+          "line": 1
+        }
+      ],
+      "line": 1
+    }
+  ]
+}

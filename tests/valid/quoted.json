@@ -1,0 +1,24 @@
+{
+  "children": [
+    {
+      "name": "sep",
+      "value": ", ",
+      "line": 1
+    },
+    {
+      "name": "empty",
+      "value": "",
+      "line": 2
+    },
+    {
+      "name": "say",
+      "value": "he said \"yes\"\n",
+      "line": 3
+    },
+    {
+      "name": "t",
+      "value": "\t\\A😀",
+      "line": 4
+    }
+  ]
+}

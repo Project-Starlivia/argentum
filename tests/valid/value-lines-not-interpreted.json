@@ -1,0 +1,9 @@
+{
+  "children": [
+    {
+      "name": "a",
+      "value": "x\n# not comment\nb: c\n\"q\"",
+      "line": 1
+    }
+  ]
+}

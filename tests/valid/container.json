@@ -1,0 +1,15 @@
+{
+  "children": [
+    {
+      "name": "shop",
+      "children": [
+        {
+          "name": "open",
+          "value": "9:00",
+          "line": 2
+        }
+      ],
+      "line": 1
+    }
+  ]
+}

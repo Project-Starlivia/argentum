@@ -1,0 +1,4 @@
+sep: ", "
+empty: ""
+say: "he said \"yes\"\n"
+t: "\t\\\u{41}\u{1F600}"

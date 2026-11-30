@@ -1,0 +1,22 @@
+{
+  "children": [
+    {
+      "name": "l",
+      "list": [
+        {
+          "value": "key: value",
+          "line": 2
+        },
+        {
+          "value": "stop!",
+          "line": 3
+        },
+        {
+          "value": "- a",
+          "line": 4
+        }
+      ],
+      "line": 1
+    }
+  ]
+}
