@@ -18,6 +18,7 @@
 	--bad: #b3261e;
 	--bad-bg: #fbeae8;
 	--ok: #2e6b3f;
+	--str: #2e6b3f;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -33,6 +34,7 @@
 		--bad: #f2857c;
 		--bad-bg: #3a2220;
 		--ok: #7fc491;
+		--str: #8fcf9f;
 	}
 }
 * { box-sizing: border-box; }
@@ -94,15 +96,10 @@ section {
 .bar button:focus-visible, textarea:focus-visible { outline: 2px solid var(--name); outline-offset: -2px; }
 .mono, textarea, pre { font: 13px/1.6 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; tab-size: 4; }
 textarea {
-	flex: 1;
 	width: 100%;
-	border: 0;
+	height: 100%;
 	resize: none;
-	padding: 12px;
 	background: transparent;
-	color: var(--ink);
-	white-space: pre;
-	overflow: auto;
 }
 #out { flex: 1; overflow: auto; padding: 12px; }
 #status { color: var(--ok); }
@@ -119,7 +116,30 @@ textarea {
 	text-align: left;
 }
 .error b { display: block; }
-pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+#out pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.editor { position: relative; flex: 1; min-height: 0; }
+.editor pre, .editor textarea {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	padding: 12px;
+	border: 0;
+	white-space: pre;
+	overflow: auto;
+}
+.editor pre { pointer-events: none; overflow: hidden; color: var(--ink); }
+.editor textarea { color: transparent; caret-color: var(--ink); }
+.editor textarea::selection { color: transparent; background: color-mix(in srgb, var(--name) 30%, transparent); }
+.tk-name { color: var(--name); font-weight: 600; }
+.tk-punct { color: var(--dim); }
+.tk-bang, .tk-dash { color: var(--mark); font-weight: 600; }
+.tk-string { color: var(--str); }
+.tk-escape { color: var(--mark); }
+.tk-comment { color: var(--dim); font-style: italic; }
+.tk-invalid { color: var(--bad); text-decoration: underline wavy var(--bad); }
+.tk-tab { box-shadow: inset 1px 0 var(--line); }
+.tk-align { background-image: radial-gradient(circle, var(--dim) 0.7px, transparent 1px); background-size: 1ch 100%; opacity: 0.55; }
+.tk-errline { background: var(--bad-bg); }
 ul.tree, ul.tree ul { list-style: none; margin: 0; padding: 0; }
 ul.tree ul { margin-left: 9px; padding-left: 14px; border-left: 1px solid var(--line); }
 ul.tree li { padding: 1px 0; }
@@ -143,7 +163,10 @@ ul.tree li { padding: 1px 0; }
 <main>
 	<section>
 		<div class="bar"><span>.ag</span><span class="grow"></span><button id="reset" type="button">Sample</button></div>
-		<textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Argentum source"></textarea>
+		<div class="editor">
+			<pre id="hl" class="mono" aria-hidden="true"></pre>
+			<textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Argentum source"></textarea>
+		</div>
 	</section>
 	<section>
 		<div class="bar">

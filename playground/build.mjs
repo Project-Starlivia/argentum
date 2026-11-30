@@ -7,7 +7,7 @@ const here = import.meta.dirname
 const read = (p) => readFileSync(join(here, p), 'utf8')
 
 const parser = stripTypeScriptTypes(read('../packages/argentum/src/index.ts'))
-const script = `${parser}\n${read('src/app.js')}`
+const script = [parser, read('src/highlight.js'), read('src/app.js')].join('\n')
 const html = read('src/index.html').replace('/*SCRIPT*/', () => script)
 
 mkdirSync(join(here, 'dist'), { recursive: true })
@@ -18,7 +18,7 @@ console.log('wrote dist/index.html', html.length, 'bytes')
 const embedCss = `<style>
 :root { --bg: transparent; --panel: var(--card); --ink: var(--foreground); --dim: var(--muted-foreground, #888);
 	--line: var(--border); --chip: var(--secondary); --value: var(--foreground); --name: var(--info); --mark: var(--warning);
-	--bad: var(--destructive); --bad-bg: var(--destructive-surface); --ok: var(--success); }
+	--bad: var(--destructive); --bad-bg: var(--destructive-surface); --ok: var(--success); --str: var(--success); }
 html, body { height: auto; }
 body { display: block; background: none; }
 header { padding: 0 0 10px; border: 0; }

@@ -22,6 +22,7 @@ const SAMPLE = [
 ].join('\n')
 
 const src = document.getElementById('src')
+const hl = document.getElementById('hl')
 const out = document.getElementById('out')
 const status = document.getElementById('status')
 const viewTree = document.getElementById('view-tree')
@@ -77,8 +78,10 @@ function update() {
 	let root
 	try {
 		root = parse(src.value)
+		hl.innerHTML = highlight(src.value, 0)
 	} catch (err) {
 		if (!(err instanceof ArgentumError)) throw err
+		hl.innerHTML = highlight(src.value, err.line)
 		status.textContent = 'Error'
 		status.className = 'bad'
 		const box = el('button', 'error mono')
@@ -126,6 +129,10 @@ src.addEventListener('keydown', (e) => {
 	}
 })
 src.addEventListener('input', update)
+src.addEventListener('scroll', () => {
+	hl.scrollTop = src.scrollTop
+	hl.scrollLeft = src.scrollLeft
+})
 viewTree.addEventListener('click', () => setView('tree'))
 viewJson.addEventListener('click', () => setView('json'))
 document.getElementById('reset').addEventListener('click', () => {
