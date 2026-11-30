@@ -1,3 +1,5 @@
+<p align="center"><img src="logo.svg" alt="Argentum" height="160"></p>
+
 [日本語](README_JA.md)
 
 # About
@@ -148,3 +150,5 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 | A list and `name: value` cannot be mixed | `name: blue` next to `- red` is an error |
 
 Details: [SPEC.md](SPEC.md).
+
+<sub>Logo typeface: [ERUP-type](https://suzumi-bato.booth.pm/) by すずみばと書林</sub>
