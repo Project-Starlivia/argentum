@@ -150,5 +150,3 @@ value も子もない。flag として使う。
 | list と `name: value` は混ぜられない | `- 赤` の隣に `name: 青` はエラー |
 
 詳細: [SPEC.md](SPEC.md)。
-
-<sub>ロゴの書体: [ERUP-type](https://suzumi-bato.booth.pm/)（すずみばと書林）</sub>
