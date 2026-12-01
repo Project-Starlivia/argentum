@@ -16,22 +16,10 @@ fn is_digit(c : UInt16) -> Bool {
 }
 
 ///|
-/// The first half of a surrogate pair.
-fn is_high_surrogate(c : UInt16) -> Bool {
-  c >= 0xD800 && c <= 0xDBFF
-}
-
-///|
-/// The second half of a surrogate pair.
-fn is_low_surrogate(c : UInt16) -> Bool {
-  c >= 0xDC00 && c <= 0xDFFF
-}
-
-///|
 /// Whether a code point is a character: up to U+10FFFF, and not half of a
 /// surrogate pair.
 fn is_scalar_value(code : Int32) -> Bool {
-  code <= 0x10FFFF && !(code >= 0xD800 && code <= 0xDFFF)
+  code <= 0x10FFFF && !code.is_surrogate()
 }
 
 ///|
@@ -95,11 +83,11 @@ fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
         help="write it as `\\u{\{hex(c.to_int(), 1)}}` inside quotes",
       )
     }
-    if is_high_surrogate(c) && i + 1 < n && is_low_surrogate(s[i + 1]) {
+    if c.is_leading_surrogate() && i + 1 < n && s[i + 1].is_trailing_surrogate() {
       i += 2
       continue
     }
-    if is_high_surrogate(c) || is_low_surrogate(c) {
+    if c.is_surrogate() {
       raise fail(
         BadChar,
         line,
@@ -115,17 +103,7 @@ fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
 ///|
 /// Upper-case hex, at least `width` digits.
 fn hex(value : Int32, width : Int32) -> String {
-  let digits = "0123456789ABCDEF"
-  let out = StringBuilder()
-  let mut shift = 20
-  while shift >= 0 {
-    let digit = (value >> shift) & 0xF
-    if digit != 0 || !out.is_empty() || shift < width * 4 {
-      write_unit(out, digits.at(digit))
-    }
-    shift -= 4
-  }
-  out.to_string()
+  value.to_string(radix=16).to_upper().pad_start(width, '0')
 }
 
 ///|

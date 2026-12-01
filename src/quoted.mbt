@@ -74,7 +74,7 @@ fn unescape(
         }
       _ => {
         // The whole character after the `\\`, which may be two units.
-        let after = if is_high_surrogate(e) && i < end { i + 1 } else { i }
+        let after = if e.is_leading_surrogate() && i < end { i + 1 } else { i }
         raise fail(
           BadEscape,
           line,
