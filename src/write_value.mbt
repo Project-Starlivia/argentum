@@ -7,11 +7,13 @@ fn check_value(value : String) -> Unit raise WriteError {
   let mut i = 0
   while i < n {
     let c = value.at(i)
-    if is_high_surrogate(c) && i + 1 < n && is_low_surrogate(value.at(i + 1)) {
+    if c.is_leading_surrogate() &&
+      i + 1 < n &&
+      value.at(i + 1).is_trailing_surrogate() {
       i += 2
       continue
     }
-    if is_high_surrogate(c) || is_low_surrogate(c) {
+    if c.is_surrogate() {
       raise WriteError("a value has half of a surrogate pair")
     }
     i += 1
