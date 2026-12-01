@@ -10,8 +10,8 @@
 ///
 /// What cannot be written at all is an error:
 ///
-/// - a name that is not a name
-/// - a value with half of a surrogate pair
+/// - an empty name
+/// - a name or a value with half of a surrogate pair
 pub fn write(file : Array[Block]) -> String raise WriteError {
   let out = StringBuilder()
   let mut first = true
@@ -67,8 +67,7 @@ fn write_named_line(
   named : Named,
   depth : Int32,
 ) -> Unit raise WriteError {
-  check_name(named.name())
-  out.write_string(named.name())
+  write_name(out, named.name())
   match named {
     Value(value~, ..) => {
       out.write_string(": ")
@@ -125,13 +124,19 @@ fn indent(out : StringBuilder, depth : Int32) -> Unit {
 }
 
 ///|
-fn check_name(name : String) -> Unit raise WriteError {
-  let mut ok = !name.is_empty()
-  for i in 0..<name.length() {
-    let c = name.at(i)
-    ok = ok && (is_lower(c) || (i > 0 && (is_digit(c) || c == '-')))
+/// Writes a name: as it is if it is only letters, digits, and characters
+/// above ASCII, and in quotes otherwise.
+fn write_name(out : StringBuilder, name : String) -> Unit raise WriteError {
+  if name.is_empty() {
+    raise WriteError("an empty name")
   }
-  if !ok {
-    raise WriteError("not a name: `\{name.escape()}`")
+  check_pairs(name, "name")
+  let n = name.length()
+  if name_end(name[:], 0, n) == n {
+    out.write_string(name)
+  } else {
+    out.write_char('"')
+    write_escaped(out, name, 0, n, false)
+    out.write_char('"')
   }
 }
