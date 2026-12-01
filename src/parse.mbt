@@ -124,11 +124,11 @@ fn read_named_lines(
 ) -> Array[Named] raise ParseError {
   let all : Array[Named] = []
   while true {
-    guard next_in_block(lines, depth, Anything) is Some((l, Named(form))) else {
+    guard next_in_block(lines, depth, Anything) is Some((l, Named(part))) else {
       break
     }
     lines.take(depth)
-    all.push(read_named(lines, l, form))
+    all.push(read_named(lines, l, part))
   }
   all
 }
@@ -146,9 +146,9 @@ fn read_list_items(
     }
     match kind {
       Named(_) => break
-      NamedListItem(form) => {
+      NamedListItem(part) => {
         lines.take(depth)
-        all.push(ListItem::Named(read_named(lines, l, form)))
+        all.push(ListItem::Named(read_named(lines, l, part)))
       }
       UnnamedListItem(start) => {
         lines.take(depth)
@@ -165,7 +165,7 @@ fn read_list_items(
 /// ended: at a shallower line, or at the end of the text.
 ///
 /// Whatever is wrong with the line itself is an error here: its indentation,
-/// its form, and being below a line that nothing can be below.
+/// its kind, and being below a line that nothing can be below.
 fn next_in_block(
   lines : Lines,
   depth : Int32,
@@ -244,11 +244,11 @@ fn next_in_block(
 fn read_named(
   lines : Lines,
   l : Line,
-  form : NamedForm,
+  part : NamePart,
 ) -> Named raise ParseError {
-  let name = form.name
+  let name = part.name
   let line = l.number
-  match form.ending {
+  match part.ending {
     Bang => {
       read_below(lines, l.depth + 1, NothingAfterBang) |> ignore
       Flag(name~, line~)
@@ -258,8 +258,8 @@ fn read_named(
         raise fail(
           NoChildren,
           line,
-          form.from,
-          form.to,
+          part.from,
+          part.to,
           "`\{name}:` has nothing below it",
           help="write `\{name}!` if there is nothing",
         )

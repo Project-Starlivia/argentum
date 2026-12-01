@@ -4,16 +4,16 @@
 /// What a line is, before its value is read.
 priv enum LineKind {
   /// `name: value`, `name:`, `name!`
-  Named(NamedForm)
+  Named(NamePart)
   /// `- name: value`, `- name:`, `- name!`
-  NamedListItem(NamedForm)
+  NamedListItem(NamePart)
   /// `- value`: where the value starts in the line.
   UnnamedListItem(Int32)
 }
 
 ///|
 /// A name, and what follows it on the line.
-priv struct NamedForm {
+priv struct NamePart {
   name : String
   /// Where the name and its `:` or `!` are in the line, to point at them.
   from : Int32
