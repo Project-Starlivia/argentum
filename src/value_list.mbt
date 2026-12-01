@@ -82,12 +82,7 @@ fn read_list_item(
     return (InlineList(items), after)
   }
   if at < end && s[at] == '"' {
-    // Up to the closing `"`. A `\` takes the next character with it.
-    let mut close = at + 1
-    while close < end && s[close] != '"' {
-      close += if s[close] == '\\' { 2 } else { 1 }
-    }
-    if close >= end {
+    guard closing_quote(s, at, end) is Some(close) else {
       raise fail(
         UnclosedQuote,
         line,

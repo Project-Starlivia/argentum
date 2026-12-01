@@ -48,6 +48,7 @@ fn name_end(s : StringView, from : Int32, end : Int32) -> Int32 {
 
 ///|
 /// The index of the `"` that closes the quotes opened at `s[from]`, if any.
+/// A `\` takes the next character with it.
 fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32? {
   let mut i = from + 1
   while i < end {
