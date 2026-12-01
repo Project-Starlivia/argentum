@@ -52,8 +52,8 @@ fn random_named(rng : Rng, budget : Int32) -> Array[@argentum.Named] {
     let named : @argentum.Named = if rng.below(3) > 0 {
       Pair(name~, value=random_value(rng), block~, line=0)
     } else if rng.below(6) == 0 {
-      // `name: []`
-      Group(name~, block=List([]), line=0)
+      // `name: [a, b]`
+      InlineList(name~, items=random_inline_list(rng, budget), line=0)
     } else {
       match block {
         Some(block) => Group(name~, block~, line=0)
@@ -70,7 +70,7 @@ fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.ListItem] {
   let items : Array[@argentum.ListItem] = []
   for i = 1 + rng.below(4); i > 0; i = i - 1 {
     match rng.below(6) {
-      0 => items.push(Nested(random_inline_list(rng, budget), line=0))
+      0 => items.push(InlineList(random_inline_list(rng, budget), line=0))
       1 | 2 =>
         // `- name: value`, `- name:`, `- name!`
         for named in random_named(rng, budget)[0:1] {
@@ -86,11 +86,11 @@ fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.ListItem] {
 }
 
 ///|
-fn random_inline_list(rng : Rng, budget : Int32) -> Array[@argentum.NestedItem] {
-  let list : Array[@argentum.NestedItem] = []
+fn random_inline_list(rng : Rng, budget : Int32) -> Array[@argentum.Inline] {
+  let list : Array[@argentum.Inline] = []
   for i = rng.below(4); i > 0; i = i - 1 {
     if budget > 0 && rng.below(4) == 0 {
-      list.push(Nested(random_inline_list(rng, budget - 1)))
+      list.push(InlineList(random_inline_list(rng, budget - 1)))
     } else {
       list.push(Value(random_value(rng)))
     }
@@ -151,14 +151,23 @@ test "write: the forms that are chosen" {
     pair("g", "C:\\Users", None),
     pair("h", "a\tb\u{1}", None),
     flag("i"),
-    group("j", List([])),
+    InlineList(name="j", items=[], line=0),
+    InlineList(
+      name="m",
+      items=[Value("a b"), Value("x: y"), Value("z!")],
+      line=0,
+    ),
     pair("k", "l1\nl2 \n\n\tz\"\\", Some(Named([pair("n", "\n", None)]))),
     group(
       "l",
       List([
         item("x", None),
         item("a\nb", Some(List([item("- y", None)]))),
-        Nested([Value("1"), Value("a,b"), Value(""), Nested([])], line=0),
+        InlineList(
+          [Value("1"), Value("a,b"), Value(""), InlineList([])],
+          line=0,
+        ),
+        Named(InlineList(name="tags", items=[Value("a")], line=0)),
         Named(pair("color", "blue", None)),
         Named(flag("stop")),
         Named(group("g", Named([pair("a", "1", None)]))),
@@ -186,6 +195,7 @@ test "write: the forms that are chosen" {
     #|h: "a\tb\u{1}"
     #|i!
     #|j: []
+    #|m: [a b, x: y, z!]
     #|k: "
     #|	l1
     #|	l2\u{20}
@@ -204,6 +214,7 @@ test "write: the forms that are chosen" {
     #|		"
     #|		- "- y"
     #|	- [1, "a,b", "", []]
+    #|	- tags: [a]
     #|	- color: blue
     #|	- stop!
     #|	- g:
@@ -245,7 +256,8 @@ test "write: what the types allow but no text reads back as is an error" {
   assert_true(cannot_write(Named([flag("1a")])))
   assert_true(cannot_write(Named([flag("a b")])))
   assert_true(cannot_write(Named([pair("a:", "x", None)])))
-  assert_true(cannot_write(Named([group("A", List([]))])))
+  assert_true(cannot_write(Named([InlineList(name="A", items=[], line=0)])))
+  assert_true(cannot_write(Named([group("a", List([]))])))
   // Empty blocks
   assert_true(cannot_write(List([])))
   assert_true(cannot_write(Named([group("a", Named([]))])))

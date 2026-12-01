@@ -4,7 +4,7 @@
 /// back as is an error:
 ///
 /// - a name that is not a name
-/// - an empty list at the top level, or below a pair or an item
+/// - `List([])`: an empty list is written as the inline list `[]`
 /// - `Named([])` anywhere but the top level
 /// - a value with a lone surrogate
 pub fn write(root : Block) -> String raise WriteError {
@@ -54,10 +54,14 @@ fn write_named_line(
       write_below(out, block, depth + 1)
     }
     Flag(..) => out.write_string("!\n")
-    Group(block=List([]), ..) => out.write_string(": []\n")
     Group(block~, ..) => {
       out.write_string(":\n")
       write_below(out, Some(block), depth + 1)
+    }
+    InlineList(items~, ..) => {
+      out.write_string(": ")
+      write_inline_list(out, items)
+      out.write_char('\n')
     }
   }
 }
@@ -77,7 +81,7 @@ fn write_list_item(
       write_below(out, block, depth + 1)
     }
     Named(named) => write_named_line(out, named, depth)
-    Nested(list, ..) => {
+    InlineList(list, ..) => {
       write_inline_list(out, list)
       out.write_char('\n')
     }
@@ -96,7 +100,9 @@ fn write_below(
     Some(Named([])) =>
       raise WriteError("a block of named lines cannot be empty; use a flag")
     Some(List([])) =>
-      raise WriteError("an empty list can only be the block of a group")
+      raise WriteError(
+        "a list on lines cannot be empty; an empty list is the inline list `[]`",
+      )
     Some(Named(lines)) =>
       for named in lines {
         write_named(out, named, depth)
@@ -265,7 +271,7 @@ fn write_escaped(
 /// Writes an inline list, `[a, "b c", [d]]`.
 fn write_inline_list(
   out : StringBuilder,
-  list : Array[NestedItem],
+  list : Array[Inline],
 ) -> Unit raise WriteError {
   out.write_char('[')
   for i = 0; i < list.length(); i = i + 1 {
@@ -283,7 +289,7 @@ fn write_inline_list(
           out.write_char('"')
         }
       }
-      Nested(inner) => write_inline_list(out, inner)
+      InlineList(inner) => write_inline_list(out, inner)
     }
   }
   out.write_char(']')
