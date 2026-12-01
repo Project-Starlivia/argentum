@@ -137,8 +137,8 @@ fn read_block(
           help="a line written with a value list has nothing below it",
         )
     }
-    let item = !(form is Line(_))
-    if item && !named.is_empty() {
+    let list_item = !(form is Named(_))
+    if list_item && !named.is_empty() {
       raise fail(
         Mixed,
         l.number,
@@ -148,7 +148,7 @@ fn read_block(
         help="the lines of one block all start with `- `, or none does",
       )
     }
-    if !item && !items.is_empty() {
+    if !list_item && !items.is_empty() {
       raise fail(
         Mixed,
         l.number,
@@ -162,9 +162,9 @@ fn read_block(
     r.at += 1
     r.last_depth = depth
     match form {
-      Line(head) => named.push(read_named(r, l, head))
-      NamedItem(head) => items.push(ListItem::Named(read_named(r, l, head)))
-      Item(start) => items.push(read_item(r, l, start))
+      Named(head) => named.push(read_named(r, l, head))
+      NamedListItem(head) => items.push(ListItem::Named(read_named(r, l, head)))
+      UnnamedListItem(start) => items.push(read_unnamed(r, l, start))
     }
   }
   if !named.is_empty() {
@@ -216,7 +216,11 @@ fn read_named(r : Reader, l : Line, head : Head) -> Named raise ParseError {
 ///|
 /// Reads a list item without a name, already taken, and the block below it.
 /// Its value starts at `l.text[start]`.
-fn read_item(r : Reader, l : Line, start : Int32) -> ListItem raise ParseError {
+fn read_unnamed(
+  r : Reader,
+  l : Line,
+  start : Int32,
+) -> ListItem raise ParseError {
   let line = l.number
   match read_right(r, l, start) {
     Text(value) => {
