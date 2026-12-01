@@ -126,3 +126,25 @@ pub impl Show for WriteError with fn output(self, logger) {
   let WriteError(message) = self
   logger.write_string(message)
 }
+
+///|
+/// An error that points at `s[start:end]` of a line.
+fn fail(
+  code : ErrorCode,
+  line : Int32,
+  start : Int32,
+  end : Int32,
+  message : String,
+  help? : String,
+) -> ParseError {
+  let last = if end > start { end } else { start + 1 }
+  ParseError({
+    code,
+    span: {
+      start: { line, column: start + 1, },
+      end: { line, column: last + 1, },
+    },
+    message,
+    help,
+  })
+}
