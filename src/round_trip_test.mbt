@@ -50,13 +50,17 @@ fn random_named(rng : Rng, budget : Int32) -> Array[@argentum.Named] {
     let name = random_name(rng)
     let block = random_below(rng, budget)
     let named : @argentum.Named = if rng.below(3) > 0 {
-      Pair(name~, value=random_value(rng), block~, line=0)
+      match block {
+        Some(block) =>
+          ValueBlock(name~, value=random_value(rng), block~, line=0)
+        None => Value(name~, value=random_value(rng), line=0)
+      }
     } else if rng.below(6) == 0 {
       // `name: [a, b]`
       InlineList(name~, items=random_inline_list(rng, budget), line=0)
     } else {
       match block {
-        Some(block) => Section(name~, block~, line=0)
+        Some(block) => Block(name~, block~, line=0)
         None => Flag(name~, line=0)
       }
     }
@@ -130,7 +134,10 @@ fn pair(
   value : String,
   block : @argentum.Block?,
 ) -> @argentum.Named {
-  Pair(name~, value~, block~, line=0)
+  match block {
+    Some(block) => ValueBlock(name~, value~, block~, line=0)
+    None => Value(name~, value~, line=0)
+  }
 }
 
 ///|
@@ -140,7 +147,7 @@ fn flag(name : String) -> @argentum.Named {
 
 ///|
 fn section(name : String, block : @argentum.Block) -> @argentum.Named {
-  Section(name~, block~, line=0)
+  Block(name~, block~, line=0)
 }
 
 ///|

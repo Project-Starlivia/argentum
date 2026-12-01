@@ -58,13 +58,15 @@ fn same_tree(a : @argentum.Block, b : @argentum.Block) -> Bool {
       for i in 0..<x.length() {
         let same = match (x[i], y[i]) {
           (
-            Pair(name=m, value=v, block=s, ..),
-            Pair(name=n, value=w, block=t, ..),
-          ) => m == n && v == w && same_below(s, t)
+            ValueBlock(name=m, value=v, block=s, ..),
+            ValueBlock(name=n, value=w, block=t, ..),
+          ) => m == n && v == w && same_tree(s, t)
+          (Value(name=m, value=v, ..), Value(name=n, value=w, ..)) =>
+            m == n && v == w
           (Flag(name=m, ..), Flag(name=n, ..)) => m == n
           (InlineList(name=m, items=v, ..), InlineList(name=n, items=w, ..)) =>
             m == n && v == w
-          (Section(name=m, block=s, ..), Section(name=n, block=t, ..)) =>
+          (Block(name=m, block=s, ..), Block(name=n, block=t, ..)) =>
             m == n && same_tree(s, t)
           _ => false
         }
@@ -156,16 +158,17 @@ fn named_json(named : @argentum.Named) -> Json {
   let object : Map[String, Json] = Map([])
   object["name"] = Json::string(named.name())
   match named {
-    Pair(value~, block~, ..) => {
+    ValueBlock(value~, block~, ..) => {
       object["value"] = Json::string(value)
-      put_block(object, block)
+      put_block(object, Some(block))
     }
+    Value(value~, ..) => object["value"] = Json::string(value)
     Flag(..) => ()
     InlineList(items~, ..) =>
       object["list"] = Json::array(
         items.map(inner => inline_json(inner, named.line())),
       )
-    Section(block~, ..) => put_block(object, Some(block))
+    Block(block~, ..) => put_block(object, Some(block))
   }
   object["line"] = Json::number(named.line().to_double())
   Json::object(object)
