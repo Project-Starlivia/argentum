@@ -11,3 +11,7 @@ keywords = [ "argentum", "parser", "data-format" ]
 description = "Parser and writer for Argentum (.ag), a simple data format"
 
 source = "src"
+
+import {
+  "moonbitlang/x@0.5.9",
+}
