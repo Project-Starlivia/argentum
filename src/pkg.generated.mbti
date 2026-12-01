@@ -1,0 +1,63 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "henohenon/argentum"
+
+// Values
+pub fn parse(Bytes) -> Children raise ParseError
+
+pub fn parse_string(String) -> Children raise ParseError
+
+pub fn write(Children) -> String raise WriteError
+
+// Errors
+pub(all) suberror ParseError {
+  ParseError(code~ : ErrorCode, line~ : Int32, message~ : String)
+}
+pub impl Show for ParseError
+
+pub(all) suberror WriteError {
+  WriteError(String)
+}
+pub impl Show for WriteError
+
+// Types and methods
+#derive(Eq)
+pub(all) enum Children {
+  Absent
+  Named(Array[Node])
+  List(Array[Node])
+}
+
+#derive(Eq)
+pub(all) enum ErrorCode {
+  BadUtf8
+  BadChar
+  Space
+  TooDeep
+  NotANode
+  NoSpace
+  NoChildren
+  AfterBang
+  EmptyItem
+  Mixed
+  UnclosedQuote
+  BareQuote
+  BadEscape
+  ListEmptyItem
+  ListBracket
+  ListJunk
+  ChildOfList
+}
+pub fn ErrorCode::to_string(Self) -> String
+pub impl Show for ErrorCode
+
+#derive(Eq)
+pub(all) struct Node {
+  name : String?
+  mut value : String?
+  mut children : Children
+  line : Int32
+}
+
+// Type aliases
+
+// Traits
