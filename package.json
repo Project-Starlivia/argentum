@@ -1,7 +1,0 @@
-{
-  "name": "argentum-workspace",
-  "private": true,
-  "scripts": {
-    "test": "pnpm -r test"
-  }
-}

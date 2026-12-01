@@ -1,9 +1,0 @@
-{
-  "children": [
-    {
-      "name": "text",
-      "value": "\"line 1\"\nline 2",
-      "line": 1
-    }
-  ]
-}
