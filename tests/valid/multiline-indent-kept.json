@@ -1,0 +1,9 @@
+{
+  "children": [
+    {
+      "name": "a",
+      "value": "x\n  y\n\tz",
+      "line": 1
+    }
+  ]
+}

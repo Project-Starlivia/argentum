@@ -121,21 +121,26 @@ An ordered tree. A node has:
 
 ## Errors
 
-| Error | Example |
-|---|---|
-| Invalid UTF-8, or a character that cannot be written directly | control characters, CR without LF |
-| A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
-| Too deep | two or more tabs deeper than the previous node; tabs on the first line |
-| Not a node | a character not allowed in a name; neither `:` nor `!` |
-| No space after `:` or `-` | `name:value`, `-red` |
-| `name:` without children | a line ending with `title:` |
-| Text or children after `name!` | `closed! x` |
-| Nothing in a list item | a line with only `-`; `-!` |
-| Named nodes and list items mixed | `name: blue` next to `- red` |
-| Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the file, before the closing `"` |
-| Unescaped `"` inside quotes | `"yes" and "no"` |
-| Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |
-| Empty item in a value list | `[a, , b]`, `[a, b,]` |
-| Unquoted `[` or `]` in a value list item | `[todo] later [done]` |
-| Text after a quoted item or a nested list | `["a" b]`, `[[1] 2]` |
-| Children after a value list | a line one tab deeper than `tags: [a]` |
+| Code | Error | Example |
+|---|---|---|
+| `bad-utf8` | Invalid UTF-8 | a byte sequence that is not UTF-8 |
+| `bad-char` | A character that cannot be written directly | control characters, CR without LF |
+| `space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
+| `too-deep` | Too deep | two or more tabs deeper than the previous node; tabs on the first line |
+| `not-a-node` | Not a node | a character not allowed in a name; neither `:` nor `!` |
+| `no-space` | No space after `:` or `-` | `name:value`, `-red` |
+| `no-children` | `name:` without children | a line ending with `title:` |
+| `after-bang` | Text or children after `name!` | `closed! x` |
+| `empty-item` | Nothing in a list item | a line with only `-`; `-!` |
+| `mixed` | Named nodes and list items mixed | `name: blue` next to `- red` |
+| `unclosed-quote` | Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the file, before the closing `"` |
+| `bare-quote` | Unescaped `"` inside quotes | `"yes" and "no"` |
+| `bad-escape` | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |
+| `list-empty-item` | Empty item in a value list | `[a, , b]`, `[a, b,]` |
+| `list-bracket` | Unquoted `[` or `]` in a value list item | `[todo] later [done]` |
+| `list-junk` | Text after a quoted item or a nested list | `["a" b]`, `[[1] 2]` |
+| `child-of-list` | Children after a value list | a line one tab deeper than `tags: [a]` |
+
+An error has a line number and a code.
+An unclosed multi-line value is reported on the line that has too few tabs,
+or on the line of its node when the file ends first.
