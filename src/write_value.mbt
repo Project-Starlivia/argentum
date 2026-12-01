@@ -86,15 +86,9 @@ fn is_read_as_line(s : String) -> Bool {
   if s.at(0) == '-' {
     return n == 1 || s.at(1) == ' '
   }
-  if !is_lower(s.at(0)) {
-    return false
-  }
-  let mut after = 1
-  while after < n &&
-        (is_lower(s.at(after)) || is_digit(s.at(after)) || s.at(after) == '-') {
-    after += 1
-  }
-  if after == n {
+  // Where the name ends, if the value starts with one.
+  let after = name_end(s[:], 0, n)
+  if after == 0 || after == n {
     return false
   }
   if after + 1 == n {

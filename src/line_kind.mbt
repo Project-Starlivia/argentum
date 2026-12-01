@@ -63,10 +63,7 @@ fn read_kind(
         help="write `- value`",
       )
     }
-    let mut at = start + 2
-    while is_whitespace(s[at]) {
-      at += 1
-    }
+    let at = skip_whitespace(s, start + 2, end)
     if s[at] == '-' && (at + 1 == end || s[at + 1] == ' ') {
       raise fail(
         ItemInItem,
@@ -79,14 +76,7 @@ fn read_kind(
     }
     // A line with a name, if what follows has exactly that kind:
     // `name: value`, `name:`, or `name!`. Anything else is a value.
-    let mut after = at
-    if is_lower(s[at]) {
-      after = at + 1
-      while after < end &&
-            (is_lower(s[after]) || is_digit(s[after]) || s[after] == '-') {
-        after += 1
-      }
-    }
+    let after = name_end(s, at, end)
     if after > at && after < end {
       let name = substring(s, at, after)
       let (from, to) = (at, after + 1)
@@ -97,10 +87,7 @@ fn read_kind(
         return NamedListItem({ name, from, to, ending: Colon, })
       }
       if s[after] == ':' && s[after + 1] == ' ' {
-        let mut value = after + 2
-        while is_whitespace(s[value]) {
-          value += 1
-        }
+        let value = skip_whitespace(s, after + 2, end)
         return NamedListItem({ name, from, to, ending: ColonValue(value), })
       }
     }
@@ -116,11 +103,7 @@ fn read_kind(
       help="a name is a lowercase letter, then lowercase letters, digits, or `-`",
     )
   }
-  let mut after = start + 1
-  while after < end &&
-        (is_lower(s[after]) || is_digit(s[after]) || s[after] == '-') {
-    after += 1
-  }
+  let after = name_end(s, start, end)
   let name = substring(s, start, after)
   let (from, to) = (start, after + 1)
   if after == end || (s[after] != '!' && s[after] != ':') {
@@ -137,10 +120,7 @@ fn read_kind(
   }
   if s[after] == '!' {
     if after + 1 != end {
-      let mut rest = after + 1
-      while is_whitespace(s[rest]) {
-        rest += 1
-      }
+      let rest = skip_whitespace(s, after + 1, end)
       raise fail(
         AfterBang,
         line,
@@ -165,9 +145,6 @@ fn read_kind(
       help="write `name: value`",
     )
   }
-  let mut value = after + 2
-  while is_whitespace(s[value]) {
-    value += 1
-  }
+  let value = skip_whitespace(s, after + 2, end)
   Named({ name, from, to, ending: ColonValue(value), })
 }

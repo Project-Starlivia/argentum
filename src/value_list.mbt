@@ -130,14 +130,3 @@ fn read_list_item(
   }
   (Value(substring(s, at, to)), after)
 }
-
-///|
-/// The index of the first character at or after `from` that is not
-/// whitespace, or `end`.
-fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
-  let mut i = from
-  while i < end && is_whitespace(s[i]) {
-    i += 1
-  }
-  i
-}
