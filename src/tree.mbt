@@ -3,8 +3,8 @@
 /// lines with a name, or a list.
 #derive(Eq, Debug)
 pub(all) enum Block {
-  /// Lines with a name, written without `- `. Empty only for the top level of
-  /// a file without lines.
+  /// Lines with a name, written without `- `. It is never empty; a file
+  /// without lines has no blocks.
   Named(Array[Named])
   /// A list: lines written with `- `. It is never empty; an empty list is the
   /// inline list `[]`.
@@ -73,7 +73,7 @@ pub fn Named::block(self : Named) -> Block? {
 /// What a list holds: one line that starts with `- `.
 #derive(Eq, Debug)
 pub(all) enum ListItem {
-  /// `- value`: a value without a name. It can have a block, like a pair.
+  /// `- value`: a value without a name. It can have a block.
   Unnamed(String, block~ : Block?, line~ : Int32)
   /// `- name: value`, `- name:`, `- name!`, `- name: [a, b]`: a line with a name.
   Named(Named)
