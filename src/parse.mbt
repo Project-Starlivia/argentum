@@ -62,138 +62,160 @@ pub fn parse(input : String) -> Block raise ParseError {
 }
 
 ///|
-/// Reads the lines that are `depth` tabs deep, until a shallower line or the
-/// end of the text. `None` if there is no such line.
+/// Reads the block that is `depth` tabs deep: a run of lines with a name, or
+/// a list. `None` if no line is that deep.
 fn read_block(
   lines : Lines,
   depth : Int32,
   below : Below,
 ) -> Block? raise ParseError {
-  // What has been read so far. It is named lines or a list, never both.
-  let mut block : Block? = None
+  // The first line says which kind of block this is.
+  guard next_in_block(lines, depth, below) is Some((_, first)) else {
+    return None
+  }
+  let block : Block = match first {
+    Named(_) => Named(read_named_lines(lines, depth))
+    NamedListItem(_) | UnnamedListItem(_) => List(read_list_items(lines, depth))
+  }
+  // The run has ended. A line that is still in this block is of the other kind.
+  if next_in_block(lines, depth, Anything) is Some((l, kind)) {
+    raise fail(
+      Mixed,
+      l.number,
+      depth,
+      l.end,
+      if kind is Named(_) {
+        "a line without `- ` among list items"
+      } else {
+        "a list item among lines without `- `"
+      },
+      help="the lines of one block all start with `- `, or none does",
+    )
+  }
+  Some(block)
+}
+
+///|
+/// Reads lines with a name, for as long as the next line of the block is one.
+fn read_named_lines(
+  lines : Lines,
+  depth : Int32,
+) -> Array[Named] raise ParseError {
+  let all : Array[Named] = []
   while true {
-    guard lines.peek() is Some(l) else { break }
-    let s = l.text
-    // The indentation of the line comes first: without it, nothing says
-    // where the line belongs.
-    if s[l.depth] == ' ' {
-      let mut after = l.depth
-      while after < l.end && s[after] == ' ' {
-        after += 1
-      }
-      raise fail(
-        Space,
-        l.number,
-        l.depth,
-        after,
-        "a space in the indentation",
-        help="indent with tabs",
-      )
-    }
-    let allowed = lines.last_depth + 1
-    if l.depth > allowed {
-      raise fail(
-        TooDeep,
-        l.number,
-        allowed,
-        l.depth,
-        "\{l.depth - allowed} tab(s) too deep",
-        help="a line can be at most one tab deeper than the line before it",
-      )
-    }
-    // A shallower line belongs to a block further up, which goes on with it.
-    if l.depth < depth {
+    guard next_in_block(lines, depth, Anything) is Some((l, Named(form))) else {
       break
     }
-    if depth > MAX_NESTING {
+    lines.take(depth)
+    all.push(read_named(lines, l, form))
+  }
+  all
+}
+
+///|
+/// Reads list items, for as long as the next line of the block is one.
+fn read_list_items(
+  lines : Lines,
+  depth : Int32,
+) -> Array[ListItem] raise ParseError {
+  let all : Array[ListItem] = []
+  while true {
+    guard next_in_block(lines, depth, Anything) is Some((l, kind)) else {
+      break
+    }
+    match kind {
+      Named(_) => break
+      NamedListItem(form) => {
+        lines.take(depth)
+        all.push(ListItem::Named(read_named(lines, l, form)))
+      }
+      UnnamedListItem(start) => {
+        lines.take(depth)
+        all.push(read_unnamed(lines, l, start))
+      }
+    }
+  }
+  all
+}
+
+///|
+/// Looks at the next line of the block that is `depth` tabs deep, and says
+/// what kind of line it is. The line is not taken. `None` when the block has
+/// ended: at a shallower line, or at the end of the text.
+///
+/// Whatever is wrong with the line itself is an error here: its indentation,
+/// its form, and being below a line that nothing can be below.
+fn next_in_block(
+  lines : Lines,
+  depth : Int32,
+  below : Below,
+) -> (Line, LineKind)? raise ParseError {
+  guard lines.peek() is Some(l) else { return None }
+  let s = l.text
+  // The indentation comes first: without it, nothing says where the line
+  // belongs.
+  if s[l.depth] == ' ' {
+    let mut after = l.depth
+    while after < l.end && s[after] == ' ' {
+      after += 1
+    }
+    raise fail(
+      Space,
+      l.number,
+      l.depth,
+      after,
+      "a space in the indentation",
+      help="indent with tabs",
+    )
+  }
+  let allowed = lines.last_depth + 1
+  if l.depth > allowed {
+    raise fail(
+      TooDeep,
+      l.number,
+      allowed,
+      l.depth,
+      "\{l.depth - allowed} tab(s) too deep",
+      help="a line can be at most one tab deeper than the line before it",
+    )
+  }
+  // A shallower line belongs to a block further up, which goes on with it.
+  if l.depth < depth {
+    return None
+  }
+  if depth > MAX_NESTING {
+    raise fail(
+      TooNested,
+      l.number,
+      0,
+      depth,
+      "more than \{MAX_NESTING} tabs deep",
+      help="a line can have at most \{MAX_NESTING} tabs",
+    )
+  }
+  let kind = read_kind(s, depth, l.end, l.number)
+  match below {
+    Anything => ()
+    NothingAfterBang =>
       raise fail(
-        TooNested,
+        AfterBang,
         l.number,
-        0,
         depth,
-        "more than \{MAX_NESTING} tabs deep",
-        help="a line can have at most \{MAX_NESTING} tabs",
+        l.end,
+        "a line below `name!`",
+        help="`name!` has nothing below it; write `name:` to put lines below",
       )
-    }
-    let kind = read_kind(s, depth, l.end, l.number)
-    match below {
-      Anything => ()
-      NothingAfterBang =>
-        raise fail(
-          AfterBang,
-          l.number,
-          depth,
-          l.end,
-          "a line below `name!`",
-          help="`name!` has nothing below it; write `name:` to put lines below",
-        )
-      NothingAfterList =>
-        raise fail(
-          ChildOfList,
-          l.number,
-          depth,
-          l.end,
-          "a line below a value list",
-          help="a line written with a value list has nothing below it",
-        )
-    }
-    // The first line decides which kind of block this is. The others agree.
-    match (block, kind) {
-      (Some(Named(_)), NamedListItem(_) | UnnamedListItem(_)) =>
-        raise fail(
-          Mixed,
-          l.number,
-          depth,
-          l.end,
-          "a list item among lines without `- `",
-          help="the lines of one block all start with `- `, or none does",
-        )
-      (Some(List(_)), Named(_)) =>
-        raise fail(
-          Mixed,
-          l.number,
-          depth,
-          l.end,
-          "a line without `- ` among list items",
-          help="the lines of one block all start with `- `, or none does",
-        )
-      _ => ()
-    }
-    // The line is this block's. Take it, and read it with what is below it.
-    lines.at += 1
-    lines.last_depth = depth
-    block = match kind {
-      Named(form) => with_named(block, read_named(lines, l, form))
-      NamedListItem(form) =>
-        with_item(block, ListItem::Named(read_named(lines, l, form)))
-      UnnamedListItem(start) => with_item(block, read_unnamed(lines, l, start))
-    }
+    NothingAfterList =>
+      raise fail(
+        ChildOfList,
+        l.number,
+        depth,
+        l.end,
+        "a line below a value list",
+        help="a line written with a value list has nothing below it",
+      )
   }
-  block
-}
-
-///|
-/// The block with one more named line. It starts the block if there is none.
-fn with_named(block : Block?, named : Named) -> Block? {
-  match block {
-    Some(Named(all)) => {
-      all.push(named)
-      block
-    }
-    _ => Some(Named([named]))
-  }
-}
-
-///|
-/// The block with one more list item. It starts the block if there is none.
-fn with_item(block : Block?, item : ListItem) -> Block? {
-  match block {
-    Some(List(all)) => {
-      all.push(item)
-      block
-    }
-    _ => Some(List([item]))
-  }
+  Some((l, kind))
 }
 
 ///|
@@ -347,6 +369,13 @@ fn Lines::next(self : Lines) -> Line? raise ParseError {
   check_chars(text, number)
   let end = content_end(text)
   Some({ text, number, end, depth: leading_tabs(text, end), })
+}
+
+///|
+/// Takes the line that `peek` showed: a line of the block `depth` tabs deep.
+fn Lines::take(self : Lines, depth : Int32) -> Unit {
+  self.at += 1
+  self.last_depth = depth
 }
 
 ///|
