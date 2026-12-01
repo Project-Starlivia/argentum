@@ -12,26 +12,30 @@ pub(all) enum Block {
 }
 
 ///|
-/// A line with a name. `line` is the line it is on, counted from 1.
+/// A line with a name, called by what it has besides the name.
+/// `line` is the line it is on, counted from 1.
 #derive(Eq, Debug)
 pub(all) enum Named {
-  /// `name: value`: a name and a value. It can have a block.
-  Pair(name~ : String, value~ : String, block~ : Block?, line~ : Int32)
-  /// `name!`: a name alone.
-  Flag(name~ : String, line~ : Int32)
-  /// `name:` with a block: a name without a value.
-  Section(name~ : String, block~ : Block, line~ : Int32)
-  /// `name: [a, b]`: a name and an inline list. Nothing can be below it.
+  /// `name: value`
+  Value(name~ : String, value~ : String, line~ : Int32)
+  /// `name: value`, and a block below it
+  ValueBlock(name~ : String, value~ : String, block~ : Block, line~ : Int32)
+  /// `name:`, and a block below it
+  Block(name~ : String, block~ : Block, line~ : Int32)
+  /// `name: [a, b]`. Nothing can be below it.
   InlineList(name~ : String, items~ : Array[Inline], line~ : Int32)
+  /// `name!`: nothing but the name
+  Flag(name~ : String, line~ : Int32)
 }
 
 ///|
 pub fn Named::name(self : Named) -> String {
   match self {
-    Pair(name~, ..)
-    | Flag(name~, ..)
-    | Section(name~, ..)
-    | InlineList(name~, ..) => name
+    Value(name~, ..)
+    | ValueBlock(name~, ..)
+    | Block(name~, ..)
+    | InlineList(name~, ..)
+    | Flag(name~, ..) => name
   }
 }
 
@@ -39,10 +43,29 @@ pub fn Named::name(self : Named) -> String {
 /// The line it is on, counted from 1.
 pub fn Named::line(self : Named) -> Int32 {
   match self {
-    Pair(line~, ..)
-    | Flag(line~, ..)
-    | Section(line~, ..)
-    | InlineList(line~, ..) => line
+    Value(line~, ..)
+    | ValueBlock(line~, ..)
+    | Block(line~, ..)
+    | InlineList(line~, ..)
+    | Flag(line~, ..) => line
+  }
+}
+
+///|
+/// Its value, if it has one.
+pub fn Named::value(self : Named) -> String? {
+  match self {
+    Value(value~, ..) | ValueBlock(value~, ..) => Some(value)
+    Block(..) | InlineList(..) | Flag(..) => None
+  }
+}
+
+///|
+/// The block below it, if it has one.
+pub fn Named::block(self : Named) -> Block? {
+  match self {
+    ValueBlock(block~, ..) | Block(block~, ..) => Some(block)
+    Value(..) | InlineList(..) | Flag(..) => None
   }
 }
 
