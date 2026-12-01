@@ -1,0 +1,13 @@
+name = "starlivia/argentum"
+
+version = "0.1.0"
+
+readme = "README.md"
+
+repository = "https://github.com/Project-Starlivia/argentum"
+
+keywords = [ "argentum", "parser", "data-format" ]
+
+description = "Parser for Argentum (.ag), a simple data format"
+
+source = "src"

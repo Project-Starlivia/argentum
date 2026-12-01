@@ -1,0 +1,96 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "starlivia/argentum"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn parse(String) -> Array[Block] raise ParseError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror ParseError {
+  ParseError(Diagnostic)
+}
+pub impl Show for ParseError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Block {
+  Named(Array[Named])
+  List(Array[ListItem])
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Diagnostic {
+  code : ErrorCode
+  span : Span
+  message : String
+  help : String?
+}
+pub fn Diagnostic::line(Self) -> Int32
+pub impl Show for Diagnostic
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ErrorCode {
+  BadChar
+  Space
+  TooDeep
+  TooNested
+  NotANode
+  NoSpace
+  NoChildren
+  AfterBang
+  EmptyItem
+  ItemInItem
+  Mixed
+  UnclosedQuote
+  BareQuote
+  BadEscape
+  ListEmptyItem
+  ListBracket
+  ListJunk
+  ChildOfList
+}
+pub fn ErrorCode::to_string(Self) -> String
+pub impl Show for ErrorCode
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Inline {
+  Value(String)
+  InlineList(Array[Inline])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ListItem {
+  Unnamed(String, block~ : Block?, line~ : Int32)
+  Named(Named)
+  InlineList(Array[Inline], line~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Named {
+  Pair(name~ : String, value~ : String, block~ : Block?, line~ : Int32)
+  Flag(name~ : String, line~ : Int32)
+  Section(name~ : String, block~ : Block, line~ : Int32)
+  InlineList(name~ : String, items~ : Array[Inline], line~ : Int32)
+}
+pub fn Named::line(Self) -> Int32
+pub fn Named::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct Position {
+  line : Int32
+  column : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Span {
+  start : Position
+  end : Position
+}
+
+// Type aliases
+
+// Traits
