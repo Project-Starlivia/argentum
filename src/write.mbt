@@ -5,14 +5,14 @@
 ///
 /// - a name that is not a name
 /// - an empty list at the top level, or below a pair or an item
-/// - `Entries([])` anywhere but the top level
+/// - `Named([])` anywhere but the top level
 /// - a value with a lone surrogate
-pub fn write(root : Structure) -> String raise WriteError {
+pub fn write(root : Body) -> String raise WriteError {
   let out = StringBuilder()
   match root {
-    Entries(entries) =>
-      for entry in entries {
-        write_entry(out, entry, 0)
+    Named(lines) =>
+      for named in lines {
+        write_named(out, named, 0)
       }
     List(items) => {
       if items.is_empty() {
@@ -27,26 +27,26 @@ pub fn write(root : Structure) -> String raise WriteError {
 }
 
 ///|
-fn write_entry(
+fn write_named(
   out : StringBuilder,
-  entry : Entry,
+  named : Named,
   depth : Int32,
 ) -> Unit raise WriteError {
   indent(out, depth)
-  check_name(entry.name())
-  out.write_string(entry.name())
-  match entry {
-    Pair(value~, structure~, ..) => {
+  check_name(named.name())
+  out.write_string(named.name())
+  match named {
+    Pair(value~, body~, ..) => {
       out.write_string(": ")
       write_value(out, value, depth)
       out.write_char('\n')
-      write_below(out, structure, depth + 1)
+      write_below(out, body, depth + 1)
     }
     Flag(..) => out.write_string("!\n")
-    Group(structure=List([]), ..) => out.write_string(": []\n")
-    Group(structure~, ..) => {
+    Group(body=List([]), ..) => out.write_string(": []\n")
+    Group(body~, ..) => {
       out.write_string(":\n")
-      write_below(out, Some(structure), depth + 1)
+      write_below(out, Some(body), depth + 1)
     }
   }
 }
@@ -54,16 +54,16 @@ fn write_entry(
 ///|
 fn write_item(
   out : StringBuilder,
-  item : Item,
+  item : ListItem,
   depth : Int32,
 ) -> Unit raise WriteError {
   indent(out, depth)
   out.write_string("- ")
   match item {
-    Value(value, structure~, ..) => {
+    Value(value, body~, ..) => {
       write_value(out, value, depth)
       out.write_char('\n')
-      write_below(out, structure, depth + 1)
+      write_below(out, body, depth + 1)
     }
     Nested(list, ..) => {
       write_inline_list(out, list)
@@ -73,21 +73,21 @@ fn write_item(
 }
 
 ///|
-/// Writes the structure below a pair, a group, or an item, on lines of its own.
+/// Writes the body below a pair, a group, or an item, on lines of its own.
 fn write_below(
   out : StringBuilder,
-  structure : Structure?,
+  body : Body?,
   depth : Int32,
 ) -> Unit raise WriteError {
-  match structure {
+  match body {
     None => ()
-    Some(Entries([])) =>
-      raise WriteError("entries below a line cannot be empty; use a flag")
+    Some(Named([])) =>
+      raise WriteError("a body of named lines cannot be empty; use a flag")
     Some(List([])) =>
-      raise WriteError("an empty list can only be the structure of a group")
-    Some(Entries(entries)) =>
-      for entry in entries {
-        write_entry(out, entry, depth)
+      raise WriteError("an empty list can only be the body of a group")
+    Some(Named(lines)) =>
+      for named in lines {
+        write_named(out, named, depth)
       }
     Some(List(items)) =>
       for item in items {

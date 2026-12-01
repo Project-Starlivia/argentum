@@ -1,16 +1,16 @@
 ///|
-/// An entry or an item that is still being read. It becomes an `Entry` or an
-/// `Item` once a line shows that nothing more belongs to it.
+/// A named line or a list item that is still being read. It becomes a `Named`
+/// or a `ListItem` once a line shows that nothing more belongs to it.
 priv struct Frame {
   /// `None` for an item.
   name : String?
   line : Int32
   depth : Int32
   mut value : String?
-  mut structure : Structure?
+  mut body : Body?
   /// The inline list of an item, `- [a, b]`.
   mut nested : Array[Inline]?
-  needs_structure : Bool
+  needs_body : Bool
   bang : Bool
   /// Written with an inline list, so nothing can come below it.
   mut value_list : Bool
@@ -39,30 +39,30 @@ fn error(code : ErrorCode, line : Int32, message : String) -> ParseError {
 
 ///|
 /// Reads a file given as UTF-8 bytes.
-pub fn parse(input : Bytes) -> Structure raise ParseError {
+pub fn parse(input : Bytes) -> Body raise ParseError {
   parse_lines(decode_bytes(input))
 }
 
 ///|
 /// Reads a file given as a string.
-pub fn parse_string(input : String) -> Structure raise ParseError {
+pub fn parse_string(input : String) -> Body raise ParseError {
   parse_lines(decode_string(input))
 }
 
 ///|
-fn parse_lines(lines : Array[Array[Int32]]) -> Structure raise ParseError {
+fn parse_lines(lines : Array[Array[Int32]]) -> Body raise ParseError {
   let root : Frame = {
     name: None,
     line: 0,
     depth: -1,
     value: None,
-    structure: None,
+    body: None,
     nested: None,
-    needs_structure: false,
+    needs_body: false,
     bang: false,
     value_list: false,
   }
-  // The lines that can still get a structure: the last one and its ancestors.
+  // The lines that can still get a body: the last one and its ancestors.
   let stack : Array[Frame] = [root]
   let mut open : Open? = None
 
@@ -139,12 +139,12 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Structure raise ParseError {
         "a node with a value list cannot have other children",
       )
     }
-    // The parent learns which kind of structure it has. The line itself joins
+    // The parent learns which kind of body it has. The line itself joins
     // it when it is closed.
-    match (parent.structure, form.name) {
-      (None, None) => parent.structure = Some(List([]))
-      (None, Some(_)) => parent.structure = Some(Entries([]))
-      (Some(List(_)), None) | (Some(Entries(_)), Some(_)) => ()
+    match (parent.body, form.name) {
+      (None, None) => parent.body = Some(List([]))
+      (None, Some(_)) => parent.body = Some(Named([]))
+      (Some(List(_)), None) | (Some(Named(_)), Some(_)) => ()
       _ =>
         raise error(Mixed, line, "list items and named nodes cannot be mixed")
     }
@@ -153,9 +153,9 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Structure raise ParseError {
       line,
       depth,
       value: None,
-      structure: None,
+      body: None,
       nested: None,
-      needs_structure: form.value is None && !form.bang,
+      needs_body: form.value is None && !form.bang,
       bang: form.bang,
       value_list: false,
     }
@@ -182,17 +182,17 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Structure raise ParseError {
         // `- [a, b]`: the item is the list.
         frame.nested = Some(list)
       } else {
-        // `name: [a, b]`: the same structure as a list on separate lines.
-        let items : Array[Item] = []
+        // `name: [a, b]`: the same body as a list on separate lines.
+        let items : Array[ListItem] = []
         for inline in list {
           items.push(
             match inline {
-              Value(value) => Item::Value(value, structure=None, line~)
-              Nested(inner) => Item::Nested(inner, line~)
+              Value(value) => ListItem::Value(value, body=None, line~)
+              Nested(inner) => ListItem::Nested(inner, line~)
             },
           )
         }
-        frame.structure = Some(List(items))
+        frame.body = Some(List(items))
       }
     } else {
       frame.value = Some(text_of(s, start, end))
@@ -209,9 +209,9 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Structure raise ParseError {
   while stack.length() > 1 {
     close(stack)
   }
-  match root.structure {
-    None => Entries([])
-    Some(structure) => structure
+  match root.body {
+    None => Named([])
+    Some(body) => body
   }
 }
 
@@ -219,30 +219,30 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Structure raise ParseError {
 /// Takes the last frame off the stack and gives it to its parent, finished.
 fn close(stack : Array[Frame]) -> Unit raise ParseError {
   let frame = stack.unsafe_pop()
-  if frame.needs_structure && frame.structure is None {
+  if frame.needs_body && frame.body is None {
     raise error(
       NoChildren,
       frame.line,
       "`name:` needs children; write `name!` if there is nothing",
     )
   }
-  let { value, structure, line, .. } = frame
-  // The parent learned which kind of structure it has when this frame was
+  let { value, body, line, .. } = frame
+  // The parent learned which kind of body it has when this frame was
   // opened, and an item always has a value or an inline list.
-  match (stack[stack.length() - 1].structure, frame.name, frame.nested) {
-    (Some(Entries(entries)), Some(name), _) =>
-      entries.push(
-        match (value, structure) {
-          (Some(value), _) => Pair(name~, value~, structure~, line~)
-          (None, Some(structure)) => Group(name~, structure~, line~)
+  match (stack[stack.length() - 1].body, frame.name, frame.nested) {
+    (Some(Named(lines)), Some(name), _) =>
+      lines.push(
+        match (value, body) {
+          (Some(value), _) => Pair(name~, value~, body~, line~)
+          (None, Some(body)) => Group(name~, body~, line~)
           (None, None) => Flag(name~, line~)
         },
       )
     (Some(List(items)), None, Some(list)) =>
-      items.push(Item::Nested(list, line~))
+      items.push(ListItem::Nested(list, line~))
     (Some(List(items)), None, None) =>
       match value {
-        Some(value) => items.push(Item::Value(value, structure~, line~))
+        Some(value) => items.push(ListItem::Value(value, body~, line~))
         None => abort("an item without a value")
       }
     _ => abort("a frame that does not fit its parent")

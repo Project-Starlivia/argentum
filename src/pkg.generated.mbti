@@ -2,11 +2,11 @@
 package "starlivia/argentum"
 
 // Values
-pub fn parse(Bytes) -> Structure raise ParseError
+pub fn parse(Bytes) -> Body raise ParseError
 
-pub fn parse_string(String) -> Structure raise ParseError
+pub fn parse_string(String) -> Body raise ParseError
 
-pub fn write(Structure) -> String raise WriteError
+pub fn write(Body) -> String raise WriteError
 
 // Errors
 pub(all) suberror ParseError {
@@ -21,13 +21,10 @@ pub impl Show for WriteError
 
 // Types and methods
 #derive(Eq)
-pub(all) enum Entry {
-  Pair(name~ : String, value~ : String, structure~ : Structure?, line~ : Int32)
-  Flag(name~ : String, line~ : Int32)
-  Group(name~ : String, structure~ : Structure, line~ : Int32)
+pub(all) enum Body {
+  Named(Array[Named])
+  List(Array[ListItem])
 }
-pub fn Entry::line(Self) -> Int32
-pub fn Entry::name(Self) -> String
 
 #derive(Eq)
 pub(all) enum ErrorCode {
@@ -59,16 +56,19 @@ pub(all) enum Inline {
 }
 
 #derive(Eq)
-pub(all) enum Item {
-  Value(String, structure~ : Structure?, line~ : Int32)
+pub(all) enum ListItem {
+  Value(String, body~ : Body?, line~ : Int32)
   Nested(Array[Inline], line~ : Int32)
 }
 
 #derive(Eq)
-pub(all) enum Structure {
-  Entries(Array[Entry])
-  List(Array[Item])
+pub(all) enum Named {
+  Pair(name~ : String, value~ : String, body~ : Body?, line~ : Int32)
+  Flag(name~ : String, line~ : Int32)
+  Group(name~ : String, body~ : Body, line~ : Int32)
 }
+pub fn Named::line(Self) -> Int32
+pub fn Named::name(Self) -> String
 
 // Type aliases
 
