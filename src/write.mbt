@@ -1,29 +1,52 @@
 ///|
 /// Writes the blocks of a file as `.ag` text, with a blank line between
 /// them. Reading the text back gives the same blocks, except for the line
-/// numbers. What the types still allow but no text reads back as is an error:
+/// numbers and for what the types allow but no text reads back as:
+///
+/// - an empty block, `Named([])` or `List([])`, is written like no block.
+///   `name:` with an empty block is written as `name!`
+/// - two blocks of the same kind in a row at the top level are read back
+///   as one
+///
+/// What cannot be written at all is an error:
 ///
 /// - a name that is not a name
-/// - an empty block: `Named([])` or `List([])`. An empty list is the value
-///   list `[]`, and a file without lines has no blocks
-/// - two blocks of the same kind in a row at the top level: they would be
-///   read back as one
 /// - a value with half of a surrogate pair
 pub fn write(file : Array[Block]) -> String raise WriteError {
   let out = StringBuilder()
-  for i, block in file {
-    if i > 0 {
-      match (file[i - 1], block) {
-        (Named(_), Named(_)) | (List(_), List(_)) =>
-          raise WriteError(
-            "two blocks of the same kind in a row would be read back as one",
-          )
-        _ => out.write_char('\n')
-      }
+  let mut first = true
+  for block in file {
+    if block is (Named([]) | List([])) {
+      continue
     }
+    if !first {
+      out.write_char('\n')
+    }
+    first = false
     write_below(out, Some(block), 0)
   }
   out.to_string()
+}
+
+///|
+/// Writes the block below a line, on lines of its own.
+/// An empty block has no lines.
+fn write_below(
+  out : StringBuilder,
+  block : Block?,
+  depth : Int32,
+) -> Unit raise WriteError {
+  match block {
+    None => ()
+    Some(Named(lines)) =>
+      for named in lines {
+        write_named(out, named, depth)
+      }
+    Some(List(items)) =>
+      for item in items {
+        write_list_item(out, item, depth)
+      }
+  }
 }
 
 ///|
@@ -58,7 +81,8 @@ fn write_named_line(
       out.write_char('\n')
       write_below(out, Some(block), depth + 1)
     }
-    Flag(..) => out.write_string("!\n")
+    // With an empty block, only the name is left.
+    Flag(..) | Block(block=Named([]) | List([]), ..) => out.write_string("!\n")
     Block(block~, ..) => {
       out.write_string(":\n")
       write_below(out, Some(block), depth + 1)
@@ -90,32 +114,6 @@ fn write_list_item(
       write_inline_list(out, list)
       out.write_char('\n')
     }
-  }
-}
-
-///|
-/// Writes the block below a pair, a section, or an item, on lines of its own.
-fn write_below(
-  out : StringBuilder,
-  block : Block?,
-  depth : Int32,
-) -> Unit raise WriteError {
-  match block {
-    None => ()
-    Some(Named([])) =>
-      raise WriteError("a block of named lines cannot be empty; use a flag")
-    Some(List([])) =>
-      raise WriteError(
-        "a list on lines cannot be empty; an empty list is the inline list `[]`",
-      )
-    Some(Named(lines)) =>
-      for named in lines {
-        write_named(out, named, depth)
-      }
-    Some(List(items)) =>
-      for item in items {
-        write_list_item(out, item, depth)
-      }
   }
 }
 
