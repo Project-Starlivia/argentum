@@ -127,30 +127,45 @@ test "robust: random code units" {
 }
 
 ///|
-test "robust: deep nesting does not overflow the stack while reading" {
-  let depth = 100000
-  let text = StringBuilder()
-  text.write_string("a: ")
-  for _ in 0..<depth {
-    text.write_char('[')
-  }
-  // One `]` short, so the outermost list is not closed.
-  for _ in 1..<depth {
-    text.write_char(']')
-  }
-  let unclosed = text.to_string()
-  assert_true(
-    (Ok(@argentum.parse(unclosed)) catch { e => Err(e) })
-    is Err(@argentum.ParseError({ code: ListBracket, .. })),
-  )
-  let tabs = StringBuilder()
-  for i in 0..<2000 {
+/// `lines` lines, each one tab deeper than the one before: the first has no
+/// tab, the last has `lines - 1`.
+fn stairs(lines : Int32) -> String {
+  let out = StringBuilder()
+  for i in 0..<lines {
     for _ in 0..<i {
-      tabs.write_char('\t')
+      out.write_char('\t')
     }
-    tabs.write_string("a: 1\n")
+    out.write_string(if i == lines - 1 { "a: 1\n" } else { "a:\n" })
   }
-  assert_true(@argentum.parse(tabs.to_string()) is Named(_))
+  out.to_string()
+}
+
+///|
+/// `a: [[…]]` with `depth` brackets.
+fn brackets(depth : Int32) -> String {
+  "a: " + "[".repeat(depth) + "]".repeat(depth)
+}
+
+///|
+test "robust: nesting has a limit, so deep input is an error and not a crash" {
+  // A line has at most 128 tabs.
+  assert_true(@argentum.parse(stairs(129)) is Named(_))
+  assert_eq(place(stairs(130)), "too-nested 130:1+129")
+  // A value list is nested at most 128 deep. The 129th `[` is at column 132.
+  assert_true(@argentum.parse(brackets(128)) is Named(_))
+  assert_eq(place(brackets(129)), "too-nested 1:132+1")
+  // Far past the limit, it is still the same error.
+  assert_eq(place(stairs(3000)), "too-nested 130:1+129")
+  assert_eq(place(brackets(100000)), "too-nested 1:132+1")
+  // The two are counted apart.
+  let both = StringBuilder()
+  both.write_string(stairs(129))
+  both.write_string("\t".repeat(128))
+  both.write_string("b: ")
+  both.write_string("[".repeat(128) + "]".repeat(128))
+  assert_true(@argentum.parse(both.to_string()) is Named(_))
+  // A jump of more than one tab is too-deep, whatever the depth.
+  assert_eq(place("a:\n" + "\t".repeat(200) + "b: 1"), "too-deep 2:2+199")
 }
 
 ///|

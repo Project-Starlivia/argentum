@@ -85,6 +85,9 @@ test "error: the place of each kind of error" {
   assert_eq(place("a: [\"x\" yz, w]"), "list-junk 1:9+2")
   // child-of-list: the line below
   assert_eq(place("a: [x]\n\tb: 1"), "child-of-list 2:2+4")
+  // The earlier line is reported: `a:` has nothing below it, whatever line 2 is.
+  assert_eq(place("a:\nB: 1"), "no-children 1:1+2")
+  assert_eq(place("- a:\n- - b"), "no-children 1:3+2")
   // A column counts UTF-16 code units: an emoji is two.
   assert_eq(place("a: 😀\u{1}"), "bad-char 1:6+1")
   assert_eq(place("a: \"\\😀\""), "bad-escape 1:5+3")
