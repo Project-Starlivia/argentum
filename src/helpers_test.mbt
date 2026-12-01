@@ -41,7 +41,7 @@ fn same_tree(a : @argentum.Block, b : @argentum.Block) -> Bool {
       if x.length() != y.length() {
         return false
       }
-      for i = 0; i < x.length(); i = i + 1 {
+      for i in 0..<x.length() {
         let same = match (x[i], y[i]) {
           (
             Pair(name=m, value=v, block=s, ..),
@@ -64,7 +64,7 @@ fn same_tree(a : @argentum.Block, b : @argentum.Block) -> Bool {
       if x.length() != y.length() {
         return false
       }
-      for i = 0; i < x.length(); i = i + 1 {
+      for i in 0..<x.length() {
         let same = match (x[i], y[i]) {
           (Unnamed(v, block=s, ..), Unnamed(w, block=t, ..)) =>
             v == w && same_below(s, t)

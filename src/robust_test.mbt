@@ -7,7 +7,7 @@
 /// many characters.
 fn line_lengths(text : String) -> Array[Int32] {
   let lengths : Array[Int32] = [0]
-  for i = 0; i < text.length(); i = i + 1 {
+  for i in 0..<text.length() {
     if text.at(i).to_int() == 0x0A {
       lengths.push(0)
     } else {
@@ -52,7 +52,7 @@ fn tree_or_error(text : String) -> String? {
 fn show_text(text : String) -> String {
   let out = StringBuilder()
   let digits = "0123456789abcdef"
-  for i = 0; i < text.length(); i = i + 1 {
+  for i in 0..<text.length() {
     let c = text.at(i).to_int()
     if c == 0x5C {
       out.write_string("\\\\")
@@ -85,7 +85,7 @@ test "robust: random text" {
   let failures : Array[String] = []
   for i = 0; i < 20000 && failures.length() < 5; i = i + 1 {
     let text = StringBuilder()
-    for n = rng.below(24); n > 0; n = n - 1 {
+    for _ in 0..<rng.below(24) {
       text.write_string(rng.pick(text_pieces))
     }
     let text = text.to_string()
@@ -110,7 +110,7 @@ test "robust: random code units" {
   let failures : Array[String] = []
   for i = 0; i < 20000 && failures.length() < 5; i = i + 1 {
     let text = StringBuilder()
-    for n = rng.below(40); n > 0; n = n - 1 {
+    for _ in 0..<rng.below(40) {
       let unit = if rng.below(4) == 0 {
         rng.below(0x10000)
       } else {
@@ -131,11 +131,11 @@ test "robust: deep nesting does not overflow the stack while reading" {
   let depth = 100000
   let text = StringBuilder()
   text.write_string("a: ")
-  for i = 0; i < depth; i = i + 1 {
+  for _ in 0..<depth {
     text.write_char('[')
   }
   // One `]` short, so the outermost list is not closed.
-  for i = 1; i < depth; i = i + 1 {
+  for _ in 1..<depth {
     text.write_char(']')
   }
   let unclosed = text.to_string()
@@ -144,8 +144,8 @@ test "robust: deep nesting does not overflow the stack while reading" {
     is Err(@argentum.ParseError({ code: ListBracket, .. })),
   )
   let tabs = StringBuilder()
-  for i = 0; i < 2000; i = i + 1 {
-    for t = 0; t < i; t = t + 1 {
+  for i in 0..<2000 {
+    for _ in 0..<i {
       tabs.write_char('\t')
     }
     tabs.write_string("a: 1\n")

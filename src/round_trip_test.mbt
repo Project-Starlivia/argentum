@@ -12,7 +12,7 @@ let value_pieces : Array[String] = [
 ///|
 fn random_value(rng : Rng) -> String {
   let out = StringBuilder()
-  for i = rng.below(7); i > 0; i = i - 1 {
+  for _ in 0..<rng.below(7) {
     out.write_string(rng.pick(value_pieces))
   }
   out.to_string()
@@ -24,7 +24,7 @@ fn random_name(rng : Rng) -> String {
   let rest = "abcxyz0189--"
   let out = StringBuilder()
   out.write_char(first.at(rng.below(first.length())).to_int().unsafe_to_char())
-  for i = rng.below(6); i > 0; i = i - 1 {
+  for _ in 0..<rng.below(6) {
     out.write_char(rest.at(rng.below(rest.length())).to_int().unsafe_to_char())
   }
   out.to_string()
@@ -46,7 +46,7 @@ fn random_below(rng : Rng, budget : Int32) -> @argentum.Block? {
 ///|
 fn random_named(rng : Rng, budget : Int32) -> Array[@argentum.Named] {
   let lines : Array[@argentum.Named] = []
-  for i = 1 + rng.below(4); i > 0; i = i - 1 {
+  for _ in 0..<=rng.below(4) {
     let name = random_name(rng)
     let block = random_below(rng, budget)
     let named : @argentum.Named = if rng.below(3) > 0 {
@@ -68,7 +68,7 @@ fn random_named(rng : Rng, budget : Int32) -> Array[@argentum.Named] {
 ///|
 fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.ListItem] {
   let items : Array[@argentum.ListItem] = []
-  for i = 1 + rng.below(4); i > 0; i = i - 1 {
+  for _ in 0..<=rng.below(4) {
     match rng.below(6) {
       0 => items.push(InlineList(random_inline_list(rng, budget), line=0))
       1 | 2 =>
@@ -88,7 +88,7 @@ fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.ListItem] {
 ///|
 fn random_inline_list(rng : Rng, budget : Int32) -> Array[@argentum.Inline] {
   let list : Array[@argentum.Inline] = []
-  for i = rng.below(4); i > 0; i = i - 1 {
+  for _ in 0..<rng.below(4) {
     if budget > 0 && rng.below(4) == 0 {
       list.push(InlineList(random_inline_list(rng, budget - 1)))
     } else {
