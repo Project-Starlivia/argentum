@@ -47,14 +47,19 @@ fn write_named_line(
   check_name(named.name())
   out.write_string(named.name())
   match named {
-    Pair(value~, block~, ..) => {
+    Value(value~, ..) => {
       out.write_string(": ")
       write_value(out, value, depth, false)
       out.write_char('\n')
-      write_below(out, block, depth + 1)
+    }
+    ValueBlock(value~, block~, ..) => {
+      out.write_string(": ")
+      write_value(out, value, depth, false)
+      out.write_char('\n')
+      write_below(out, Some(block), depth + 1)
     }
     Flag(..) => out.write_string("!\n")
-    Section(block~, ..) => {
+    Block(block~, ..) => {
       out.write_string(":\n")
       write_below(out, Some(block), depth + 1)
     }
