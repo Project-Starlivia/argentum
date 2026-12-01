@@ -34,8 +34,7 @@ fn lines_of(text : String) -> Array[Array[Int32]] {
   let all = code_points(text)
   let lines : Array[Array[Int32]] = []
   let mut cur : Array[Int32] = []
-  for i = 0; i < all.length(); i = i + 1 {
-    let c = all[i]
+  for i, c in all {
     if i == 0 && c == 0xFEFF {
       continue
     }
@@ -53,7 +52,7 @@ fn lines_of(text : String) -> Array[Array[Int32]] {
 ///|
 fn text_of(s : Array[Int32], start : Int32, end : Int32) -> String {
   let out = StringBuilder()
-  for i = start; i < end; i = i + 1 {
+  for i in start..<end {
     out.write_char(s[i].unsafe_to_char())
   }
   out.to_string()
