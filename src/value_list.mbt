@@ -85,7 +85,7 @@ fn read_list(
             help="write `\"\"` for an empty string",
           )
         }
-        items.push(Inline::Value(text_of(s, from, to)))
+        items.push(Inline::Value(substring(s, from, to)))
       }
     }
     // After an item or an empty list: `,`, or a `]` for each list that ends here.
