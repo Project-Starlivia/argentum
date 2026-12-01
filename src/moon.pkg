@@ -1,1 +1,4 @@
-
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/x/fs",
+} for "test"

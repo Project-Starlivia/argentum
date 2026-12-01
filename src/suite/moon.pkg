@@ -1,5 +1,0 @@
-import {
-  "starlivia/argentum",
-  "moonbitlang/core/json",
-  "moonbitlang/x/fs",
-} for "test"
