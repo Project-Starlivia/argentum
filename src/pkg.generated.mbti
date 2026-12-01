@@ -8,6 +8,8 @@ import {
 // Values
 pub fn parse(String) -> Array[Block] raise ParseError
 
+pub fn write(Array[Block]) -> String raise WriteError
+
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror ParseError {
@@ -15,6 +17,12 @@ pub(all) suberror ParseError {
 }
 pub fn ParseError::render(Self, String, path? : String) -> String
 pub impl Show for ParseError
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror WriteError {
+  WriteError(String)
+}
+pub impl Show for WriteError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
