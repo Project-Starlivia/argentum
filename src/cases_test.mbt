@@ -26,18 +26,10 @@ fn case_names(dir : String) -> Array[String] raise {
 }
 
 ///|
-/// The text of a case. Turning the bytes into text is not the parser's part:
-/// the cases are UTF-8, and a BOM is left in for the parser to ignore.
-fn case_text(dir : String, name : String) -> String raise {
-  let bytes = @fs.read_file_to_bytes("tests/\{dir}/\{name}.ag")
-  @utf8.decode(bytes, ignore_bom=false)
-}
-
-///|
-/// What a case expects.
-fn case_expected(dir : String, name : String) -> Json raise {
-  let text = @fs.read_file_to_string("tests/\{dir}/\{name}.json")
-  @json.parse(text)
+/// A file as text. The files are UTF-8, and a BOM is left in for the parser
+/// to ignore.
+fn read(path : String) -> String raise {
+  @utf8.decode(@fs.read_file_to_bytes(path), ignore_bom=false)
 }
 
 ///|
@@ -121,8 +113,8 @@ test "cases: tests/valid is read as the expected tree" {
   assert_true(names.length() > 0)
   let failures : Array[String] = []
   for name in names {
-    let text = case_text("valid", name)
-    let expected = case_expected("valid", name)
+    let text = read("tests/valid/\{name}.ag")
+    let expected = @json.parse(read("tests/valid/\{name}.json"))
     try @argentum.parse(text) catch {
       error => failures.push("valid/\{name}: \{error}")
     } noraise {
@@ -145,8 +137,8 @@ test "cases: tests/invalid is an error on the expected line, with the expected c
   assert_true(names.length() > 0)
   let failures : Array[String] = []
   for name in names {
-    let text = case_text("invalid", name)
-    let expected = case_expected("invalid", name)
+    let text = read("tests/invalid/\{name}.ag")
+    let expected = @json.parse(read("tests/invalid/\{name}.json"))
     try @argentum.parse(text) catch {
       @argentum.ParseError(found) => {
         let actual : Json = {
