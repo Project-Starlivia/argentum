@@ -62,33 +62,6 @@ pub fn parse(input : String) -> Block raise ParseError {
 }
 
 ///|
-/// Takes the next line, whatever it is. `None` at the end of the text.
-fn Reader::next(self : Reader) -> Line? raise ParseError {
-  guard self.at < self.lines.length() else { return None }
-  let text = self.lines[self.at]
-  let number = self.at + 1
-  self.at += 1
-  check_chars(text, number)
-  let end = content_end(text)
-  Some({ text, number, end, depth: leading_tabs(text, end), })
-}
-
-///|
-/// Looks at the next line that is not blank and not a comment, without
-/// taking it. The blank lines and comments before it are passed over.
-fn Reader::peek(self : Reader) -> Line? raise ParseError {
-  while true {
-    let before = self.at
-    guard self.next() is Some(line) else { return None }
-    if line.end > 0 && line.text[line.depth] != '#' {
-      self.at = before
-      return Some(line)
-    }
-  }
-  None
-}
-
-///|
 /// Reads the lines that are `depth` tabs deep, until a shallower line or the
 /// end of the text. `None` if there is no such line.
 fn read_block(
@@ -164,7 +137,8 @@ fn read_block(
           help="a line written with a value list has nothing below it",
         )
     }
-    if form.item && !named.is_empty() {
+    let item = !(form is Line(_))
+    if item && !named.is_empty() {
       raise fail(
         Mixed,
         l.number,
@@ -174,7 +148,7 @@ fn read_block(
         help="the lines of one block all start with `- `, or none does",
       )
     }
-    if !form.item && !items.is_empty() {
+    if !item && !items.is_empty() {
       raise fail(
         Mixed,
         l.number,
@@ -187,10 +161,10 @@ fn read_block(
     // The line is this block's. Take it, and read it with what is below it.
     r.at += 1
     r.last_depth = depth
-    if form.item {
-      items.push(read_item(r, l, form))
-    } else {
-      named.push(read_named(r, l, form))
+    match form {
+      Line(head) => named.push(read_named(r, l, head))
+      NamedItem(head) => items.push(ListItem::Named(read_named(r, l, head)))
+      Item(start) => items.push(read_item(r, l, start))
     }
   }
   if !named.is_empty() {
@@ -204,46 +178,45 @@ fn read_block(
 
 ///|
 /// Reads a line with a name, already taken, and the block below it.
-fn read_named(r : Reader, l : Line, form : Form) -> Named raise ParseError {
-  guard form.name is Some(name) else { abort("a line without a name") }
+fn read_named(r : Reader, l : Line, head : Head) -> Named raise ParseError {
+  let name = head.name
   let line = l.number
-  if form.bang {
-    read_block(r, l.depth + 1, NothingAfterBang) |> ignore
-    return Flag(name~, line~)
-  }
-  guard form.value is Some(start) else {
-    // `name:` and nothing more on the line.
-    guard read_block(r, l.depth + 1, Anything) is Some(block) else {
-      raise fail(
-        NoChildren,
-        line,
-        form.from,
-        form.to,
-        "`\{name}:` has nothing below it",
-        help="write `\{name}!` if there is nothing",
-      )
+  match head.rest {
+    Bang => {
+      read_block(r, l.depth + 1, NothingAfterBang) |> ignore
+      Flag(name~, line~)
     }
-    return Section(name~, block~, line~)
-  }
-  match read_right(r, l, start) {
-    Text(value) => {
-      let block = read_block(r, l.depth + 1, Anything)
-      Pair(name~, value~, block~, line~)
+    Nothing => {
+      guard read_block(r, l.depth + 1, Anything) is Some(block) else {
+        raise fail(
+          NoChildren,
+          line,
+          head.from,
+          head.to,
+          "`\{name}:` has nothing below it",
+          help="write `\{name}!` if there is nothing",
+        )
+      }
+      Section(name~, block~, line~)
     }
-    List(items) => {
-      read_block(r, l.depth + 1, NothingAfterList) |> ignore
-      InlineList(name~, items~, line~)
-    }
+    Value(start) =>
+      match read_right(r, l, start) {
+        Text(value) => {
+          let block = read_block(r, l.depth + 1, Anything)
+          Pair(name~, value~, block~, line~)
+        }
+        List(items) => {
+          read_block(r, l.depth + 1, NothingAfterList) |> ignore
+          InlineList(name~, items~, line~)
+        }
+      }
   }
 }
 
 ///|
-/// Reads a list item, already taken, and the block below it.
-fn read_item(r : Reader, l : Line, form : Form) -> ListItem raise ParseError {
-  if form.name is Some(_) {
-    return ListItem::Named(read_named(r, l, form))
-  }
-  guard form.value is Some(start) else { abort("an item without a value") }
+/// Reads a list item without a name, already taken, and the block below it.
+/// Its value starts at `l.text[start]`.
+fn read_item(r : Reader, l : Line, start : Int32) -> ListItem raise ParseError {
   let line = l.number
   match read_right(r, l, start) {
     Text(value) => {
@@ -330,4 +303,31 @@ fn read_lines(r : Reader, opener : Line, at : Int32) -> String raise ParseError 
     lines.push(unescape(l.text, start, l.end, l.number, false))
   }
   lines.join("\n")
+}
+
+///|
+/// Takes the next line, whatever it is. `None` at the end of the text.
+fn Reader::next(self : Reader) -> Line? raise ParseError {
+  guard self.at < self.lines.length() else { return None }
+  let text = self.lines[self.at]
+  let number = self.at + 1
+  self.at += 1
+  check_chars(text, number)
+  let end = content_end(text)
+  Some({ text, number, end, depth: leading_tabs(text, end), })
+}
+
+///|
+/// Looks at the next line that is not blank and not a comment, without
+/// taking it. The blank lines and comments before it are passed over.
+fn Reader::peek(self : Reader) -> Line? raise ParseError {
+  while true {
+    let before = self.at
+    guard self.next() is Some(line) else { return None }
+    if line.end > 0 && line.text[line.depth] != '#' {
+      self.at = before
+      return Some(line)
+    }
+  }
+  None
 }

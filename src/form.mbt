@@ -1,17 +1,35 @@
 // What one line is: a line with a name, or a list item.
 
 ///|
-/// What a line says, before its value is read.
-priv struct Form {
-  /// Written with `- `.
-  item : Bool
-  name : String?
-  /// Where the name and its `:` or `!` are, or the `-` of an item without a name.
+/// What a line is, before its value is read.
+priv enum Form {
+  /// `name: value`, `name:`, `name!`
+  Line(Head)
+  /// `- name: value`, `- name:`, `- name!`
+  NamedItem(Head)
+  /// `- value`: where the value starts in the line.
+  Item(Int32)
+}
+
+///|
+/// A name, and what follows it on the line.
+priv struct Head {
+  name : String
+  /// Where the name and its `:` or `!` are in the line, to point at them.
   from : Int32
   to : Int32
-  /// Where the value starts in the line, if there is one.
-  value : Int32?
-  bang : Bool
+  rest : Rest
+}
+
+///|
+/// What follows a name.
+priv enum Rest {
+  /// `name!`
+  Bang
+  /// `name:` and nothing more on the line.
+  Nothing
+  /// `name: …`: where the value starts in the line.
+  Value(Int32)
 }
 
 ///|
@@ -70,30 +88,23 @@ fn read_form(
       }
     }
     if after > at && after < end {
-      let name = Some(substring(s, at, after))
+      let name = substring(s, at, after)
       let (from, to) = (at, after + 1)
       if s[after] == '!' && after + 1 == end {
-        return { item: true, name, from, to, value: None, bang: true, }
+        return NamedItem({ name, from, to, rest: Bang, })
       }
       if s[after] == ':' && after + 1 == end {
-        return { item: true, name, from, to, value: None, bang: false, }
+        return NamedItem({ name, from, to, rest: Nothing, })
       }
       if s[after] == ':' && s[after + 1] == ' ' {
         let mut value = after + 2
         while is_whitespace(s[value]) {
           value += 1
         }
-        return { item: true, name, from, to, value: Some(value), bang: false, }
+        return NamedItem({ name, from, to, rest: Value(value), })
       }
     }
-    return {
-      item: true,
-      name: None,
-      from: start,
-      to: start + 1,
-      value: Some(at),
-      bang: false,
-    }
+    return Item(at)
   }
   if !is_lower(s[start]) {
     raise fail(
@@ -110,7 +121,7 @@ fn read_form(
         (is_lower(s[after]) || is_digit(s[after]) || s[after] == '-') {
     after += 1
   }
-  let name = Some(substring(s, start, after))
+  let name = substring(s, start, after)
   let (from, to) = (start, after + 1)
   if after == end || (s[after] != '!' && s[after] != ':') {
     // Point at what follows the name, or at the name when nothing does.
@@ -139,10 +150,10 @@ fn read_form(
         help="`name!` has no value; write `name: value` to give one",
       )
     }
-    return { item: false, name, from, to, value: None, bang: true, }
+    return Line({ name, from, to, rest: Bang, })
   }
   if after + 1 == end {
-    return { item: false, name, from, to, value: None, bang: false, }
+    return Line({ name, from, to, rest: Nothing, })
   }
   if s[after + 1] != ' ' {
     raise fail(
@@ -158,5 +169,5 @@ fn read_form(
   while is_whitespace(s[value]) {
     value += 1
   }
-  { item: false, name, from, to, value: Some(value), bang: false, }
+  Line({ name, from, to, rest: Value(value), })
 }
