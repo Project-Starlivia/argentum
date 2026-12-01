@@ -12,8 +12,6 @@ description = "Reference implementation of Argentum (.ag), a simple data format"
 
 source = "src"
 
-preferred_target = "js"
-
 import {
   "moonbitlang/x@0.5.9",
 }
