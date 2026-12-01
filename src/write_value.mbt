@@ -130,20 +130,20 @@ fn write_escaped(
 ) -> Unit {
   for i in start..<end {
     let c = s.at(i)
-    if c == '\\' {
-      out.write_string("\\\\")
-    } else if c == '"' {
-      out.write_string("\\\"")
-    } else if c == '\n' {
-      out.write_string("\\n")
-    } else if c == '\t' {
-      out.write_string("\\t")
-    } else if c < ' ' ||
-      c == '\u{7F}' ||
-      (c == ' ' && value_line && i == end - 1) {
-      out.write_string("\\u{\{hex(c.to_int(), 1)}}")
-    } else {
-      write_unit(out, c)
+    // The last space of a line of a multi-line value would be ignored as
+    // trailing whitespace.
+    let trailing_space = c == ' ' && value_line && i == end - 1
+    match c {
+      '\\' => out.write_string("\\\\")
+      '"' => out.write_string("\\\"")
+      '\n' => out.write_string("\\n")
+      '\t' => out.write_string("\\t")
+      _ =>
+        if c < ' ' || c == '\u{7F}' || trailing_space {
+          out.write_string("\\u{\{hex(c.to_int(), 1)}}")
+        } else {
+          write_unit(out, c)
+        }
     }
   }
 }
