@@ -58,35 +58,21 @@ fn unescape(
     } else if e == 't' {
       out.write_char('\t')
     } else if e == 'u' {
-      // \u{…} with 1 to 6 hex digits
-      let mut code = 0
-      let mut digits = 0
-      let mut j = i + 1
-      while j < end && digits < 7 && hex_value(s[j]) >= 0 {
-        code = code * 16 + hex_value(s[j])
-        digits += 1
-        j += 1
+      match read_braced_code(s, i, end) {
+        Ok((char, after)) => {
+          out.write_char(char)
+          i = after
+        }
+        Err(after) =>
+          raise fail(
+            BadEscape,
+            line,
+            slash,
+            after,
+            "not a `\\u{…}` escape",
+            help="write 1 to 6 hex digits of a Unicode scalar value, as in `\\u{1F600}`",
+          )
       }
-      let opened = i < end && s[i] == '{'
-      let braces = opened && j < end && s[j] == '}'
-      if !braces ||
-        digits < 1 ||
-        digits > 6 ||
-        code > 0x10FFFF ||
-        (code >= 0xD800 && code <= 0xDFFF) {
-        // As much of the escape as was written.
-        let upto = if braces { j + 1 } else if opened { j } else { i }
-        raise fail(
-          BadEscape,
-          line,
-          slash,
-          upto,
-          "not a `\\u{…}` escape",
-          help="write 1 to 6 hex digits of a Unicode scalar value, as in `\\u{1F600}`",
-        )
-      }
-      out.write_char(code.unsafe_to_char())
-      i = j + 1
     } else {
       // The whole character after the `\\`, which may be two units.
       let after = if is_high_surrogate(e) && i < end { i + 1 } else { i }
@@ -101,4 +87,32 @@ fn unescape(
     }
   }
   out.to_string()
+}
+
+///|
+/// Reads the `{…}` of a `\u{…}` escape, which starts at `s[at]`: 1 to 6 hex
+/// digits of a Unicode scalar value. Returns the character and the index
+/// after the `}`. If it is not that, returns how far the escape was written,
+/// to point at it.
+fn read_braced_code(
+  s : StringView,
+  at : Int32,
+  end : Int32,
+) -> Result[(Char, Int32), Int32] {
+  guard at < end && s[at] == '{' else { return Err(at) }
+  let mut code = 0
+  let mut digits = 0
+  let mut i = at + 1
+  // One digit more than is allowed, to tell 7 digits from 6.
+  while i < end && digits < 7 && hex_value(s[i]) >= 0 {
+    code = code * 16 + hex_value(s[i])
+    digits += 1
+    i += 1
+  }
+  guard i < end && s[i] == '}' else { return Err(i) }
+  if digits >= 1 && digits <= 6 && is_scalar_value(code) {
+    Ok((code.unsafe_to_char(), i + 1))
+  } else {
+    Err(i + 1)
+  }
 }

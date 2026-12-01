@@ -28,6 +28,13 @@ fn is_low_surrogate(c : UInt16) -> Bool {
 }
 
 ///|
+/// Whether a code point is a character: up to U+10FFFF, and not half of a
+/// surrogate pair.
+fn is_scalar_value(code : Int32) -> Bool {
+  code <= 0x10FFFF && !(code >= 0xD800 && code <= 0xDFFF)
+}
+
+///|
 /// Where the content of a line ends: trailing whitespace is ignored.
 fn content_end(s : StringView) -> Int32 {
   let mut end = s.length()
