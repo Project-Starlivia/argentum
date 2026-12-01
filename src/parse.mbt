@@ -124,11 +124,11 @@ fn read_named_lines(
 ) -> Array[Named] raise ParseError {
   let all : Array[Named] = []
   while true {
-    guard next_in_block(lines, depth, Anything) is Some((l, Named(part))) else {
+    guard next_in_block(lines, depth, Anything) is Some((l, Named(name))) else {
       break
     }
     lines.take(depth)
-    all.push(read_named(lines, l, part))
+    all.push(read_named(lines, l, name))
   }
   all
 }
@@ -146,9 +146,9 @@ fn read_list_items(
     }
     match kind {
       Named(_) => break
-      NamedListItem(part) => {
+      NamedListItem(name) => {
         lines.take(depth)
-        all.push(ListItem::Named(read_named(lines, l, part)))
+        all.push(ListItem::Named(read_named(lines, l, name)))
       }
       UnnamedListItem(start) => {
         lines.take(depth)
@@ -241,14 +241,10 @@ fn next_in_block(
 
 ///|
 /// Reads a line with a name, already taken, and the block below it.
-fn read_named(
-  lines : Lines,
-  l : Line,
-  part : NamePart,
-) -> Named raise ParseError {
-  let name = part.name
+fn read_named(lines : Lines, l : Line, name : Name) -> Named raise ParseError {
+  let { text: name, from, to, ending, } = name
   let line = l.number
-  match part.ending {
+  match ending {
     Bang => {
       read_below(lines, l.depth + 1, NothingAfterBang) |> ignore
       Flag(name~, line~)
@@ -258,8 +254,8 @@ fn read_named(
         raise fail(
           NoChildren,
           line,
-          part.from,
-          part.to,
+          from,
+          to,
           "`\{name}:` has nothing below it",
           help="write `\{name}!` if there is nothing",
         )
