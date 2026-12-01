@@ -53,8 +53,8 @@ pub impl Show for ErrorCode
 #derive(Eq)
 pub(all) struct Node {
   name : String?
-  mut value : String?
-  mut children : Children
+  value : String?
+  children : Children
   line : Int32
 }
 

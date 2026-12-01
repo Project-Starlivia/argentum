@@ -15,8 +15,8 @@ pub(all) enum Children {
 #derive(Eq)
 pub(all) struct Node {
   name : String?
-  mut value : String?
-  mut children : Children
+  value : String?
+  children : Children
   /// The line the node starts on, counted from 1.
   line : Int32
 }
