@@ -41,8 +41,8 @@ priv enum Below {
 }
 
 ///|
-/// What is written to the right of a name, or of `- `.
-priv enum Right {
+/// What is written after a name, or after `- `: a value, or a value list.
+priv enum Value {
   Text(String)
   List(Array[Inline])
 }
@@ -267,7 +267,7 @@ fn read_named(
       Section(name~, block~, line~)
     }
     ColonValue(start) =>
-      match read_right(lines, l, start) {
+      match read_value(lines, l, start) {
         Text(value) => {
           let block = read_below(lines, l.depth + 1, Anything)
           Pair(name~, value~, block~, line~)
@@ -289,7 +289,7 @@ fn read_unnamed(
   start : Int32,
 ) -> ListItem raise ParseError {
   let line = l.number
-  match read_right(lines, l, start) {
+  match read_value(lines, l, start) {
     Text(value) => {
       let block = read_below(lines, l.depth + 1, Anything)
       ListItem::Unnamed(value, block~, line~)
@@ -304,7 +304,7 @@ fn read_unnamed(
 ///|
 /// Reads what starts at `l.text[start]`: a value, or a value list. A
 /// multi-line value goes on over the next lines, which are taken.
-fn read_right(lines : Lines, l : Line, start : Int32) -> Right raise ParseError {
+fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError {
   let s = l.text
   let first = s[start]
   let last = s[l.end - 1]
