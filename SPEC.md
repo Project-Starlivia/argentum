@@ -101,7 +101,9 @@ Multi-line:
 
 ## value list
 
-It produces the same tree as a list written on separate lines. Each item is one of:
+A list written on one line. Its items are values and value lists only:
+an item is never read as a named form (`[color: blue]` has the value `color: blue`), and it has no children.
+Each item is one of:
 
 | Item starts with | Read as |
 |---|---|
