@@ -4,17 +4,17 @@
 /// What a line is, before its value is read.
 priv enum LineKind {
   /// `name: value`, `name:`, `name!`
-  Named(NamePart)
+  Named(Name)
   /// `- name: value`, `- name:`, `- name!`
-  NamedListItem(NamePart)
+  NamedListItem(Name)
   /// `- value`: where the value starts in the line.
   UnnamedListItem(Int32)
 }
 
 ///|
 /// A name, and what follows it on the line.
-priv struct NamePart {
-  name : String
+priv struct Name {
+  text : String
   /// Where the name and its `:` or `!` are in the line, to point at them.
   from : Int32
   to : Int32
@@ -78,17 +78,17 @@ fn read_kind(
     // `name: value`, `name:`, or `name!`. Anything else is a value.
     let after = name_end(s, at, end)
     if after > at && after < end {
-      let name = substring(s, at, after)
+      let text = substring(s, at, after)
       let (from, to) = (at, after + 1)
       if s[after] == '!' && after + 1 == end {
-        return NamedListItem({ name, from, to, ending: Bang, })
+        return NamedListItem({ text, from, to, ending: Bang, })
       }
       if s[after] == ':' && after + 1 == end {
-        return NamedListItem({ name, from, to, ending: Colon, })
+        return NamedListItem({ text, from, to, ending: Colon, })
       }
       if s[after] == ':' && s[after + 1] == ' ' {
         let value = skip_whitespace(s, after + 2, end)
-        return NamedListItem({ name, from, to, ending: ColonValue(value), })
+        return NamedListItem({ text, from, to, ending: ColonValue(value), })
       }
     }
     return UnnamedListItem(at)
@@ -104,7 +104,7 @@ fn read_kind(
     )
   }
   let after = name_end(s, start, end)
-  let name = substring(s, start, after)
+  let text = substring(s, start, after)
   let (from, to) = (start, after + 1)
   if after == end || (s[after] != '!' && s[after] != ':') {
     // Point at what follows the name, or at the name when nothing does.
@@ -130,10 +130,10 @@ fn read_kind(
         help="`name!` has no value; write `name: value` to give one",
       )
     }
-    return Named({ name, from, to, ending: Bang, })
+    return Named({ text, from, to, ending: Bang, })
   }
   if after + 1 == end {
-    return Named({ name, from, to, ending: Colon, })
+    return Named({ text, from, to, ending: Colon, })
   }
   if s[after + 1] != ' ' {
     raise fail(
@@ -146,5 +146,5 @@ fn read_kind(
     )
   }
   let value = skip_whitespace(s, after + 2, end)
-  Named({ name, from, to, ending: ColonValue(value), })
+  Named({ text, from, to, ending: ColonValue(value), })
 }
