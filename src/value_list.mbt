@@ -22,6 +22,17 @@ fn read_list(
     }
     if !(opened && i < end && s[i] == ']') {
       if i < end && s[i] == '[' {
+        // This list is one deeper than the `outer.length() + 1` it is in.
+        if outer.length() + 1 >= MAX_NESTING {
+          raise fail(
+            TooNested,
+            line,
+            i,
+            i + 1,
+            "a value list more than \{MAX_NESTING} deep",
+            help="a value list can be nested at most \{MAX_NESTING} deep",
+          )
+        }
         outer.push(items)
         items = []
         i += 1

@@ -5,6 +5,7 @@ pub(all) enum ErrorCode {
   BadChar
   Space
   TooDeep
+  TooNested
   NotANode
   NoSpace
   NoChildren
@@ -28,6 +29,7 @@ pub fn ErrorCode::to_string(self : ErrorCode) -> String {
     BadChar => "bad-char"
     Space => "space"
     TooDeep => "too-deep"
+    TooNested => "too-nested"
     NotANode => "not-a-node"
     NoSpace => "no-space"
     NoChildren => "no-children"
