@@ -60,12 +60,11 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
   let stack : Array[Frame] = [root]
   let mut open : Open? = None
 
-  for index = 0; index < lines.length(); index = index + 1 {
-    let line = index + 1
-    let s = lines[index]
+  for i, s in lines {
+    let line = i + 1
     let mut end = s.length()
     // The CR of a CRLF. The last line has no LF after it.
-    if end > 0 && s[end - 1] == 0x0D && index < lines.length() - 1 {
+    if end > 0 && s[end - 1] == 0x0D && i < lines.length() - 1 {
       end -= 1
     }
     check_chars(s, end, line)

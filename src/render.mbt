@@ -46,7 +46,7 @@ pub fn Diagnostic::render(
     } else {
       text.char_length() - (column - 1)
     }
-    for i = 0; i < marks || i < 1; i = i + 1 {
+    for _ in 0..<(if marks > 1 { marks } else { 1 }) {
       out.write_char('^')
     }
     out.write_char('\n')

@@ -11,7 +11,7 @@ fn check_chars(
   end : Int32,
   line : Int32,
 ) -> Unit raise ParseError {
-  for i = 0; i < end; i = i + 1 {
+  for i in 0..<end {
     let c = s[i]
     if (c < 0x20 && c != 0x09) || c == 0x7F {
       raise fail(

@@ -35,7 +35,7 @@ fn write_value(
   // Multi-line: a line of only `"`, the lines one tab deeper, a line of only `"`.
   out.write_string("\"\n")
   let mut start = 0
-  for end = 0; end <= s.length(); end = end + 1 {
+  for end in 0..<=s.length() {
     if end < s.length() && s[end] != 0x0A {
       continue
     }
@@ -118,7 +118,7 @@ fn write_escaped(
   end : Int32,
   value_line : Bool,
 ) -> Unit {
-  for i = start; i < end; i = i + 1 {
+  for i in start..<end {
     let c = s[i]
     if c == 0x5C {
       out.write_string("\\\\")
@@ -143,11 +143,11 @@ fn write_inline_list(
   list : Array[Inline],
 ) -> Unit raise WriteError {
   out.write_char('[')
-  for i = 0; i < list.length(); i = i + 1 {
+  for i, item in list {
     if i > 0 {
       out.write_string(", ")
     }
-    match list[i] {
+    match item {
       Value(value) => {
         let s = value_scalars(value)
         if is_plain_item(s) {
