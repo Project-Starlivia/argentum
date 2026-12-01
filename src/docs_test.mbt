@@ -40,9 +40,9 @@ test "docs: the examples in the documents are read" {
     for block in blocks {
       let (start, text) = block
       try @argentum.parse_string(text) catch {
-        @argentum.ParseError(line~, message~, code~, ..) =>
+        @argentum.ParseError(found) =>
           failures.push(
-            "\{path}:\{start + line - 1}: \{message} (\{code})\n\{text}",
+            "\{path}:\{start + found.line() - 1}: \{found.message} (\{found.code})\n\{text}",
           )
       } noraise {
         _ => ()

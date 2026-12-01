@@ -53,32 +53,67 @@ pub impl Show for ErrorCode with fn output(self, logger) {
 }
 
 ///|
-/// Why a file could not be read, and where.
+/// A place in a file. `line` and `column` are counted from 1.
 ///
-/// - `code`: the kind of error.
-/// - `line`: the line, counted from 1.
-/// - `column`, `length`: the characters of that line the error points at.
-///   `column` is counted from 1, a tab is one character, and a BOM at the
-///   start of the file is not counted. `length` is at least 1.
-/// - `message`: what is wrong.
-/// - `help`: how to write it instead, when there is something to say.
+/// A column counts characters: a tab is one, and a BOM at the start of the
+/// file is not counted.
 #derive(Eq, Debug)
-pub(all) suberror ParseError {
-  ParseError(
-    code~ : ErrorCode,
-    line~ : Int32,
-    column~ : Int32,
-    length~ : Int32,
-    message~ : String,
-    help~ : String?,
-  )
+pub struct Position {
+  line : Int32
+  column : Int32
+}
+
+///|
+/// From `start` up to, but not including, `end`.
+#derive(Eq, Debug)
+pub struct Span {
+  start : Position
+  end : Position
+}
+
+///|
+/// What is wrong with a file, and where.
+///
+/// More fields may be added later; read the ones you need.
+#derive(Eq, Debug)
+pub struct Diagnostic {
+  /// The kind of error.
+  code : ErrorCode
+  /// What the error points at. It is at least one character, and today it
+  /// is always inside one line.
+  span : Span
+  /// What is wrong.
+  message : String
+  /// How to write it instead, when there is something to say.
+  help : String?
+}
+
+///|
+/// The line the diagnostic is reported on, counted from 1.
+pub fn Diagnostic::line(self : Diagnostic) -> Int32 {
+  self.span.start.line
 }
 
 ///|
 /// One line: `line 2, column 1: a space in the indentation (space)`.
+pub impl Show for Diagnostic with fn output(self, logger) {
+  let { line, column, } = self.span.start
+  logger.write_string(
+    "line \{line}, column \{column}: \{self.message} (\{self.code})",
+  )
+}
+
+///|
+/// Why a file could not be read.
+#derive(Eq, Debug)
+pub(all) suberror ParseError {
+  ParseError(Diagnostic)
+}
+
+///|
 pub impl Show for ParseError with fn output(self, logger) {
-  let ParseError(code~, line~, column~, message~, ..) = self
-  logger.write_string("line \{line}, column \{column}: \{message} (\{code})")
+  let ParseError(diagnostic) = self
+  Show::output(diagnostic, logger)
 }
 
 ///|

@@ -11,12 +11,13 @@
 /// ```
 ///
 /// `source` is the text that was read. `path` is put before the line number.
-pub fn ParseError::render(
-  self : ParseError,
+pub fn Diagnostic::render(
+  self : Diagnostic,
   source : String,
   path? : String,
 ) -> String {
-  let ParseError(code~, line~, column~, length~, message~, help~) = self
+  let { code, span, message, help, } = self
+  let { line, column, } = span.start
   let number = line.to_string()
   let pad = " ".repeat(number.length())
   let out = StringBuilder()
@@ -39,7 +40,13 @@ pub fn ParseError::render(
       out.write_char(if char == '\t' { '\t' } else { ' ' })
       seen += 1
     }
-    for i = 0; i < length; i = i + 1 {
+    // Up to the end of the span, or of the line when the span goes on.
+    let marks = if span.end.line == line {
+      span.end.column - column
+    } else {
+      text.char_length() - (column - 1)
+    }
+    for i = 0; i < marks || i < 1; i = i + 1 {
       out.write_char('^')
     }
     out.write_char('\n')
@@ -68,4 +75,15 @@ fn source_line(source : String, line : Int32) -> String? {
     number += 1
   }
   None
+}
+
+///|
+/// The error with the line it points at. See `Diagnostic::render`.
+pub fn ParseError::render(
+  self : ParseError,
+  source : String,
+  path? : String,
+) -> String {
+  let ParseError(diagnostic) = self
+  diagnostic.render(source, path?)
 }

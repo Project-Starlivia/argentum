@@ -34,7 +34,13 @@ fn width(input : Bytes, line : Int32) -> Int32 {
 /// Returns what went wrong, if anything.
 fn tree_or_error(input : Bytes) -> String? {
   try @argentum.parse(input) catch {
-    @argentum.ParseError(line~, code~, message~, column~, length~, ..) => {
+    @argentum.ParseError({ code, span, message, .. }) => {
+      let line = span.start.line
+      let column = span.start.column
+      let length = span.end.column - column
+      if span.end.line != line {
+        return Some("\{code}: the span leaves line \{line}")
+      }
       if line < 1 || line > count_lines(input) {
         return Some("\{code}: line \{line} is not a line of the input")
       }
@@ -103,10 +109,10 @@ test "robust: random text" {
     }
     // A string and its bytes are read the same way.
     let from_bytes = Ok(@argentum.parse(input)) catch {
-      @argentum.ParseError(line~, code~, ..) => Err((line, code))
+      @argentum.ParseError(found) => Err(found)
     }
     let from_string = Ok(@argentum.parse_string(text)) catch {
-      @argentum.ParseError(line~, code~, ..) => Err((line, code))
+      @argentum.ParseError(found) => Err(found)
     }
     let same = match (from_bytes, from_string) {
       (Ok(a), Ok(b)) => a == b
@@ -169,7 +175,7 @@ test "robust: deep nesting does not overflow the stack while reading" {
   let unclosed = text.to_string()
   assert_true(
     (Ok(@argentum.parse_string(unclosed)) catch { e => Err(e) })
-    is Err(@argentum.ParseError(code=ListBracket, line=1, ..)),
+    is Err(@argentum.ParseError({ code: ListBracket, .. })),
   )
   let tabs = StringBuilder()
   for i = 0; i < 2000; i = i + 1 {
@@ -188,6 +194,10 @@ test "robust: a lone surrogate in a string is invalid UTF-8" {
   text.write_char((0xDC00).unsafe_to_char())
   assert_true(
     (Ok(@argentum.parse_string(text.to_string())) catch { e => Err(e) })
-    is Err(@argentum.ParseError(code=BadUtf8, line=2, ..)),
+    is Err(
+      @argentum.ParseError(
+        { code: BadUtf8, span: { start: { line: 2, .. }, .. }, .. },
+      ),
+    ),
   )
 }

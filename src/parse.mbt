@@ -54,8 +54,16 @@ fn fail(
   message : String,
   help? : String,
 ) -> ParseError {
-  let length = if end > start { end - start } else { 1 }
-  ParseError(code~, line~, column=start + 1, length~, message~, help~)
+  let last = if end > start { end } else { start + 1 }
+  ParseError({
+    code,
+    span: {
+      start: { line, column: start + 1, },
+      end: { line, column: last + 1, },
+    },
+    message,
+    help,
+  })
 }
 
 ///|

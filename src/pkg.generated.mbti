@@ -15,7 +15,7 @@ pub fn write(Block) -> String raise WriteError
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror ParseError {
-  ParseError(code~ : ErrorCode, line~ : Int32, column~ : Int32, length~ : Int32, message~ : String, help~ : String?)
+  ParseError(Diagnostic)
 }
 pub fn ParseError::render(Self, String, path? : String) -> String
 pub impl Show for ParseError
@@ -32,6 +32,17 @@ pub(all) enum Block {
   Named(Array[Named])
   List(Array[ListItem])
 }
+
+#derive(Eq, @debug.Debug)
+pub struct Diagnostic {
+  code : ErrorCode
+  span : Span
+  message : String
+  help : String?
+}
+pub fn Diagnostic::line(Self) -> Int32
+pub fn Diagnostic::render(Self, String, path? : String) -> String
+pub impl Show for Diagnostic
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ErrorCode {
@@ -79,6 +90,18 @@ pub(all) enum Named {
 }
 pub fn Named::line(Self) -> Int32
 pub fn Named::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct Position {
+  line : Int32
+  column : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Span {
+  start : Position
+  end : Position
+}
 
 // Type aliases
 

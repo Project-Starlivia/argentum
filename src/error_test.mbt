@@ -3,12 +3,21 @@
 // a tab is one character.
 
 ///|
+/// "code line:column+length". Every span is inside one line.
+fn placed(found : @argentum.Diagnostic) -> String {
+  let { start, end, } = found.span
+  if start.line != end.line {
+    return "\{found.code} from line \{start.line} to line \{end.line}"
+  }
+  "\{found.code} \{start.line}:\{start.column}+\{end.column - start.column}"
+}
+
+///|
 /// The place of the error that reading `input` gives, as
 /// "code line:column+length".
 fn place(input : String) -> String {
   try @argentum.parse_string(input) catch {
-    @argentum.ParseError(code~, line~, column~, length~, ..) =>
-      "\{code} \{line}:\{column}+\{length}"
+    @argentum.ParseError(found) => placed(found)
   } noraise {
     _ => "no error"
   }
@@ -91,8 +100,7 @@ test "error: the place of invalid UTF-8 in bytes" {
   }
   bytes.push((0xFF).to_byte())
   let found = try @argentum.parse(Bytes::from_array(bytes)) catch {
-    @argentum.ParseError(code~, line~, column~, length~, ..) =>
-      "\{code} \{line}:\{column}+\{length}"
+    @argentum.ParseError(found) => placed(found)
   } noraise {
     _ => "no error"
   }
@@ -108,7 +116,9 @@ test "error: what is wrong and how to write it are separate" {
     _ => None
   }
   guard error
-    is Some(@argentum.ParseError(code=BadEscape, message~, help=Some(help), ..)) else {
+    is Some(
+      @argentum.ParseError({ code: BadEscape, message, help: Some(help), .. }),
+    ) else {
     fail("expected a bad-escape error with help")
   }
   assert_eq(message, "unknown escape `\\U`")
@@ -119,7 +129,9 @@ test "error: what is wrong and how to write it are separate" {
   } noraise {
     _ => None
   }
-  assert_true(bad is Some(@argentum.ParseError(code=BadUtf8, help=None, ..)))
+  assert_true(
+    bad is Some(@argentum.ParseError({ code: BadUtf8, help: None, .. })),
+  )
 }
 
 ///|
