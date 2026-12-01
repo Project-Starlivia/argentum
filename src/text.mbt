@@ -1,69 +1,38 @@
-// A line is kept as an array of code points, without its line break.
+// A line is a view of the text, without its line break. Nothing is copied.
+// Places in a line are counted in UTF-16 code units, the units of a string.
+// Everything the format gives a meaning to is one unit.
 
 ///|
-/// The code points of a string. Half of a surrogate pair that stands alone is
-/// kept as it is, a value from U+D800 to U+DFFF.
-fn code_points(text : String) -> Array[Int32] {
-  let n = text.length()
-  let out : Array[Int32] = []
-  let mut i = 0
-  while i < n {
-    let c = text.at(i).to_int()
-    if c >= 0xD800 && c <= 0xDBFF && i + 1 < n {
-      let d = text.at(i + 1).to_int()
-      if d >= 0xDC00 && d <= 0xDFFF {
-        out.push(0x10000 + ((c - 0xD800) << 10) + (d - 0xDC00))
-        i += 2
-        continue
-      }
-    }
-    out.push(c)
-    i += 1
-  }
-  out
-}
-
-///|
-fn is_surrogate(c : Int32) -> Bool {
-  c >= 0xD800 && c <= 0xDFFF
-}
-
-///|
-/// Splits a string into lines. A line break is LF or CRLF; a CR that is not
+/// Splits the text into lines. A line break is LF or CRLF; a CR that is not
 /// followed by LF stays in its line. A leading U+FEFF is dropped.
-fn lines_of(text : String) -> Array[Array[Int32]] {
-  let all = code_points(text)
-  let lines : Array[Array[Int32]] = []
-  let mut cur : Array[Int32] = []
-  for i, c in all {
-    if i == 0 && c == 0xFEFF {
-      continue
-    }
-    if c == 0x0A {
-      lines.push(without_cr(cur))
-      cur = []
-    } else {
-      cur.push(c)
+fn lines_of(text : String) -> Array[StringView] {
+  let lines : Array[StringView] = []
+  let n = text.length()
+  let mut start = if n > 0 && text.at(0) == '\u{FEFF}' { 1 } else { 0 }
+  for i in start..<n {
+    if text.at(i) == '\n' {
+      let end = if i > start && text.at(i - 1) == '\r' { i - 1 } else { i }
+      lines.push(text.exact_view(start~, end~))
+      start = i + 1
     }
   }
-  lines.push(cur)
+  lines.push(text.exact_view(start~, end=n))
   lines
 }
 
 ///|
-/// A line that an LF ended, without the CR of a CRLF.
-fn without_cr(line : Array[Int32]) -> Array[Int32] {
-  if line.last() is Some(0x0D) {
-    line.unsafe_pop() |> ignore
+/// `s[start:end]` as a string of its own.
+fn text_of(s : StringView, start : Int32, end : Int32) -> String {
+  let out = StringBuilder()
+  for i in start..<end {
+    write_unit(out, s[i])
   }
-  line
+  out.to_string()
 }
 
 ///|
-fn text_of(s : Array[Int32], start : Int32, end : Int32) -> String {
-  let out = StringBuilder()
-  for i in start..<end {
-    out.write_char(s[i].unsafe_to_char())
-  }
-  out.to_string()
+/// Writes one unit. The two halves of a surrogate pair, written one after the
+/// other, are the character again.
+fn write_unit(out : StringBuilder, c : UInt16) -> Unit {
+  out.write_char(c.to_int().unsafe_to_char())
 }

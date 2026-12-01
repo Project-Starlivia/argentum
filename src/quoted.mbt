@@ -3,7 +3,7 @@
 ///|
 /// Reads the inside of quotes. `closing` says a `"` follows `s[end - 1]`.
 fn unescape(
-  s : Array[Int32],
+  s : StringView,
   start : Int32,
   end : Int32,
   line : Int32,
@@ -14,7 +14,7 @@ fn unescape(
   while i < end {
     let c = s[i]
     i += 1
-    if c == 0x22 {
+    if c == '"' {
       raise fail(
         BareQuote,
         line,
@@ -24,8 +24,8 @@ fn unescape(
         help="write `\\\"`",
       )
     }
-    if c != 0x5C {
-      out.write_char(c.unsafe_to_char())
+    if c != '\\' {
+      write_unit(out, c)
       continue
     }
     let slash = i - 1
@@ -51,13 +51,13 @@ fn unescape(
     }
     let e = s[i]
     i += 1
-    if e == 0x5C || e == 0x22 {
-      out.write_char(e.unsafe_to_char())
-    } else if e == 0x6E {
+    if e == '\\' || e == '"' {
+      write_unit(out, e)
+    } else if e == 'n' {
       out.write_char('\n')
-    } else if e == 0x74 {
+    } else if e == 't' {
       out.write_char('\t')
-    } else if e == 0x75 {
+    } else if e == 'u' {
       // \u{…} with 1 to 6 hex digits
       let mut code = 0
       let mut digits = 0
@@ -67,8 +67,8 @@ fn unescape(
         digits += 1
         j += 1
       }
-      let opened = i < end && s[i] == 0x7B
-      let braces = opened && j < end && s[j] == 0x7D
+      let opened = i < end && s[i] == '{'
+      let braces = opened && j < end && s[j] == '}'
       if !braces ||
         digits < 1 ||
         digits > 6 ||
@@ -88,28 +88,17 @@ fn unescape(
       out.write_char(code.unsafe_to_char())
       i = j + 1
     } else {
+      // The whole character after the `\\`, which may be two units.
+      let after = if is_high_surrogate(e) && i < end { i + 1 } else { i }
       raise fail(
         BadEscape,
         line,
         slash,
-        i,
-        "unknown escape `\\\{e.unsafe_to_char()}`",
+        after,
+        "unknown escape `\{text_of(s, slash, after)}`",
         help="the escapes are `\\\\`, `\\\"`, `\\n`, `\\t`, and `\\u{…}`",
       )
     }
   }
   out.to_string()
-}
-
-///|
-fn hex_value(c : Int32) -> Int32 {
-  if is_digit(c) {
-    c - 0x30
-  } else if c >= 0x61 && c <= 0x66 {
-    c - 0x61 + 10
-  } else if c >= 0x41 && c <= 0x46 {
-    c - 0x41 + 10
-  } else {
-    -1
-  }
 }

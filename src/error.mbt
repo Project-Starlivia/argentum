@@ -53,8 +53,9 @@ pub impl Show for ErrorCode with fn output(self, logger) {
 ///|
 /// A place in a file. `line` and `column` are counted from 1.
 ///
-/// A column counts characters: a tab is one, and a BOM at the start of the
-/// file is not counted.
+/// A column counts UTF-16 code units, as a string does and as editors do: a
+/// tab is one, a character outside the Basic Multilingual Plane (most emoji)
+/// is two, and a U+FEFF at the start of the text is not counted.
 #derive(Eq, Debug)
 pub struct Position {
   line : Int32

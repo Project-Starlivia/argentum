@@ -32,19 +32,18 @@ pub fn Diagnostic::render(
     out.write_string("\{number} | \{text}\n")
     out.write_string("\{pad} | ")
     // Tabs are kept, so the marks stay under what they point at.
-    let mut seen = 0
-    for char in text {
-      if seen == column - 1 {
-        break
+    for i in 0..<(column - 1) {
+      if i < text.length() && text.at(i) == '\t' {
+        out.write_char('\t')
+      } else {
+        out.write_char(' ')
       }
-      out.write_char(if char == '\t' { '\t' } else { ' ' })
-      seen += 1
     }
     // Up to the end of the span, or of the line when the span goes on.
     let marks = if span.end.line == line {
       span.end.column - column
     } else {
-      text.char_length() - (column - 1)
+      text.length() - (column - 1)
     }
     for _ in 0..<(if marks > 1 { marks } else { 1 }) {
       out.write_char('^')

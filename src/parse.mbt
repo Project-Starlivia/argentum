@@ -41,7 +41,7 @@ pub fn parse(input : String) -> Block raise ParseError {
 }
 
 ///|
-fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
+fn parse_lines(lines : Array[StringView]) -> Block raise ParseError {
   let root : Frame = {
     item: false,
     name: None,
@@ -82,7 +82,7 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
           help="its lines are at least \{start} tab(s) deep, and it ends with a line of only `\"`",
         )
       }
-      if end == start + 1 && s[start] == 0x22 {
+      if end == start + 1 && s[start] == '"' {
         quote.frame.value = Some(quote.lines.join("\n"))
         open = None
         continue
@@ -94,12 +94,12 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
     if end == 0 {
       continue
     }
-    if s[depth] == 0x23 {
+    if s[depth] == '#' {
       continue
     }
-    if s[depth] == 0x20 {
+    if s[depth] == ' ' {
       let mut after = depth
-      while after < end && s[after] == 0x20 {
+      while after < end && s[after] == ' ' {
         after += 1
       }
       raise fail(
@@ -189,11 +189,11 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
     guard form.value is Some(start) else { continue }
     let first = s[start]
     let last = s[end - 1]
-    if first == 0x22 && end - start == 1 {
+    if first == '"' && end - start == 1 {
       open = Some({ frame, at: start, lines: [], })
-    } else if first == 0x22 && last == 0x22 {
+    } else if first == '"' && last == '"' {
       frame.value = Some(unescape(s, start + 1, end - 1, line, true))
-    } else if first == 0x5B && last == 0x5D {
+    } else if first == '[' && last == ']' {
       let (after, list) = read_list(s, start, end, line)
       if after != end {
         let mut rest = after

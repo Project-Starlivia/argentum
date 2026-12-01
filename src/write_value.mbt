@@ -1,14 +1,21 @@
 // Writing a value: plain, quoted, on several lines, or as a value list.
 
 ///|
-fn value_scalars(value : String) -> Array[Int32] raise WriteError {
-  let s = code_points(value)
-  for c in s {
-    if is_surrogate(c) {
+/// Fails on a value that no text can hold: one with half of a surrogate pair.
+fn check_value(value : String) -> Unit raise WriteError {
+  let n = value.length()
+  let mut i = 0
+  while i < n {
+    let c = value.at(i)
+    if is_high_surrogate(c) && i + 1 < n && is_low_surrogate(value.at(i + 1)) {
+      i += 2
+      continue
+    }
+    if is_high_surrogate(c) || is_low_surrogate(c) {
       raise WriteError("a value has half of a surrogate pair")
     }
+    i += 1
   }
-  s
 }
 
 ///|
@@ -21,13 +28,14 @@ fn write_value(
   depth : Int32,
   after_dash : Bool,
 ) -> Unit raise WriteError {
-  let s = value_scalars(value)
-  if !s.contains(0x0A) {
-    if is_plain(s) && !(after_dash && is_read_as_line(s)) {
+  check_value(value)
+  let n = value.length()
+  if !value.contains("\n") {
+    if is_plain(value) && !(after_dash && is_read_as_line(value)) {
       out.write_string(value)
     } else {
       out.write_char('"')
-      write_escaped(out, s, 0, s.length(), false)
+      write_escaped(out, value, 0, n, false)
       out.write_char('"')
     }
     return
@@ -35,13 +43,13 @@ fn write_value(
   // Multi-line: a line of only `"`, the lines one tab deeper, a line of only `"`.
   out.write_string("\"\n")
   let mut start = 0
-  for end in 0..<=s.length() {
-    if end < s.length() && s[end] != 0x0A {
+  for end in 0..<=n {
+    if end < n && value.at(end) != '\n' {
       continue
     }
     if end > start {
       indent(out, depth + 1)
-      write_escaped(out, s, start, end, true)
+      write_escaped(out, value, start, end, true)
     }
     out.write_char('\n')
     start = end + 1
@@ -52,17 +60,18 @@ fn write_value(
 
 ///|
 /// Whether a one-line value reads back as itself without quotes.
-fn is_plain(s : Array[Int32]) -> Bool {
+fn is_plain(s : String) -> Bool {
   let n = s.length()
-  if n == 0 || s[0] == 0x20 || s[n - 1] == 0x20 {
+  if n == 0 || s.at(0) == ' ' || s.at(n - 1) == ' ' {
     return false
   }
-  if (s[0] == 0x22 && s[n - 1] == 0x22) || (s[0] == 0x5B && s[n - 1] == 0x5D) {
+  let (first, last) = (s.at(0), s.at(n - 1))
+  if (first == '"' && last == '"') || (first == '[' && last == ']') {
     return false
   }
-  for c in s {
+  for i in 0..<n {
     // A tab is allowed in the middle, but quoted it is visible as `\t`.
-    if c < 0x20 || c == 0x7F {
+    if s.at(i) < ' ' || s.at(i) == '\u{7F}' {
       return false
     }
   }
@@ -71,37 +80,38 @@ fn is_plain(s : Array[Int32]) -> Bool {
 
 ///|
 /// Whether a one-line value, written after `- `, would be read as something
-/// else: `name: value`, `name:`, `name!`, `- a`, or `-`.
-fn is_read_as_line(s : Array[Int32]) -> Bool {
+/// else: `name: value`, `name:`, `name!`, `- a`, or `-`. It is not empty.
+fn is_read_as_line(s : String) -> Bool {
   let n = s.length()
-  if s[0] == 0x2D {
-    return n == 1 || s[1] == 0x20
+  if s.at(0) == '-' {
+    return n == 1 || s.at(1) == ' '
   }
-  if !is_lower(s[0]) {
+  if !is_lower(s.at(0)) {
     return false
   }
   let mut after = 1
   while after < n &&
-        (is_lower(s[after]) || is_digit(s[after]) || s[after] == 0x2D) {
+        (is_lower(s.at(after)) || is_digit(s.at(after)) || s.at(after) == '-') {
     after += 1
   }
   if after == n {
     return false
   }
   if after + 1 == n {
-    return s[after] == 0x21 || s[after] == 0x3A
+    return s.at(after) == '!' || s.at(after) == ':'
   }
-  s[after] == 0x3A && s[after + 1] == 0x20
+  s.at(after) == ':' && s.at(after + 1) == ' '
 }
 
 ///|
-/// Whether a value in an inline list reads back as itself without quotes.
-fn is_plain_item(s : Array[Int32]) -> Bool {
-  if !is_plain(s) || s[0] == 0x22 {
+/// Whether a value in a value list reads back as itself without quotes.
+fn is_plain_item(s : String) -> Bool {
+  if !is_plain(s) || s.at(0) == '"' {
     return false
   }
-  for c in s {
-    if c == 0x2C || c == 0x5B || c == 0x5D {
+  for i in 0..<s.length() {
+    let c = s.at(i)
+    if c == ',' || c == '[' || c == ']' {
       return false
     }
   }
@@ -113,31 +123,33 @@ fn is_plain_item(s : Array[Int32]) -> Bool {
 /// value, a final space is escaped too, because trailing whitespace is ignored.
 fn write_escaped(
   out : StringBuilder,
-  s : Array[Int32],
+  s : String,
   start : Int32,
   end : Int32,
   value_line : Bool,
 ) -> Unit {
   for i in start..<end {
-    let c = s[i]
-    if c == 0x5C {
+    let c = s.at(i)
+    if c == '\\' {
       out.write_string("\\\\")
-    } else if c == 0x22 {
+    } else if c == '"' {
       out.write_string("\\\"")
-    } else if c == 0x0A {
+    } else if c == '\n' {
       out.write_string("\\n")
-    } else if c == 0x09 {
+    } else if c == '\t' {
       out.write_string("\\t")
-    } else if c < 0x20 || c == 0x7F || (c == 0x20 && value_line && i == end - 1) {
-      out.write_string("\\u{\{hex(c, 1)}}")
+    } else if c < ' ' ||
+      c == '\u{7F}' ||
+      (c == ' ' && value_line && i == end - 1) {
+      out.write_string("\\u{\{hex(c.to_int(), 1)}}")
     } else {
-      out.write_char(c.unsafe_to_char())
+      write_unit(out, c)
     }
   }
 }
 
 ///|
-/// Writes an inline list, `[a, "b c", [d]]`.
+/// Writes a value list, `[a, "b c", [d]]`.
 fn write_inline_list(
   out : StringBuilder,
   list : Array[Inline],
@@ -149,12 +161,12 @@ fn write_inline_list(
     }
     match item {
       Value(value) => {
-        let s = value_scalars(value)
-        if is_plain_item(s) {
+        check_value(value)
+        if is_plain_item(value) {
           out.write_string(value)
         } else {
           out.write_char('"')
-          write_escaped(out, s, 0, s.length(), false)
+          write_escaped(out, value, 0, value.length(), false)
           out.write_char('"')
         }
       }
