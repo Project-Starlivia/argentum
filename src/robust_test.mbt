@@ -33,7 +33,7 @@ fn width(input : Bytes, line : Int32) -> Int32 {
 ///|
 /// Returns what went wrong, if anything.
 fn tree_or_error(input : Bytes) -> String? {
-  try @argentum.parse(input) catch {
+  try @argentum.parse_bytes(input) catch {
     @argentum.ParseError({ code, span, message, .. }) => {
       let line = span.start.line
       let column = span.start.column
@@ -108,10 +108,10 @@ test "robust: random text" {
       continue
     }
     // A string and its bytes are read the same way.
-    let from_bytes = Ok(@argentum.parse(input)) catch {
+    let from_bytes = Ok(@argentum.parse_bytes(input)) catch {
       @argentum.ParseError(found) => Err(found)
     }
-    let from_string = Ok(@argentum.parse_string(text)) catch {
+    let from_string = Ok(@argentum.parse(text)) catch {
       @argentum.ParseError(found) => Err(found)
     }
     let same = match (from_bytes, from_string) {
@@ -174,7 +174,7 @@ test "robust: deep nesting does not overflow the stack while reading" {
   }
   let unclosed = text.to_string()
   assert_true(
-    (Ok(@argentum.parse_string(unclosed)) catch { e => Err(e) })
+    (Ok(@argentum.parse(unclosed)) catch { e => Err(e) })
     is Err(@argentum.ParseError({ code: ListBracket, .. })),
   )
   let tabs = StringBuilder()
@@ -184,7 +184,7 @@ test "robust: deep nesting does not overflow the stack while reading" {
     }
     tabs.write_string("a: 1\n")
   }
-  assert_true(@argentum.parse_string(tabs.to_string()) is Named(_))
+  assert_true(@argentum.parse(tabs.to_string()) is Named(_))
 }
 
 ///|
@@ -193,7 +193,7 @@ test "robust: a lone surrogate in a string is invalid UTF-8" {
   text.write_string("a: 1\nb: ")
   text.write_char((0xDC00).unsafe_to_char())
   assert_true(
-    (Ok(@argentum.parse_string(text.to_string())) catch { e => Err(e) })
+    (Ok(@argentum.parse(text.to_string())) catch { e => Err(e) })
     is Err(
       @argentum.ParseError(
         { code: BadUtf8, span: { start: { line: 2, .. }, .. }, .. },

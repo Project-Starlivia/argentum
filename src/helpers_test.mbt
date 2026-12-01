@@ -126,7 +126,7 @@ fn round_trip(tree : @argentum.Block) -> String? {
     text => text
   }
   let shown = "\n--- written ---\n\{text}--- end ---"
-  try @argentum.parse_string(text) catch {
+  try @argentum.parse(text) catch {
     error => return Some("the written text is not read: \{error}\{shown}")
   } noraise {
     back =>
@@ -136,7 +136,7 @@ fn round_trip(tree : @argentum.Block) -> String? {
         )
       }
   }
-  try @argentum.parse(utf8(text)) catch {
+  try @argentum.parse_bytes(utf8(text)) catch {
     error =>
       return Some("the written text is not read as bytes: \{error}\{shown}")
   } noraise {

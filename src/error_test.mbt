@@ -16,7 +16,7 @@ fn placed(found : @argentum.Diagnostic) -> String {
 /// The place of the error that reading `input` gives, as
 /// "code line:column+length".
 fn place(input : String) -> String {
-  try @argentum.parse_string(input) catch {
+  try @argentum.parse(input) catch {
     @argentum.ParseError(found) => placed(found)
   } noraise {
     _ => "no error"
@@ -99,7 +99,7 @@ test "error: the place of invalid UTF-8 in bytes" {
     bytes.push(byte)
   }
   bytes.push((0xFF).to_byte())
-  let found = try @argentum.parse(Bytes::from_array(bytes)) catch {
+  let found = try @argentum.parse_bytes(Bytes::from_array(bytes)) catch {
     @argentum.ParseError(found) => placed(found)
   } noraise {
     _ => "no error"
@@ -110,7 +110,7 @@ test "error: the place of invalid UTF-8 in bytes" {
 
 ///|
 test "error: what is wrong and how to write it are separate" {
-  let error = try @argentum.parse_string("a: \"C:\\Users\"") catch {
+  let error = try @argentum.parse("a: \"C:\\Users\"") catch {
     error => Some(error)
   } noraise {
     _ => None
@@ -124,7 +124,9 @@ test "error: what is wrong and how to write it are separate" {
   assert_eq(message, "unknown escape `\\U`")
   assert_true(help.contains("\\\\"))
   // Nothing to suggest for bytes that are not text.
-  let bad = try @argentum.parse(Bytes::from_array([(0xFF).to_byte()])) catch {
+  let bad = try
+    @argentum.parse_bytes(Bytes::from_array([(0xFF).to_byte()]))
+  catch {
     error => Some(error)
   } noraise {
     _ => None
@@ -136,7 +138,7 @@ test "error: what is wrong and how to write it are separate" {
 
 ///|
 test "error: shown as one line" {
-  let shown = try @argentum.parse_string("a: 1\n  b: 2") catch {
+  let shown = try @argentum.parse("a: 1\n  b: 2") catch {
     error => "\{error}"
   } noraise {
     _ => ""
@@ -147,7 +149,7 @@ test "error: shown as one line" {
 ///|
 test "error: rendered with the line it points at" {
   let source = "shop:\n\tpath: \"C:\\Users\"\n"
-  let rendered = try @argentum.parse_string(source) catch {
+  let rendered = try @argentum.parse(source) catch {
     error => error.render(source)
   } noraise {
     _ => ""
@@ -163,7 +165,7 @@ test "error: rendered with the line it points at" {
   assert_eq(rendered, expected)
   // With a path, and a line number of two digits.
   let long = "a: 1\n".repeat(9) + "b:\n"
-  let rendered = try @argentum.parse_string(long) catch {
+  let rendered = try @argentum.parse(long) catch {
     error => error.render(long, path="shop.ag")
   } noraise {
     _ => ""
