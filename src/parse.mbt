@@ -66,6 +66,11 @@ fn parse_lines(lines : Array[StringView]) -> Block raise ParseError {
     let end = content_end(s)
     let depth = leading_tabs(s, end)
 
+    // A line is one of four things, tried in this order (SPEC, Classifying
+    // lines). The order matters: inside a multi-line value, a blank line and
+    // a line that starts with `#` are lines of the value.
+
+    // 1. A multi-line value is open: a line of it, or the line that closes it.
     if open is Some(quote) {
       if end == 0 {
         quote.lines.push("")
@@ -91,12 +96,15 @@ fn parse_lines(lines : Array[StringView]) -> Block raise ParseError {
       continue
     }
 
+    // 2. A blank line.
     if end == 0 {
       continue
     }
+    // 3. A comment.
     if s[depth] == '#' {
       continue
     }
+    // 4. A line with a name, or a list item.
     if s[depth] == ' ' {
       let mut after = depth
       while after < end && s[after] == ' ' {
