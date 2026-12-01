@@ -1,0 +1,9 @@
+- text: "
+	a
+	b
+	"
+	note: x
+- tags: [a, b]
+- q: " x "
+- sub:
+	- y

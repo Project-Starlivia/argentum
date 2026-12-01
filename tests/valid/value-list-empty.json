@@ -1,14 +1,16 @@
-{
-  "children": [
-    {
-      "name": "none",
-      "list": [],
-      "line": 1
-    },
-    {
-      "name": "x",
-      "list": [],
-      "line": 2
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "none",
+        "list": [],
+        "line": 1
+      },
+      {
+        "name": "x",
+        "list": [],
+        "line": 2
+      }
+    ]
+  }
+]

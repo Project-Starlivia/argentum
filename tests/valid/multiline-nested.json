@@ -1,0 +1,24 @@
+[
+  {
+    "children": [
+      {
+        "name": "shop",
+        "children": [
+          {
+            "name": "item",
+            "value": "a\nb",
+            "children": [
+              {
+                "name": "count",
+                "value": "3",
+                "line": 6
+              }
+            ],
+            "line": 2
+          }
+        ],
+        "line": 1
+      }
+    ]
+  }
+]

@@ -1,40 +1,42 @@
-{
-  "children": [
-    {
-      "name": "m",
-      "list": [
-        {
-          "list": [
-            {
-              "value": "1",
-              "line": 1
-            },
-            {
-              "value": "2",
-              "line": 1
-            }
-          ],
-          "line": 1
-        },
-        {
-          "list": [
-            {
-              "value": "3",
-              "line": 1
-            },
-            {
-              "value": "4",
-              "line": 1
-            }
-          ],
-          "line": 1
-        },
-        {
-          "list": [],
-          "line": 1
-        }
-      ],
-      "line": 1
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "m",
+        "list": [
+          {
+            "list": [
+              {
+                "value": "1",
+                "line": 1
+              },
+              {
+                "value": "2",
+                "line": 1
+              }
+            ],
+            "line": 1
+          },
+          {
+            "list": [
+              {
+                "value": "3",
+                "line": 1
+              },
+              {
+                "value": "4",
+                "line": 1
+              }
+            ],
+            "line": 1
+          },
+          {
+            "list": [],
+            "line": 1
+          }
+        ],
+        "line": 1
+      }
+    ]
+  }
+]

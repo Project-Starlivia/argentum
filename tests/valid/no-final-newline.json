@@ -1,9 +1,11 @@
-{
-  "children": [
-    {
-      "name": "a",
-      "value": "1",
-      "line": 1
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "a",
+        "value": "1",
+        "line": 1
+      }
+    ]
+  }
+]

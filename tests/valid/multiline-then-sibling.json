@@ -1,0 +1,16 @@
+[
+  {
+    "children": [
+      {
+        "name": "a",
+        "value": "x",
+        "line": 1
+      },
+      {
+        "name": "b",
+        "value": "y",
+        "line": 4
+      }
+    ]
+  }
+]

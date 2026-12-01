@@ -1,15 +1,17 @@
-{
-  "children": [
-    {
-      "name": "shop",
-      "value": "x",
-      "list": [
-        {
-          "value": "a",
-          "line": 2
-        }
-      ],
-      "line": 1
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "shop",
+        "value": "x",
+        "list": [
+          {
+            "value": "a",
+            "line": 2
+          }
+        ],
+        "line": 1
+      }
+    ]
+  }
+]
