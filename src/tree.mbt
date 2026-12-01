@@ -20,7 +20,7 @@ pub(all) enum Named {
   /// `name!`: a name alone.
   Flag(name~ : String, line~ : Int32)
   /// `name:` with a block: a name without a value.
-  Group(name~ : String, block~ : Block, line~ : Int32)
+  Section(name~ : String, block~ : Block, line~ : Int32)
   /// `name: [a, b]`: a name and an inline list. Nothing can be below it.
   InlineList(name~ : String, items~ : Array[Inline], line~ : Int32)
 }
@@ -30,7 +30,7 @@ pub fn Named::name(self : Named) -> String {
   match self {
     Pair(name~, ..)
     | Flag(name~, ..)
-    | Group(name~, ..)
+    | Section(name~, ..)
     | InlineList(name~, ..) => name
   }
 }
@@ -41,7 +41,7 @@ pub fn Named::line(self : Named) -> Int32 {
   match self {
     Pair(line~, ..)
     | Flag(line~, ..)
-    | Group(line~, ..)
+    | Section(line~, ..)
     | InlineList(line~, ..) => line
   }
 }

@@ -50,7 +50,7 @@ fn same_tree(a : @argentum.Block, b : @argentum.Block) -> Bool {
           (Flag(name=m, ..), Flag(name=n, ..)) => m == n
           (InlineList(name=m, items=v, ..), InlineList(name=n, items=w, ..)) =>
             m == n && v == w
-          (Group(name=m, block=s, ..), Group(name=n, block=t, ..)) =>
+          (Section(name=m, block=s, ..), Section(name=n, block=t, ..)) =>
             m == n && same_tree(s, t)
           _ => false
         }
@@ -181,7 +181,7 @@ fn named_json(named : @argentum.Named) -> Json {
       object["list"] = Json::array(
         items.map(inner => inline_json(inner, named.line())),
       )
-    Group(block~, ..) => put_block(object, Some(block))
+    Section(block~, ..) => put_block(object, Some(block))
   }
   object["line"] = Json::number(named.line().to_double())
   Json::object(object)

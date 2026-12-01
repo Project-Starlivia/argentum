@@ -56,7 +56,7 @@ fn random_named(rng : Rng, budget : Int32) -> Array[@argentum.Named] {
       InlineList(name~, items=random_inline_list(rng, budget), line=0)
     } else {
       match block {
-        Some(block) => Group(name~, block~, line=0)
+        Some(block) => Section(name~, block~, line=0)
         None => Flag(name~, line=0)
       }
     }
@@ -130,8 +130,8 @@ fn flag(name : String) -> @argentum.Named {
 }
 
 ///|
-fn group(name : String, block : @argentum.Block) -> @argentum.Named {
-  Group(name~, block~, line=0)
+fn section(name : String, block : @argentum.Block) -> @argentum.Named {
+  Section(name~, block~, line=0)
 }
 
 ///|
@@ -158,7 +158,7 @@ test "write: the forms that are chosen" {
       line=0,
     ),
     pair("k", "l1\nl2 \n\n\tz\"\\", Some(Named([pair("n", "\n", None)]))),
-    group(
+    section(
       "l",
       List([
         item("x", None),
@@ -170,7 +170,7 @@ test "write: the forms that are chosen" {
         Named(InlineList(name="tags", items=[Value("a")], line=0)),
         Named(pair("color", "blue", None)),
         Named(flag("stop")),
-        Named(group("g", Named([pair("a", "1", None)]))),
+        Named(section("g", Named([pair("a", "1", None)]))),
         Named(pair("t", "p\nq", Some(Named([flag("u")])))),
         item("todo: x", None),
         item("done!", None),
@@ -257,10 +257,10 @@ test "write: what the types allow but no text reads back as is an error" {
   assert_true(cannot_write(Named([flag("a b")])))
   assert_true(cannot_write(Named([pair("a:", "x", None)])))
   assert_true(cannot_write(Named([InlineList(name="A", items=[], line=0)])))
-  assert_true(cannot_write(Named([group("a", List([]))])))
+  assert_true(cannot_write(Named([section("a", List([]))])))
   // Empty blocks
   assert_true(cannot_write(List([])))
-  assert_true(cannot_write(Named([group("a", Named([]))])))
+  assert_true(cannot_write(Named([section("a", Named([]))])))
   assert_true(cannot_write(Named([pair("a", "x", Some(Named([])))])))
   assert_true(cannot_write(Named([pair("a", "x", Some(List([])))])))
   assert_true(cannot_write(List([item("x", Some(List([])))])))

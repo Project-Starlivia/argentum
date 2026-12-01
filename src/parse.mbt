@@ -223,7 +223,7 @@ fn close(stack : Array[Frame]) -> Unit raise ParseError {
     (Some(name), Some(items), _, _) => Some(InlineList(name~, items~, line~))
     (Some(name), None, Some(value), _) =>
       Some(Pair(name~, value~, block~, line~))
-    (Some(name), None, None, Some(block)) => Some(Group(name~, block~, line~))
+    (Some(name), None, None, Some(block)) => Some(Section(name~, block~, line~))
     (Some(name), None, None, None) => Some(Flag(name~, line~))
   }
   // The parent learned which kind of block it has when this frame was

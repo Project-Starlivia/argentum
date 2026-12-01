@@ -54,7 +54,7 @@ fn write_named_line(
       write_below(out, block, depth + 1)
     }
     Flag(..) => out.write_string("!\n")
-    Group(block~, ..) => {
+    Section(block~, ..) => {
       out.write_string(":\n")
       write_below(out, Some(block), depth + 1)
     }
@@ -89,7 +89,7 @@ fn write_list_item(
 }
 
 ///|
-/// Writes the block below a pair, a group, or an item, on lines of its own.
+/// Writes the block below a pair, a section, or an item, on lines of its own.
 fn write_below(
   out : StringBuilder,
   block : Block?,
