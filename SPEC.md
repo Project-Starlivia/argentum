@@ -41,7 +41,7 @@ Blank lines are skipped. A comment may have any number of tabs.
 - A node may have at most one more tab than the previous node. The first line has zero.
 - `:` is followed by a space or the end of the line.
 - If nothing is left after removing whitespace, the line is the same as `name:`.
-- Children are the lines one tab deeper. They are either all named nodes or all list items.
+- Children are the lines one tab deeper. Either every one of them is a list item (a line that starts with `- `), or none is.
   The top level (zero tabs) follows the same rule.
 
 ## Reading a value
@@ -89,9 +89,15 @@ Multi-line:
 
 ## list
 
+- A list item is `- ` followed by a value or by a named form: `name: value`, `name:`, or `name!`.
+  What follows `- ` is the item itself, a node with or without a name.
+- The lines one tab deeper than the `-` are the children of the item. `- name:` must have them; `- name!` cannot.
+- Text that is not exactly a named form is a value: `- http://example.com`, `- 9:00`, `- done!x`.
+- To write a value that looks like a named form, quote it: `- "todo: buy milk"`.
+- Named and unnamed items can be mixed in one list.
 - Something must follow `- `. A line with only `-`, or `-red`, is an error.
-- An item is a node without a name. It can have a multi-line value and children, like `name: value`.
-- To give items names, do not use a list; repeat nodes with the same name.
+- `- ` cannot be followed by another `-` item: `- - a` and `- -` are errors. Write the value as `- "- a"`.
+  For a list inside a list, use a value list (`- [a, b]`) or put a list under the item.
 
 ## value list
 
@@ -114,9 +120,9 @@ It produces the same tree as a list written on separate lines. Each item is one 
 
 An ordered tree. A node has:
 
-- a name (list items have none)
+- a name (a list item may have none)
 - a value, if any; a string
-- children: none, a sequence of named nodes, or a list
+- children: none, a sequence of named nodes, or a list (a sequence of list items)
 - a line number
 
 ## Errors
@@ -132,7 +138,8 @@ An ordered tree. A node has:
 | `no-children` | `name:` without children | a line ending with `title:` |
 | `after-bang` | Text or children after `name!` | `closed! x` |
 | `empty-item` | Nothing in a list item | a line with only `-`; `-!` |
-| `mixed` | Named nodes and list items mixed | `name: blue` next to `- red` |
+| `item-in-item` | A list item directly inside a list item | `- - a`, `- -` |
+| `mixed` | List items and lines without `- ` mixed | `name: blue` next to `- red` |
 | `unclosed-quote` | Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the file, before the closing `"` |
 | `bare-quote` | Unescaped `"` inside quotes | `"yes" and "no"` |
 | `bad-escape` | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |

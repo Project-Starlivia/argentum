@@ -1,0 +1,45 @@
+{
+  "list": [
+    {
+      "name": "text",
+      "value": "a\nb",
+      "children": [
+        {
+          "name": "note",
+          "value": "x",
+          "line": 5
+        }
+      ],
+      "line": 1
+    },
+    {
+      "name": "tags",
+      "list": [
+        {
+          "value": "a",
+          "line": 6
+        },
+        {
+          "value": "b",
+          "line": 6
+        }
+      ],
+      "line": 6
+    },
+    {
+      "name": "q",
+      "value": " x ",
+      "line": 7
+    },
+    {
+      "name": "sub",
+      "list": [
+        {
+          "value": "y",
+          "line": 9
+        }
+      ],
+      "line": 8
+    }
+  ]
+}

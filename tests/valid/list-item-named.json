@@ -1,0 +1,46 @@
+{
+  "children": [
+    {
+      "name": "l",
+      "list": [
+        {
+          "value": "red",
+          "line": 2
+        },
+        {
+          "name": "color",
+          "value": "blue",
+          "line": 3
+        },
+        {
+          "name": "stop",
+          "line": 4
+        },
+        {
+          "name": "group",
+          "children": [
+            {
+              "name": "a",
+              "value": "1",
+              "line": 6
+            }
+          ],
+          "line": 5
+        },
+        {
+          "name": "size",
+          "value": "large",
+          "children": [
+            {
+              "name": "unit",
+              "value": "cm",
+              "line": 8
+            }
+          ],
+          "line": 7
+        }
+      ],
+      "line": 1
+    }
+  ]
+}
