@@ -69,19 +69,11 @@ fn fail(
 ///|
 /// Reads the text of a file.
 ///
-/// A lone surrogate in the string is `bad-utf8`: it could not have been
-/// written in a UTF-8 file.
+/// Turning the bytes of a file into text is left to the caller: decode them as
+/// UTF-8, and reject bytes that are not UTF-8 instead of replacing them.
+/// A U+FEFF at the very start, the BOM, is ignored.
 pub fn parse(input : String) -> Block raise ParseError {
-  parse_lines(decode_string(input))
-}
-
-///|
-/// Reads a file as its bytes, which have to be UTF-8.
-///
-/// Use this for the contents of a `.ag` file: bytes that are not UTF-8 are
-/// reported as `bad-utf8` with their line, like any other error.
-pub fn parse_bytes(input : Bytes) -> Block raise ParseError {
-  parse_lines(decode_bytes(input))
+  parse_lines(lines_of(input))
 }
 
 ///|
@@ -351,6 +343,16 @@ fn check_chars(
         i + 1,
         "control character U+\{hex(c, 4)}",
         help="write it as `\\u{\{hex(c, 1)}}` inside quotes",
+      )
+    }
+    // A string can hold half of a surrogate pair, which is not a character.
+    if is_surrogate(c) {
+      raise fail(
+        BadChar,
+        line,
+        i,
+        i + 1,
+        "half of a surrogate pair, U+\{hex(c, 4)}",
       )
     }
   }

@@ -8,8 +8,6 @@ import {
 // Values
 pub fn parse(String) -> Block raise ParseError
 
-pub fn parse_bytes(Bytes) -> Block raise ParseError
-
 pub fn write(Block) -> String raise WriteError
 
 // Errors
@@ -46,7 +44,6 @@ pub impl Show for Diagnostic
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ErrorCode {
-  BadUtf8
   BadChar
   Space
   TooDeep
