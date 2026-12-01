@@ -6,7 +6,7 @@
 /// - a name that is not a name
 /// - `List([])`: an empty list is written as the inline list `[]`
 /// - `Named([])` anywhere but the top level
-/// - a value with a lone surrogate
+/// - a value with half of a surrogate pair
 pub fn write(root : Block) -> String raise WriteError {
   let out = StringBuilder()
   match root {
@@ -136,10 +136,13 @@ fn check_name(name : String) -> Unit raise WriteError {
 
 ///|
 fn value_scalars(value : String) -> Array[Int32] raise WriteError {
-  match scalars(value) {
-    Ok(s) => s
-    Err(_) => raise WriteError("a value has a lone surrogate")
+  let s = code_points(value)
+  for c in s {
+    if is_surrogate(c) {
+      raise WriteError("a value has half of a surrogate pair")
+    }
   }
+  s
 }
 
 ///|

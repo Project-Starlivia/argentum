@@ -2,7 +2,6 @@
 /// The kinds of error. They are the codes of the Errors table in SPEC.md.
 #derive(Eq, Debug)
 pub(all) enum ErrorCode {
-  BadUtf8
   BadChar
   Space
   TooDeep
@@ -23,10 +22,9 @@ pub(all) enum ErrorCode {
 }
 
 ///|
-/// The code as SPEC.md writes it, such as `bad-utf8`.
+/// The code as SPEC.md writes it, such as `bad-char`.
 pub fn ErrorCode::to_string(self : ErrorCode) -> String {
   match self {
-    BadUtf8 => "bad-utf8"
     BadChar => "bad-char"
     Space => "space"
     TooDeep => "too-deep"
