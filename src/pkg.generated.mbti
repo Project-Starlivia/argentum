@@ -13,7 +13,6 @@ pub fn parse(String) -> Array[Block] raise ParseError
 pub(all) suberror ParseError {
   ParseError(Diagnostic)
 }
-pub fn ParseError::render(Self, String, path? : String) -> String
 pub impl Show for ParseError
 
 // Types and methods
@@ -31,7 +30,6 @@ pub struct Diagnostic {
   help : String?
 }
 pub fn Diagnostic::line(Self) -> Int32
-pub fn Diagnostic::render(Self, String, path? : String) -> String
 pub impl Show for Diagnostic
 
 #derive(Eq, @debug.Debug)
