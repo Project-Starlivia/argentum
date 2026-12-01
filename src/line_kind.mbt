@@ -1,46 +1,46 @@
-// What one line is: a line with a name, or a list item.
+// What kind of line a line is: one with a name, or a list item.
 
 ///|
 /// What a line is, before its value is read.
-priv enum Form {
+priv enum LineKind {
   /// `name: value`, `name:`, `name!`
-  Named(Head)
+  Named(NamedForm)
   /// `- name: value`, `- name:`, `- name!`
-  NamedListItem(Head)
+  NamedListItem(NamedForm)
   /// `- value`: where the value starts in the line.
   UnnamedListItem(Int32)
 }
 
 ///|
 /// A name, and what follows it on the line.
-priv struct Head {
+priv struct NamedForm {
   name : String
   /// Where the name and its `:` or `!` are in the line, to point at them.
   from : Int32
   to : Int32
-  rest : Rest
+  ending : Ending
 }
 
 ///|
 /// What follows a name.
-priv enum Rest {
+priv enum Ending {
   /// `name!`
   Bang
   /// `name:` and nothing more on the line.
-  Nothing
+  Colon
   /// `name: …`: where the value starts in the line.
-  Value(Int32)
+  ColonValue(Int32)
 }
 
 ///|
 /// Reads the part of a line before its value.
 /// `s[start:end]` is not empty and does not end with whitespace.
-fn read_form(
+fn read_kind(
   s : StringView,
   start : Int32,
   end : Int32,
   line : Int32,
-) -> Form raise ParseError {
+) -> LineKind raise ParseError {
   if s[start] == '-' {
     let only_bang = end == start + 2 && s[start + 1] == '!'
     if end == start + 1 || only_bang {
@@ -77,7 +77,7 @@ fn read_form(
         help="write a list in a list as `- [a, b]`, and the text as `- \"- a\"`",
       )
     }
-    // A line with a name, if what follows has exactly that form:
+    // A line with a name, if what follows has exactly that kind:
     // `name: value`, `name:`, or `name!`. Anything else is a value.
     let mut after = at
     if is_lower(s[at]) {
@@ -91,17 +91,17 @@ fn read_form(
       let name = substring(s, at, after)
       let (from, to) = (at, after + 1)
       if s[after] == '!' && after + 1 == end {
-        return NamedListItem({ name, from, to, rest: Bang, })
+        return NamedListItem({ name, from, to, ending: Bang, })
       }
       if s[after] == ':' && after + 1 == end {
-        return NamedListItem({ name, from, to, rest: Nothing, })
+        return NamedListItem({ name, from, to, ending: Colon, })
       }
       if s[after] == ':' && s[after + 1] == ' ' {
         let mut value = after + 2
         while is_whitespace(s[value]) {
           value += 1
         }
-        return NamedListItem({ name, from, to, rest: Value(value), })
+        return NamedListItem({ name, from, to, ending: ColonValue(value), })
       }
     }
     return UnnamedListItem(at)
@@ -150,10 +150,10 @@ fn read_form(
         help="`name!` has no value; write `name: value` to give one",
       )
     }
-    return Named({ name, from, to, rest: Bang, })
+    return Named({ name, from, to, ending: Bang, })
   }
   if after + 1 == end {
-    return Named({ name, from, to, rest: Nothing, })
+    return Named({ name, from, to, ending: Colon, })
   }
   if s[after + 1] != ' ' {
     raise fail(
@@ -169,5 +169,5 @@ fn read_form(
   while is_whitespace(s[value]) {
     value += 1
   }
-  Named({ name, from, to, rest: Value(value), })
+  Named({ name, from, to, ending: ColonValue(value), })
 }

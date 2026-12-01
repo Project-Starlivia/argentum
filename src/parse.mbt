@@ -9,8 +9,8 @@ const MAX_NESTING : Int32 = 128
 
 ///|
 /// The lines of a text, and how far they have been read.
-priv struct Reader {
-  lines : Array[StringView]
+priv struct Lines {
+  all : Array[StringView]
   /// The index of the next line to read.
   mut at : Int32
   /// How many tabs the last line with a name or list item had: a line can be
@@ -54,8 +54,8 @@ priv enum Right {
 /// UTF-8, and reject bytes that are not UTF-8 instead of replacing them.
 /// A U+FEFF at the very start, the BOM, is ignored.
 pub fn parse(input : String) -> Block raise ParseError {
-  let reader : Reader = { lines: split_lines(input), at: 0, last_depth: -1, }
-  match read_block(reader, 0, Anything) {
+  let lines : Lines = { all: split_lines(input), at: 0, last_depth: -1, }
+  match read_block(lines, 0, Anything) {
     Some(block) => block
     None => Named([])
   }
@@ -65,14 +65,14 @@ pub fn parse(input : String) -> Block raise ParseError {
 /// Reads the lines that are `depth` tabs deep, until a shallower line or the
 /// end of the text. `None` if there is no such line.
 fn read_block(
-  r : Reader,
+  lines : Lines,
   depth : Int32,
   below : Below,
 ) -> Block? raise ParseError {
   let named : Array[Named] = []
   let items : Array[ListItem] = []
   while true {
-    guard r.peek() is Some(l) else { break }
+    guard lines.peek() is Some(l) else { break }
     let s = l.text
     // The indentation of the line comes first: without it, nothing says
     // where the line belongs.
@@ -90,7 +90,7 @@ fn read_block(
         help="indent with tabs",
       )
     }
-    let allowed = r.last_depth + 1
+    let allowed = lines.last_depth + 1
     if l.depth > allowed {
       raise fail(
         TooDeep,
@@ -115,7 +115,7 @@ fn read_block(
         help="a line can have at most \{MAX_NESTING} tabs",
       )
     }
-    let form = read_form(s, depth, l.end, l.number)
+    let kind = read_kind(s, depth, l.end, l.number)
     match below {
       Anything => ()
       NothingAfterBang =>
@@ -137,7 +137,7 @@ fn read_block(
           help="a line written with a value list has nothing below it",
         )
     }
-    let list_item = !(form is Named(_))
+    let list_item = !(kind is Named(_))
     if list_item && !named.is_empty() {
       raise fail(
         Mixed,
@@ -159,12 +159,13 @@ fn read_block(
       )
     }
     // The line is this block's. Take it, and read it with what is below it.
-    r.at += 1
-    r.last_depth = depth
-    match form {
-      Named(head) => named.push(read_named(r, l, head))
-      NamedListItem(head) => items.push(ListItem::Named(read_named(r, l, head)))
-      UnnamedListItem(start) => items.push(read_unnamed(r, l, start))
+    lines.at += 1
+    lines.last_depth = depth
+    match kind {
+      Named(form) => named.push(read_named(lines, l, form))
+      NamedListItem(form) =>
+        items.push(ListItem::Named(read_named(lines, l, form)))
+      UnnamedListItem(start) => items.push(read_unnamed(lines, l, start))
     }
   }
   if !named.is_empty() {
@@ -178,35 +179,39 @@ fn read_block(
 
 ///|
 /// Reads a line with a name, already taken, and the block below it.
-fn read_named(r : Reader, l : Line, head : Head) -> Named raise ParseError {
-  let name = head.name
+fn read_named(
+  lines : Lines,
+  l : Line,
+  form : NamedForm,
+) -> Named raise ParseError {
+  let name = form.name
   let line = l.number
-  match head.rest {
+  match form.ending {
     Bang => {
-      read_block(r, l.depth + 1, NothingAfterBang) |> ignore
+      read_block(lines, l.depth + 1, NothingAfterBang) |> ignore
       Flag(name~, line~)
     }
-    Nothing => {
-      guard read_block(r, l.depth + 1, Anything) is Some(block) else {
+    Colon => {
+      guard read_block(lines, l.depth + 1, Anything) is Some(block) else {
         raise fail(
           NoChildren,
           line,
-          head.from,
-          head.to,
+          form.from,
+          form.to,
           "`\{name}:` has nothing below it",
           help="write `\{name}!` if there is nothing",
         )
       }
       Section(name~, block~, line~)
     }
-    Value(start) =>
-      match read_right(r, l, start) {
+    ColonValue(start) =>
+      match read_right(lines, l, start) {
         Text(value) => {
-          let block = read_block(r, l.depth + 1, Anything)
+          let block = read_block(lines, l.depth + 1, Anything)
           Pair(name~, value~, block~, line~)
         }
         List(items) => {
-          read_block(r, l.depth + 1, NothingAfterList) |> ignore
+          read_block(lines, l.depth + 1, NothingAfterList) |> ignore
           InlineList(name~, items~, line~)
         }
       }
@@ -217,18 +222,18 @@ fn read_named(r : Reader, l : Line, head : Head) -> Named raise ParseError {
 /// Reads a list item without a name, already taken, and the block below it.
 /// Its value starts at `l.text[start]`.
 fn read_unnamed(
-  r : Reader,
+  lines : Lines,
   l : Line,
   start : Int32,
 ) -> ListItem raise ParseError {
   let line = l.number
-  match read_right(r, l, start) {
+  match read_right(lines, l, start) {
     Text(value) => {
-      let block = read_block(r, l.depth + 1, Anything)
+      let block = read_block(lines, l.depth + 1, Anything)
       ListItem::Unnamed(value, block~, line~)
     }
     List(items) => {
-      read_block(r, l.depth + 1, NothingAfterList) |> ignore
+      read_block(lines, l.depth + 1, NothingAfterList) |> ignore
       ListItem::InlineList(items, line~)
     }
   }
@@ -237,12 +242,12 @@ fn read_unnamed(
 ///|
 /// Reads what starts at `l.text[start]`: a value, or a value list. A
 /// multi-line value goes on over the next lines, which are taken.
-fn read_right(r : Reader, l : Line, start : Int32) -> Right raise ParseError {
+fn read_right(lines : Lines, l : Line, start : Int32) -> Right raise ParseError {
   let s = l.text
   let first = s[start]
   let last = s[l.end - 1]
   if first == '"' && l.end - start == 1 {
-    Text(read_lines(r, l, start))
+    Text(read_multiline(lines, l, start))
   } else if first == '"' && last == '"' {
     Text(unescape(s, start + 1, l.end - 1, l.number, true))
   } else if first == '[' && last == ']' {
@@ -273,11 +278,15 @@ fn read_right(r : Reader, l : Line, start : Int32) -> Right raise ParseError {
 ///
 /// Nothing in between is a blank line, a comment, or a line with a name:
 /// every line is a line of the value.
-fn read_lines(r : Reader, opener : Line, at : Int32) -> String raise ParseError {
-  let lines : Array[String] = []
+fn read_multiline(
+  lines : Lines,
+  opener : Line,
+  at : Int32,
+) -> String raise ParseError {
+  let value : Array[String] = []
   let start = opener.depth + 1
   while true {
-    guard r.next() is Some(l) else {
+    guard lines.next() is Some(l) else {
       raise fail(
         UnclosedQuote,
         opener.number,
@@ -288,7 +297,7 @@ fn read_lines(r : Reader, opener : Line, at : Int32) -> String raise ParseError 
       )
     }
     if l.end == 0 {
-      lines.push("")
+      value.push("")
       continue
     }
     if l.depth < start {
@@ -304,16 +313,16 @@ fn read_lines(r : Reader, opener : Line, at : Int32) -> String raise ParseError 
     if l.end == start + 1 && l.text[start] == '"' {
       break
     }
-    lines.push(unescape(l.text, start, l.end, l.number, false))
+    value.push(unescape(l.text, start, l.end, l.number, false))
   }
-  lines.join("\n")
+  value.join("\n")
 }
 
 ///|
 /// Takes the next line, whatever it is. `None` at the end of the text.
-fn Reader::next(self : Reader) -> Line? raise ParseError {
-  guard self.at < self.lines.length() else { return None }
-  let text = self.lines[self.at]
+fn Lines::next(self : Lines) -> Line? raise ParseError {
+  guard self.at < self.all.length() else { return None }
+  let text = self.all[self.at]
   let number = self.at + 1
   self.at += 1
   check_chars(text, number)
@@ -324,7 +333,7 @@ fn Reader::next(self : Reader) -> Line? raise ParseError {
 ///|
 /// Looks at the next line that is not blank and not a comment, without
 /// taking it. The blank lines and comments before it are passed over.
-fn Reader::peek(self : Reader) -> Line? raise ParseError {
+fn Lines::peek(self : Lines) -> Line? raise ParseError {
   while true {
     let before = self.at
     guard self.next() is Some(line) else { return None }
