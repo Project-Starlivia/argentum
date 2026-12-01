@@ -1,0 +1,27 @@
+[
+  {
+    "list": [
+      {
+        "value": "a",
+        "line": 1
+      }
+    ]
+  },
+  {
+    "children": [
+      {
+        "name": "x",
+        "value": "1",
+        "line": 2
+      }
+    ]
+  },
+  {
+    "list": [
+      {
+        "value": "b",
+        "line": 3
+      }
+    ]
+  }
+]

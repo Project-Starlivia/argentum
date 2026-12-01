@@ -45,7 +45,8 @@ Blank lines are skipped. A comment may have any number of tabs.
 - `:` is followed by a space or the end of the line.
 - If nothing is left after removing whitespace, the line is the same as `name:`.
 - Children are the lines one tab deeper. Either every one of them is a list item (a line that starts with `- `), or none is.
-  The top level (zero tabs) follows the same rule.
+- At the top level (zero tabs) the two kinds can alternate. Each run of list items is a list,
+  and each run of other lines is a sequence of named nodes. Blank lines and comments do not split a run.
 
 ## Reading a value
 
@@ -124,7 +125,10 @@ Each item is one of:
 
 ## Data model
 
-An ordered tree. A node has:
+A file is a sequence of blocks. A block is a sequence of named nodes or a list,
+and two neighbouring blocks are never the same kind. An empty file has zero blocks.
+
+A node has:
 
 - a name (a list item may have none)
 - a value, if any; a string
@@ -145,7 +149,7 @@ An ordered tree. A node has:
 | `after-bang` | Text or children after `name!` | `closed! x` |
 | `empty-item` | Nothing in a list item | a line with only `-`; `-!` |
 | `item-in-item` | A list item directly inside a list item | `- - a`, `- -` |
-| `mixed` | List items and lines without `- ` mixed | `name: blue` next to `- red` |
+| `mixed` | List items and lines without `- ` mixed under one node | `name: blue` next to `- red` under `tags:` |
 | `unclosed-quote` | Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the file, before the closing `"` |
 | `bare-quote` | Unescaped `"` inside quotes | `"yes" and "no"` |
 | `bad-escape` | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |

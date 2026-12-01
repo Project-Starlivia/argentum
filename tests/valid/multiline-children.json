@@ -1,16 +1,18 @@
-{
-  "children": [
-    {
-      "name": "item",
-      "value": "line 1\nline 2",
-      "children": [
-        {
-          "name": "count",
-          "value": "3",
-          "line": 5
-        }
-      ],
-      "line": 1
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "item",
+        "value": "line 1\nline 2",
+        "children": [
+          {
+            "name": "count",
+            "value": "3",
+            "line": 5
+          }
+        ],
+        "line": 1
+      }
+    ]
+  }
+]

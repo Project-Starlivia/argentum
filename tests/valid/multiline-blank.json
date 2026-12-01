@@ -1,9 +1,11 @@
-{
-  "children": [
-    {
-      "name": "t",
-      "value": "\na\n",
-      "line": 1
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "t",
+        "value": "\na\n",
+        "line": 1
+      }
+    ]
+  }
+]

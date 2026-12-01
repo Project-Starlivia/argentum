@@ -1,9 +1,11 @@
-{
-  "children": [
-    {
-      "name": "a",
-      "value": "x # y \"q\" [z] \\n",
-      "line": 1
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "a",
+        "value": "x # y \"q\" [z] \\n",
+        "line": 1
+      }
+    ]
+  }
+]

@@ -74,7 +74,7 @@ tags:
 
 - A list is a run of lines that start with `- `.
 - After `- ` comes a value, or a named line: `name: value`, `name:`, or `name!`.
-- Lines with `- ` and lines without it cannot be mixed among the same siblings.
+- Under one node, lines with `- ` and lines without it cannot be mixed. At the top level they can.
 
 ##### value list
 
@@ -128,6 +128,6 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 | Without quotes, symbols are written as is | `path: C:\Users`; quoting it as `"C:\Users"` is an error |
 | Indentation is tabs only | a line indented with spaces is an error |
 | A multi-line value is always quoted | a line under `text: line 1` cannot continue the value |
-| Lines with `- ` and lines without it cannot be mixed | `name: blue` next to `- red` is an error |
+| Under one node, lines with `- ` and lines without it cannot be mixed | `name: blue` next to `- red` under `tags:` is an error |
 
 Details: [SPEC.md](SPEC.md).

@@ -1,0 +1,37 @@
+[
+  {
+    "children": [
+      {
+        "name": "abc",
+        "value": "d",
+        "line": 1
+      },
+      {
+        "name": "efg",
+        "value": "c",
+        "line": 2
+      }
+    ]
+  },
+  {
+    "list": [
+      {
+        "value": "a",
+        "line": 3
+      },
+      {
+        "value": "b",
+        "line": 4
+      }
+    ]
+  },
+  {
+    "children": [
+      {
+        "name": "def",
+        "value": "g",
+        "line": 5
+      }
+    ]
+  }
+]

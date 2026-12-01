@@ -1,0 +1,37 @@
+[
+  {
+    "children": [
+      {
+        "name": "a",
+        "value": "1",
+        "line": 1
+      }
+    ]
+  },
+  {
+    "list": [
+      {
+        "value": "x",
+        "line": 3
+      },
+      {
+        "value": "y",
+        "line": 5
+      }
+    ]
+  },
+  {
+    "children": [
+      {
+        "name": "b",
+        "value": "2",
+        "line": 7
+      },
+      {
+        "name": "c",
+        "value": "3",
+        "line": 10
+      }
+    ]
+  }
+]

@@ -1,18 +1,20 @@
-{
-  "children": [
-    {
-      "name": "a",
-      "value": "x",
-      "line": 1
-    },
-    {
-      "name": "b",
-      "line": 2
-    },
-    {
-      "name": "c",
-      "value": "y",
-      "line": 3
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "a",
+        "value": "x",
+        "line": 1
+      },
+      {
+        "name": "b",
+        "line": 2
+      },
+      {
+        "name": "c",
+        "value": "y",
+        "line": 3
+      }
+    ]
+  }
+]

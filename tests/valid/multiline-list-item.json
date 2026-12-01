@@ -1,19 +1,21 @@
-{
-  "list": [
-    {
-      "value": "line 1\nline 2",
-      "children": [
-        {
-          "name": "note",
-          "value": "x",
-          "line": 5
-        }
-      ],
-      "line": 1
-    },
-    {
-      "value": "b",
-      "line": 6
-    }
-  ]
-}
+[
+  {
+    "list": [
+      {
+        "value": "line 1\nline 2",
+        "children": [
+          {
+            "name": "note",
+            "value": "x",
+            "line": 5
+          }
+        ],
+        "line": 1
+      },
+      {
+        "value": "b",
+        "line": 6
+      }
+    ]
+  }
+]

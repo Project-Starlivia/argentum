@@ -1,8 +1,10 @@
-{
-  "children": [
-    {
-      "name": "closed",
-      "line": 1
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "closed",
+        "line": 1
+      }
+    ]
+  }
+]

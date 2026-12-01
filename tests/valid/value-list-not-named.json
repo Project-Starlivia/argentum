@@ -1,37 +1,39 @@
-{
-  "children": [
-    {
-      "name": "a",
-      "list": [
-        {
-          "value": "color: blue",
-          "line": 1
-        },
-        {
-          "value": "stop!",
-          "line": 1
-        },
-        {
-          "value": "k:",
-          "line": 1
-        }
-      ],
-      "line": 1
-    },
-    {
-      "name": "b",
-      "list": [
-        {
-          "list": [
-            {
-              "value": "x: 1",
-              "line": 3
-            }
-          ],
-          "line": 3
-        }
-      ],
-      "line": 2
-    }
-  ]
-}
+[
+  {
+    "children": [
+      {
+        "name": "a",
+        "list": [
+          {
+            "value": "color: blue",
+            "line": 1
+          },
+          {
+            "value": "stop!",
+            "line": 1
+          },
+          {
+            "value": "k:",
+            "line": 1
+          }
+        ],
+        "line": 1
+      },
+      {
+        "name": "b",
+        "list": [
+          {
+            "list": [
+              {
+                "value": "x: 1",
+                "line": 3
+              }
+            ],
+            "line": 3
+          }
+        ],
+        "line": 2
+      }
+    ]
+  }
+]
