@@ -40,10 +40,7 @@ fn lines_of(text : String) -> Array[Array[Int32]] {
       continue
     }
     if c == 0x0A {
-      if cur.last() is Some(0x0D) {
-        cur.unsafe_pop() |> ignore
-      }
-      lines.push(cur)
+      lines.push(without_cr(cur))
       cur = []
     } else {
       cur.push(c)
@@ -51,6 +48,15 @@ fn lines_of(text : String) -> Array[Array[Int32]] {
   }
   lines.push(cur)
   lines
+}
+
+///|
+/// A line that an LF ended, without the CR of a CRLF.
+fn without_cr(line : Array[Int32]) -> Array[Int32] {
+  if line.last() is Some(0x0D) {
+    line.unsafe_pop() |> ignore
+  }
+  line
 }
 
 ///|

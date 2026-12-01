@@ -6,13 +6,29 @@ fn is_whitespace(c : Int32) -> Bool {
 }
 
 ///|
-fn check_chars(
-  s : Array[Int32],
-  end : Int32,
-  line : Int32,
-) -> Unit raise ParseError {
-  for i in 0..<end {
-    let c = s[i]
+/// Where the content of a line ends: trailing whitespace is ignored.
+fn content_end(s : Array[Int32]) -> Int32 {
+  let mut end = s.length()
+  while end > 0 && is_whitespace(s[end - 1]) {
+    end -= 1
+  }
+  end
+}
+
+///|
+/// How many tabs `s[:end]` starts with: how deep the line is.
+fn leading_tabs(s : Array[Int32], end : Int32) -> Int32 {
+  let mut depth = 0
+  while depth < end && s[depth] == 0x09 {
+    depth += 1
+  }
+  depth
+}
+
+///|
+/// Fails on a character that cannot be written directly.
+fn check_chars(s : Array[Int32], line : Int32) -> Unit raise ParseError {
+  for i, c in s {
     if (c < 0x20 && c != 0x09) || c == 0x7F {
       raise fail(
         BadChar,
