@@ -8,13 +8,16 @@ priv struct Frame {
   name : String?
   line : Int32
   depth : Int32
+  /// Where the name and its `:` or `!` are in the line, to point at them.
+  from : Int32
+  to : Int32
   mut value : String?
   mut block : Block?
-  /// The inline list, `name: [a, b]` or `- [a, b]`.
+  /// The value list, `name: [a, b]` or `- [a, b]`.
   mut inline : Array[Inline]?
   needs_block : Bool
   bang : Bool
-  /// Written with an inline list, so nothing can come below it.
+  /// Written with a value list, so nothing can come below it.
   mut value_list : Bool
 }
 
@@ -22,23 +25,37 @@ priv struct Frame {
 /// A multi-line quoted value that is still open.
 priv struct Open {
   frame : Frame
+  /// Where the opening `"` is in its line.
+  at : Int32
   lines : Array[String]
 }
 
 ///|
-/// What a node line says, before its value is read.
+/// What a line says, before its value is read.
 priv struct Form {
   /// Written with `- `.
   item : Bool
   name : String?
+  /// Where the name and its `:` or `!` are, or the `-` of an item without a name.
+  from : Int32
+  to : Int32
   /// Where the value starts in the line, if there is one.
   value : Int32?
   bang : Bool
 }
 
 ///|
-fn error(code : ErrorCode, line : Int32, message : String) -> ParseError {
-  ParseError(code~, line~, message~)
+/// An error that points at `s[start:end]` of a line.
+fn fail(
+  code : ErrorCode,
+  line : Int32,
+  start : Int32,
+  end : Int32,
+  message : String,
+  help? : String,
+) -> ParseError {
+  let length = if end > start { end - start } else { 1 }
+  ParseError(code~, line~, column=start + 1, length~, message~, help~)
 }
 
 ///|
@@ -60,6 +77,8 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
     name: None,
     line: 0,
     depth: -1,
+    from: 0,
+    to: 0,
     value: None,
     block: None,
     inline: None,
@@ -95,10 +114,13 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
       }
       let start = quote.frame.depth + 1
       if depth < start {
-        raise error(
+        raise fail(
           UnclosedQuote,
           line,
-          "the multi-line value is not closed; its lines need \{start} tab(s), and it ends with a line of only `\"`",
+          depth,
+          end,
+          "the multi-line value is not closed",
+          help="its lines are at least \{start} tab(s) deep, and it ends with a line of only `\"`",
         )
       }
       if end == start + 1 && s[start] == 0x22 {
@@ -117,14 +139,29 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
       continue
     }
     if s[depth] == 0x20 {
-      raise error(Space, line, "indentation must be tabs")
+      let mut after = depth
+      while after < end && s[after] == 0x20 {
+        after += 1
+      }
+      raise fail(
+        Space,
+        line,
+        depth,
+        after,
+        "a space in the indentation",
+        help="indent with tabs",
+      )
     }
-    // The top of the stack is the previous node.
-    if depth > stack[stack.length() - 1].depth + 1 {
-      raise error(
+    // The top of the stack is the line before this one.
+    let allowed = stack[stack.length() - 1].depth + 1
+    if depth > allowed {
+      raise fail(
         TooDeep,
         line,
-        "a node can be at most one tab deeper than the previous node",
+        allowed,
+        depth,
+        "\{depth - allowed} tab(s) too deep",
+        help="a line can be at most one tab deeper than the line before it",
       )
     }
 
@@ -135,13 +172,23 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
     }
     let parent = stack[stack.length() - 1]
     if parent.bang {
-      raise error(AfterBang, line, "`name!` cannot have children")
+      raise fail(
+        AfterBang,
+        line,
+        depth,
+        end,
+        "a line below `name!`",
+        help="`name!` has nothing below it; write `name:` to put lines below",
+      )
     }
     if parent.value_list {
-      raise error(
+      raise fail(
         ChildOfList,
         line,
-        "a node with a value list cannot have other children",
+        depth,
+        end,
+        "a line below a value list",
+        help="a line written with a value list has nothing below it",
       )
     }
     // The parent learns which kind of block it has. The line itself joins
@@ -151,13 +198,26 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
       (None, false) => parent.block = Some(Named([]))
       (Some(List(_)), true) | (Some(Named(_)), false) => ()
       _ =>
-        raise error(Mixed, line, "list items and named nodes cannot be mixed")
+        raise fail(
+          Mixed,
+          line,
+          depth,
+          end,
+          if form.item {
+            "a list item among lines without `- `"
+          } else {
+            "a line without `- ` among list items"
+          },
+          help="the lines of one block all start with `- `, or none does",
+        )
     }
     let frame : Frame = {
       item: form.item,
       name: form.name,
       line,
       depth,
+      from: form.from,
+      to: form.to,
       value: None,
       block: None,
       inline: None,
@@ -171,16 +231,23 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
     let first = s[start]
     let last = s[end - 1]
     if first == 0x22 && end - start == 1 {
-      open = Some({ frame, lines: [], })
+      open = Some({ frame, at: start, lines: [], })
     } else if first == 0x22 && last == 0x22 {
       frame.value = Some(unescape(s, start + 1, end - 1, line, true))
     } else if first == 0x5B && last == 0x5D {
       let (after, list) = read_list(s, start, end, line)
       if after != end {
-        raise error(
+        let mut rest = after
+        while is_whitespace(s[rest]) {
+          rest += 1
+        }
+        raise fail(
           ListBracket,
           line,
-          "unquoted `[` or `]` in a value list; quote the text",
+          rest,
+          end,
+          "text after the value list",
+          help="quote the value if it is not a list",
         )
       }
       frame.value_list = true
@@ -191,10 +258,13 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
   }
 
   if open is Some(quote) {
-    raise error(
+    raise fail(
       UnclosedQuote,
       quote.frame.line,
-      "the multi-line value is not closed; it ends with a line of only `\"`",
+      quote.at,
+      quote.at + 1,
+      "the multi-line value is not closed",
+      help="close it with a line of only `\"`, one tab deeper than this line",
     )
   }
   while stack.length() > 1 {
@@ -211,10 +281,14 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
 fn close(stack : Array[Frame]) -> Unit raise ParseError {
   let frame = stack.unsafe_pop()
   if frame.needs_block && frame.block is None {
-    raise error(
+    let name = frame.name.unwrap_or("name")
+    raise fail(
       NoChildren,
       frame.line,
-      "`name:` needs children; write `name!` if there is nothing",
+      frame.from,
+      frame.to,
+      "`\{name}:` has nothing below it",
+      help="write `\{name}!` if there is nothing",
     )
   }
   let { value, block, line, .. } = frame
@@ -227,7 +301,7 @@ fn close(stack : Array[Frame]) -> Unit raise ParseError {
     (Some(name), None, None, None) => Some(Flag(name~, line~))
   }
   // The parent learned which kind of block it has when this frame was
-  // opened, and an item without a name always has a value or an inline list.
+  // opened, and an item without a name always has a value or a value list.
   match (stack[stack.length() - 1].block, frame.item, named) {
     (Some(Named(lines)), false, Some(named)) => lines.push(named)
     (Some(List(items)), true, Some(named)) => items.push(ListItem::Named(named))
@@ -256,10 +330,13 @@ fn check_chars(
   for i = 0; i < end; i = i + 1 {
     let c = s[i]
     if (c < 0x20 && c != 0x09) || c == 0x7F {
-      raise error(
+      raise fail(
         BadChar,
         line,
-        "control character U+\{hex(c, 4)}; write it as \\u{\{hex(c, 1)}} inside quotes",
+        i,
+        i + 1,
+        "control character U+\{hex(c, 4)}",
+        help="write it as `\\u{\{hex(c, 1)}}` inside quotes",
       )
     }
   }
@@ -290,7 +367,7 @@ fn is_digit(c : Int32) -> Bool {
 }
 
 ///|
-/// Reads the part of a node line before its value.
+/// Reads the part of a line before its value.
 /// `s[start:end]` is not empty and does not end with whitespace.
 fn read_form(
   s : Array[Int32],
@@ -301,20 +378,37 @@ fn read_form(
   if s[start] == 0x2D {
     let only_bang = end == start + 2 && s[start + 1] == 0x21
     if end == start + 1 || only_bang {
-      raise error(EmptyItem, line, "a list item needs a value after `- `")
+      raise fail(
+        EmptyItem,
+        line,
+        start,
+        end,
+        "nothing after `-`",
+        help="write `- value`; the empty string is `- \"\"`",
+      )
     }
     if s[start + 1] != 0x20 {
-      raise error(NoSpace, line, "`-` must be followed by a space")
+      raise fail(
+        NoSpace,
+        line,
+        start + 1,
+        start + 2,
+        "no space after `-`",
+        help="write `- value`",
+      )
     }
     let mut at = start + 2
     while is_whitespace(s[at]) {
       at += 1
     }
     if s[at] == 0x2D && (at + 1 == end || s[at + 1] == 0x20) {
-      raise error(
+      raise fail(
         ItemInItem,
         line,
-        "`- ` cannot follow `- `; write a list in a list as `- [a, b]`, and the text as `- \"- a\"`",
+        at,
+        at + 1,
+        "`- ` after `- `",
+        help="write a list in a list as `- [a, b]`, and the text as `- \"- a\"`",
       )
     }
     // A line with a name, if what follows has exactly that form:
@@ -329,27 +423,38 @@ fn read_form(
     }
     if after > at && after < end {
       let name = Some(text_of(s, at, after))
+      let (from, to) = (at, after + 1)
       if s[after] == 0x21 && after + 1 == end {
-        return { item: true, name, value: None, bang: true, }
+        return { item: true, name, from, to, value: None, bang: true, }
       }
       if s[after] == 0x3A && after + 1 == end {
-        return { item: true, name, value: None, bang: false, }
+        return { item: true, name, from, to, value: None, bang: false, }
       }
       if s[after] == 0x3A && s[after + 1] == 0x20 {
         let mut value = after + 2
         while is_whitespace(s[value]) {
           value += 1
         }
-        return { item: true, name, value: Some(value), bang: false, }
+        return { item: true, name, from, to, value: Some(value), bang: false, }
       }
     }
-    return { item: true, name: None, value: Some(at), bang: false, }
+    return {
+      item: true,
+      name: None,
+      from: start,
+      to: start + 1,
+      value: Some(at),
+      bang: false,
+    }
   }
   if !is_lower(s[start]) {
-    raise error(
+    raise fail(
       NotANode,
       line,
-      "expected `name: value`, `name:`, `name!`, or `- value`",
+      start,
+      start + 1,
+      "a line starts with a name or `- `",
+      help="a name is a lowercase letter, then lowercase letters, digits, or `-`",
     )
   }
   let mut after = start + 1
@@ -358,29 +463,54 @@ fn read_form(
     after += 1
   }
   let name = Some(text_of(s, start, after))
-  if after == end {
-    raise error(NotANode, line, "expected `:` or `!` after the name")
+  let (from, to) = (start, after + 1)
+  if after == end || (s[after] != 0x21 && s[after] != 0x3A) {
+    // Point at what follows the name, or at the name when nothing does.
+    let (a, b) = if after == end { (start, after) } else { (after, after + 1) }
+    raise fail(
+      NotANode,
+      line,
+      a,
+      b,
+      "no `:` or `!` after the name",
+      help="write `name: value`, `name:`, or `name!`",
+    )
   }
   if s[after] == 0x21 {
     if after + 1 != end {
-      raise error(AfterBang, line, "nothing can follow `name!`")
+      let mut rest = after + 1
+      while is_whitespace(s[rest]) {
+        rest += 1
+      }
+      raise fail(
+        AfterBang,
+        line,
+        rest,
+        end,
+        "text after `name!`",
+        help="`name!` has no value; write `name: value` to give one",
+      )
     }
-    return { item: false, name, value: None, bang: true, }
-  }
-  if s[after] != 0x3A {
-    raise error(NotANode, line, "expected `:` or `!` after the name")
+    return { item: false, name, from, to, value: None, bang: true, }
   }
   if after + 1 == end {
-    return { item: false, name, value: None, bang: false, }
+    return { item: false, name, from, to, value: None, bang: false, }
   }
   if s[after + 1] != 0x20 {
-    raise error(NoSpace, line, "`:` must be followed by a space")
+    raise fail(
+      NoSpace,
+      line,
+      after + 1,
+      after + 2,
+      "no space after `:`",
+      help="write `name: value`",
+    )
   }
   let mut value = after + 2
   while is_whitespace(s[value]) {
     value += 1
   }
-  { item: false, name, value: Some(value), bang: false, }
+  { item: false, name, from, to, value: Some(value), bang: false, }
 }
 
 ///|
@@ -398,24 +528,38 @@ fn unescape(
     let c = s[i]
     i += 1
     if c == 0x22 {
-      raise error(
+      raise fail(
         BareQuote,
         line,
-        "a `\"` inside quotes must be written `\\\"`",
+        i - 1,
+        i,
+        "`\"` inside quotes",
+        help="write `\\\"`",
       )
     }
     if c != 0x5C {
       out.write_char(c.unsafe_to_char())
       continue
     }
+    let slash = i - 1
     if i == end {
       if closing {
-        raise error(UnclosedQuote, line, "the closing `\"` is escaped")
+        raise fail(
+          UnclosedQuote,
+          line,
+          slash,
+          end + 1,
+          "the closing `\"` is escaped",
+          help="write `\\\\` for a `\\` at the end",
+        )
       }
-      raise error(
+      raise fail(
         BadEscape,
         line,
-        "nothing follows `\\`; write `\\\\` for a `\\`",
+        slash,
+        end,
+        "nothing after `\\`",
+        help="write `\\\\` for a `\\`",
       )
     }
     let e = s[i]
@@ -436,25 +580,34 @@ fn unescape(
         digits += 1
         j += 1
       }
-      let braces = i < end && s[i] == 0x7B && j < end && s[j] == 0x7D
+      let opened = i < end && s[i] == 0x7B
+      let braces = opened && j < end && s[j] == 0x7D
       if !braces ||
         digits < 1 ||
         digits > 6 ||
         code > 0x10FFFF ||
         (code >= 0xD800 && code <= 0xDFFF) {
-        raise error(
+        // As much of the escape as was written.
+        let upto = if braces { j + 1 } else if opened { j } else { i }
+        raise fail(
           BadEscape,
           line,
-          "expected `\\u{…}` with a Unicode scalar value in 1 to 6 hex digits",
+          slash,
+          upto,
+          "not a `\\u{…}` escape",
+          help="write 1 to 6 hex digits of a Unicode scalar value, as in `\\u{1F600}`",
         )
       }
       out.write_char(code.unsafe_to_char())
       i = j + 1
     } else {
-      raise error(
+      raise fail(
         BadEscape,
         line,
-        "unknown escape `\\\{e.unsafe_to_char()}`; the escapes are \\\\ \\\" \\n \\t \\u{…}",
+        slash,
+        i,
+        "unknown escape `\\\{e.unsafe_to_char()}`",
+        help="the escapes are `\\\\`, `\\\"`, `\\n`, `\\t`, and `\\u{…}`",
       )
     }
   }
@@ -508,7 +661,14 @@ fn read_list(
           j += if s[j] == 0x5C { 2 } else { 1 }
         }
         if j >= end {
-          raise error(UnclosedQuote, line, "unclosed quote in a value list")
+          raise fail(
+            UnclosedQuote,
+            line,
+            i,
+            end,
+            "a quote in a value list is not closed",
+            help="close it with `\"`",
+          )
         }
         items.push(Inline::Value(unescape(s, i + 1, j, line, false)))
         i = j + 1
@@ -516,10 +676,13 @@ fn read_list(
         let from = i
         while i < end && s[i] != 0x2C && s[i] != 0x5D {
           if s[i] == 0x5B {
-            raise error(
+            raise fail(
               ListBracket,
               line,
-              "unquoted `[` in a value list item; quote the item",
+              i,
+              i + 1,
+              "`[` in an item of a value list",
+              help="quote the item",
             )
           }
           i += 1
@@ -529,10 +692,13 @@ fn read_list(
           to -= 1
         }
         if to == from {
-          raise error(
+          raise fail(
             ListEmptyItem,
             line,
-            "empty item in a value list; write `\"\"` for an empty string",
+            i,
+            i + 1,
+            "empty item in a value list",
+            help="write `\"\"` for an empty string",
           )
         }
         items.push(Inline::Value(text_of(s, from, to)))
@@ -544,7 +710,14 @@ fn read_list(
         i += 1
       }
       if i >= end {
-        raise error(ListBracket, line, "a value list is not closed")
+        raise fail(
+          ListBracket,
+          line,
+          start,
+          end,
+          "the value list is not closed",
+          help="add `]`, or quote the value if it is not a list",
+        )
       }
       if s[i] == 0x2C {
         i += 1
@@ -552,10 +725,20 @@ fn read_list(
         break
       }
       if s[i] != 0x5D {
-        raise error(
+        let mut after = i
+        while after < end && s[after] != 0x2C && s[after] != 0x5D {
+          after += 1
+        }
+        while after > i + 1 && is_whitespace(s[after - 1]) {
+          after -= 1
+        }
+        raise fail(
           ListJunk,
           line,
-          "only `,` or `]` can follow a quoted item or a nested list",
+          i,
+          after,
+          "text after a quoted item or a nested list",
+          help="only `,` or `]` can follow it",
         )
       }
       i += 1

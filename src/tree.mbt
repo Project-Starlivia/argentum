@@ -1,7 +1,7 @@
 ///|
 /// What is below a line, and what a file holds at its top level:
 /// lines with a name, or a list.
-#derive(Eq)
+#derive(Eq, Debug)
 pub(all) enum Block {
   /// Lines with a name, written without `- `. Empty only for the top level of
   /// a file without lines.
@@ -13,7 +13,7 @@ pub(all) enum Block {
 
 ///|
 /// A line with a name. `line` is the line it is on, counted from 1.
-#derive(Eq)
+#derive(Eq, Debug)
 pub(all) enum Named {
   /// `name: value`: a name and a value. It can have a block.
   Pair(name~ : String, value~ : String, block~ : Block?, line~ : Int32)
@@ -48,7 +48,7 @@ pub fn Named::line(self : Named) -> Int32 {
 
 ///|
 /// What a list holds: one line that starts with `- `.
-#derive(Eq)
+#derive(Eq, Debug)
 pub(all) enum ListItem {
   /// `- value`: a value without a name. It can have a block, like a pair.
   Unnamed(String, block~ : Block?, line~ : Int32)
@@ -61,7 +61,7 @@ pub(all) enum ListItem {
 ///|
 /// What an inline list `[a, [b, c]]` holds: values, and inline lists.
 /// It has no names and no blocks, and all of it is on one line.
-#derive(Eq)
+#derive(Eq, Debug)
 pub(all) enum Inline {
   Value(String)
   InlineList(Array[Inline])

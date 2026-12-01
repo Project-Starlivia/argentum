@@ -1,8 +1,9 @@
 // A line is kept as an array of Unicode scalar values, without its line break.
 
 ///|
-fn bad_utf8(line : Int32) -> ParseError {
-  ParseError(code=BadUtf8, line~, message="invalid UTF-8")
+/// `before` is how many characters of the line come before the bad one.
+fn bad_utf8(line : Int32, before : Int32) -> ParseError {
+  fail(BadUtf8, line, before, before + 1, "invalid UTF-8")
 }
 
 ///|
@@ -40,21 +41,21 @@ fn decode_bytes(bytes : Bytes) -> Array[Array[Int32]] raise ParseError {
     } else if b >= 0xF0 && b <= 0xF4 {
       (3, 0x10000, b & 0x07)
     } else {
-      raise bad_utf8(line)
+      raise bad_utf8(line, cur.length())
     }
     if i + more >= n {
-      raise bad_utf8(line)
+      raise bad_utf8(line, cur.length())
     }
     let mut c = first
     for k = 1; k <= more; k = k + 1 {
       let t = bytes[i + k].to_int()
       if (t & 0xC0) != 0x80 {
-        raise bad_utf8(line)
+        raise bad_utf8(line, cur.length())
       }
       c = (c << 6) | (t & 0x3F)
     }
     if c < least || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF) {
-      raise bad_utf8(line)
+      raise bad_utf8(line, cur.length())
     }
     cur.push(c)
     i += more + 1
@@ -96,12 +97,20 @@ fn decode_string(text : String) -> Array[Array[Int32]] raise ParseError {
     Ok(all) => all
     Err(at) => {
       let mut line = 1
+      let mut before = 0
       for i = 0; i < at; i = i + 1 {
-        if text.at(i).to_int() == 0x0A {
+        let c = text.at(i).to_int()
+        if c == 0x0A {
           line += 1
+          before = 0
+        } else if (c >= 0xDC00 && c <= 0xDFFF) || (i == 0 && c == 0xFEFF) {
+          // The second half of a pair, and the BOM, are not counted.
+          continue
+        } else {
+          before += 1
         }
       }
-      raise bad_utf8(line)
+      raise bad_utf8(line, before)
     }
   }
   let lines : Array[Array[Int32]] = []

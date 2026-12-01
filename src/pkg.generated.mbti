@@ -1,6 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "starlivia/argentum"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 pub fn parse(Bytes) -> Block raise ParseError
 
@@ -9,24 +13,27 @@ pub fn parse_string(String) -> Block raise ParseError
 pub fn write(Block) -> String raise WriteError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ParseError {
-  ParseError(code~ : ErrorCode, line~ : Int32, message~ : String)
+  ParseError(code~ : ErrorCode, line~ : Int32, column~ : Int32, length~ : Int32, message~ : String, help~ : String?)
 }
+pub fn ParseError::render(Self, String, path? : String) -> String
 pub impl Show for ParseError
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror WriteError {
   WriteError(String)
 }
 pub impl Show for WriteError
 
 // Types and methods
-#derive(Eq)
+#derive(Eq, @debug.Debug)
 pub(all) enum Block {
   Named(Array[Named])
   List(Array[ListItem])
 }
 
-#derive(Eq)
+#derive(Eq, @debug.Debug)
 pub(all) enum ErrorCode {
   BadUtf8
   BadChar
@@ -50,20 +57,20 @@ pub(all) enum ErrorCode {
 pub fn ErrorCode::to_string(Self) -> String
 pub impl Show for ErrorCode
 
-#derive(Eq)
+#derive(Eq, @debug.Debug)
 pub(all) enum Inline {
   Value(String)
   InlineList(Array[Inline])
 }
 
-#derive(Eq)
+#derive(Eq, @debug.Debug)
 pub(all) enum ListItem {
   Unnamed(String, block~ : Block?, line~ : Int32)
   Named(Named)
   InlineList(Array[Inline], line~ : Int32)
 }
 
-#derive(Eq)
+#derive(Eq, @debug.Debug)
 pub(all) enum Named {
   Pair(name~ : String, value~ : String, block~ : Block?, line~ : Int32)
   Flag(name~ : String, line~ : Int32)

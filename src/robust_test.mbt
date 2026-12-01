@@ -14,15 +14,41 @@ fn count_lines(input : Bytes) -> Int32 {
 }
 
 ///|
+/// How many characters line `line` of the input has, at most: every byte
+/// that does not continue a character.
+fn width(input : Bytes, line : Int32) -> Int32 {
+  let mut number = 1
+  let mut count = 0
+  for byte in input {
+    let b = byte.to_int()
+    if b == 0x0A {
+      number += 1
+    } else if number == line && (b < 0x80 || b > 0xBF) {
+      count += 1
+    }
+  }
+  count
+}
+
+///|
 /// Returns what went wrong, if anything.
 fn tree_or_error(input : Bytes) -> String? {
   try @argentum.parse(input) catch {
-    @argentum.ParseError(line~, code~, message~) => {
+    @argentum.ParseError(line~, code~, message~, column~, length~, ..) => {
       if line < 1 || line > count_lines(input) {
         return Some("\{code}: line \{line} is not a line of the input")
       }
       if message.is_empty() {
         return Some("\{code}: no message")
+      }
+      // The place is inside the line. It may reach one character past the
+      // end, where a byte that is not text was found.
+      if column < 1 ||
+        length < 1 ||
+        column + length - 1 > width(input, line) + 1 {
+        return Some(
+          "\{code}: \{line}:\{column}+\{length} is not inside the line",
+        )
       }
       None
     }

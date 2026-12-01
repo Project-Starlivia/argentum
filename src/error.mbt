@@ -1,6 +1,6 @@
 ///|
 /// The kinds of error. They are the codes of the Errors table in SPEC.md.
-#derive(Eq)
+#derive(Eq, Debug)
 pub(all) enum ErrorCode {
   BadUtf8
   BadChar
@@ -53,19 +53,37 @@ pub impl Show for ErrorCode with fn output(self, logger) {
 }
 
 ///|
-/// Why a file could not be read. `line` is counted from 1.
+/// Why a file could not be read, and where.
+///
+/// - `code`: the kind of error.
+/// - `line`: the line, counted from 1.
+/// - `column`, `length`: the characters of that line the error points at.
+///   `column` is counted from 1, a tab is one character, and a BOM at the
+///   start of the file is not counted. `length` is at least 1.
+/// - `message`: what is wrong.
+/// - `help`: how to write it instead, when there is something to say.
+#derive(Eq, Debug)
 pub(all) suberror ParseError {
-  ParseError(code~ : ErrorCode, line~ : Int32, message~ : String)
+  ParseError(
+    code~ : ErrorCode,
+    line~ : Int32,
+    column~ : Int32,
+    length~ : Int32,
+    message~ : String,
+    help~ : String?,
+  )
 }
 
 ///|
+/// One line: `line 2, column 1: a space in the indentation (space)`.
 pub impl Show for ParseError with fn output(self, logger) {
-  let ParseError(code~, line~, message~) = self
-  logger.write_string("line \{line}: \{message} (\{code})")
+  let ParseError(code~, line~, column~, message~, ..) = self
+  logger.write_string("line \{line}, column \{column}: \{message} (\{code})")
 }
 
 ///|
 /// Why a tree could not be written: no `.ag` text reads back as that tree.
+#derive(Eq, Debug)
 pub(all) suberror WriteError {
   WriteError(String)
 }
