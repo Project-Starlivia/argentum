@@ -51,16 +51,10 @@ pub fn ErrorCode::to_string(Self) -> String
 pub impl Show for ErrorCode
 
 #derive(Eq)
-pub(all) enum Inline {
-  Value(String)
-  Nested(Array[Inline])
-}
-
-#derive(Eq)
 pub(all) enum ListItem {
   Unnamed(String, block~ : Block?, line~ : Int32)
   Named(Named)
-  Nested(Array[Inline], line~ : Int32)
+  Nested(Array[NestedItem], line~ : Int32)
 }
 
 #derive(Eq)
@@ -71,6 +65,12 @@ pub(all) enum Named {
 }
 pub fn Named::line(Self) -> Int32
 pub fn Named::name(Self) -> String
+
+#derive(Eq)
+pub(all) enum NestedItem {
+  Value(String)
+  Nested(Array[NestedItem])
+}
 
 // Type aliases
 

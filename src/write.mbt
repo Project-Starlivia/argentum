@@ -265,7 +265,7 @@ fn write_escaped(
 /// Writes an inline list, `[a, "b c", [d]]`.
 fn write_inline_list(
   out : StringBuilder,
-  list : Array[Inline],
+  list : Array[NestedItem],
 ) -> Unit raise WriteError {
   out.write_char('[')
   for i = 0; i < list.length(); i = i + 1 {

@@ -197,7 +197,7 @@ fn item_json(item : @argentum.ListItem) -> Json {
 }
 
 ///|
-fn inline_json(inline : @argentum.Inline, line : Int32) -> Json {
+fn inline_json(inline : @argentum.NestedItem, line : Int32) -> Json {
   let object : Map[String, Json] = Map([])
   match inline {
     Value(value) => object["value"] = Json::string(value)

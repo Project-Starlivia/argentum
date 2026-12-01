@@ -46,14 +46,15 @@ pub(all) enum ListItem {
   /// `- name: value`, `- name:`, `- name!`: a line with a name.
   Named(Named)
   /// `- [a, b]`: a list in a list, written as an inline list.
-  Nested(Array[Inline], line~ : Int32)
+  Nested(Array[NestedItem], line~ : Int32)
 }
 
 ///|
-/// What an inline list `[a, b]` holds below its first level: values, and
-/// inline lists. All of it is on the line of the item it belongs to.
+/// What a list in a list holds: values, and lists. It is written inside an
+/// inline list `[[a, b], c]`, so it has no name and no block, and all of it
+/// is on the line of the list item it belongs to.
 #derive(Eq)
-pub(all) enum Inline {
+pub(all) enum NestedItem {
   Value(String)
-  Nested(Array[Inline])
+  Nested(Array[NestedItem])
 }

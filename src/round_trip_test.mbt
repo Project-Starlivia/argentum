@@ -86,8 +86,8 @@ fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.ListItem] {
 }
 
 ///|
-fn random_inline_list(rng : Rng, budget : Int32) -> Array[@argentum.Inline] {
-  let list : Array[@argentum.Inline] = []
+fn random_inline_list(rng : Rng, budget : Int32) -> Array[@argentum.NestedItem] {
+  let list : Array[@argentum.NestedItem] = []
   for i = rng.below(4); i > 0; i = i - 1 {
     if budget > 0 && rng.below(4) == 0 {
       list.push(Nested(random_inline_list(rng, budget - 1)))

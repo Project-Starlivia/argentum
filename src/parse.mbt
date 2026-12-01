@@ -11,7 +11,7 @@ priv struct Frame {
   mut value : String?
   mut block : Block?
   /// The inline list of an item, `- [a, b]`.
-  mut nested : Array[Inline]?
+  mut nested : Array[NestedItem]?
   needs_block : Bool
   bang : Bool
   /// Written with an inline list, so nothing can come below it.
@@ -496,10 +496,10 @@ fn read_list(
   start : Int32,
   end : Int32,
   line : Int32,
-) -> (Int32, Array[Inline]) raise ParseError {
+) -> (Int32, Array[NestedItem]) raise ParseError {
   // The lists that are still open around the one being read.
-  let outer : Array[Array[Inline]] = []
-  let mut items : Array[Inline] = []
+  let outer : Array[Array[NestedItem]] = []
+  let mut items : Array[NestedItem] = []
   let mut i = start + 1
   // Right after a `[`, a `]` may come instead of an item.
   let mut opened = true
@@ -523,7 +523,7 @@ fn read_list(
         if j >= end {
           raise error(UnclosedQuote, line, "unclosed quote in a value list")
         }
-        items.push(Inline::Value(unescape(s, i + 1, j, line, false)))
+        items.push(NestedItem::Value(unescape(s, i + 1, j, line, false)))
         i = j + 1
       } else {
         let from = i
@@ -548,7 +548,7 @@ fn read_list(
             "empty item in a value list; write `\"\"` for an empty string",
           )
         }
-        items.push(Inline::Value(text_of(s, from, to)))
+        items.push(NestedItem::Value(text_of(s, from, to)))
       }
     }
     // After an item or an empty list: `,`, or a `]` for each list that ends here.
@@ -574,7 +574,7 @@ fn read_list(
       i += 1
       match outer.pop() {
         Some(parent) => {
-          parent.push(Inline::Nested(items))
+          parent.push(NestedItem::Nested(items))
           items = parent
         }
         None => return (i, items)
