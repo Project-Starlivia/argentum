@@ -67,15 +67,21 @@ fn fail(
 }
 
 ///|
-/// Reads a file given as UTF-8 bytes.
-pub fn parse(input : Bytes) -> Block raise ParseError {
-  parse_lines(decode_bytes(input))
+/// Reads the text of a file.
+///
+/// A lone surrogate in the string is `bad-utf8`: it could not have been
+/// written in a UTF-8 file.
+pub fn parse(input : String) -> Block raise ParseError {
+  parse_lines(decode_string(input))
 }
 
 ///|
-/// Reads a file given as a string.
-pub fn parse_string(input : String) -> Block raise ParseError {
-  parse_lines(decode_string(input))
+/// Reads a file as its bytes, which have to be UTF-8.
+///
+/// Use this for the contents of a `.ag` file: bytes that are not UTF-8 are
+/// reported as `bad-utf8` with their line, like any other error.
+pub fn parse_bytes(input : Bytes) -> Block raise ParseError {
+  parse_lines(decode_bytes(input))
 }
 
 ///|
