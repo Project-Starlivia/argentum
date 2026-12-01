@@ -51,39 +51,39 @@ fn unescape(
     }
     let e = s[i]
     i += 1
-    if e == '\\' || e == '"' {
-      write_unit(out, e)
-    } else if e == 'n' {
-      out.write_char('\n')
-    } else if e == 't' {
-      out.write_char('\t')
-    } else if e == 'u' {
-      match read_braced_code(s, i, end) {
-        Ok((char, after)) => {
-          out.write_char(char)
-          i = after
+    match e {
+      '\\' => out.write_char('\\')
+      '"' => out.write_char('"')
+      'n' => out.write_char('\n')
+      't' => out.write_char('\t')
+      'u' =>
+        match read_braced_code(s, i, end) {
+          Ok((char, after)) => {
+            out.write_char(char)
+            i = after
+          }
+          Err(after) =>
+            raise fail(
+              BadEscape,
+              line,
+              slash,
+              after,
+              "not a `\\u{…}` escape",
+              help="write 1 to 6 hex digits of a Unicode scalar value, as in `\\u{1F600}`",
+            )
         }
-        Err(after) =>
-          raise fail(
-            BadEscape,
-            line,
-            slash,
-            after,
-            "not a `\\u{…}` escape",
-            help="write 1 to 6 hex digits of a Unicode scalar value, as in `\\u{1F600}`",
-          )
+      _ => {
+        // The whole character after the `\\`, which may be two units.
+        let after = if is_high_surrogate(e) && i < end { i + 1 } else { i }
+        raise fail(
+          BadEscape,
+          line,
+          slash,
+          after,
+          "unknown escape `\{substring(s, slash, after)}`",
+          help="the escapes are `\\\\`, `\\\"`, `\\n`, `\\t`, and `\\u{…}`",
+        )
       }
-    } else {
-      // The whole character after the `\\`, which may be two units.
-      let after = if is_high_surrogate(e) && i < end { i + 1 } else { i }
-      raise fail(
-        BadEscape,
-        line,
-        slash,
-        after,
-        "unknown escape `\{substring(s, slash, after)}`",
-        help="the escapes are `\\\\`, `\\\"`, `\\n`, `\\t`, and `\\u{…}`",
-      )
     }
   }
   out.to_string()
