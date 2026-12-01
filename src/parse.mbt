@@ -260,14 +260,15 @@ fn read_named(lines : Lines, l : Line, name : Name) -> Named raise ParseError {
           help="write `\{name}!` if there is nothing",
         )
       }
-      Section(name~, block~, line~)
+      Block(name~, block~, line~)
     }
     ColonValue(start) =>
       match read_value(lines, l, start) {
-        Text(value) => {
-          let block = read_below(lines, l.depth + 1, Anything)
-          Pair(name~, value~, block~, line~)
-        }
+        Text(value) =>
+          match read_below(lines, l.depth + 1, Anything) {
+            Some(block) => ValueBlock(name~, value~, block~, line~)
+            None => Value(name~, value~, line~)
+          }
         List(items) => {
           read_below(lines, l.depth + 1, NothingAfterList) |> ignore
           InlineList(name~, items~, line~)

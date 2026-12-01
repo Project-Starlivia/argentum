@@ -81,13 +81,16 @@ pub(all) enum ListItem {
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Named {
-  Pair(name~ : String, value~ : String, block~ : Block?, line~ : Int32)
-  Flag(name~ : String, line~ : Int32)
-  Section(name~ : String, block~ : Block, line~ : Int32)
+  Value(name~ : String, value~ : String, line~ : Int32)
+  ValueBlock(name~ : String, value~ : String, block~ : Block, line~ : Int32)
+  Block(name~ : String, block~ : Block, line~ : Int32)
   InlineList(name~ : String, items~ : Array[Inline], line~ : Int32)
+  Flag(name~ : String, line~ : Int32)
 }
+pub fn Named::block(Self) -> Block?
 pub fn Named::line(Self) -> Int32
 pub fn Named::name(Self) -> String
+pub fn Named::value(Self) -> String?
 
 #derive(Eq, @debug.Debug)
 pub struct Position {
