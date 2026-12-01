@@ -9,7 +9,8 @@ pub(all) enum Children {
 }
 
 ///|
-/// A node with a name: `name: value`, `name:`, or `name!`.
+/// A node with a name. With a value it is `name: value`; without one it is
+/// `name:` when it has children, and `name!` when it has none.
 #derive(Eq)
 pub(all) struct Node {
   name : String
