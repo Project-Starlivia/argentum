@@ -313,7 +313,7 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
   } else if first == '"' && last == '"' {
     Text(unescape(s, start + 1, l.end - 1, l.number, true))
   } else if first == '[' && last == ']' {
-    let (after, list) = read_list(s, start, l.end, l.number)
+    let (after, list) = read_list(s, start, l.end, l.number, 1)
     if after != l.end {
       let mut rest = after
       while is_whitespace(s[rest]) {
