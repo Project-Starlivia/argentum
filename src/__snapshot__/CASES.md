@@ -17,8 +17,13 @@ b: two words
 ## 003-names
 
 ```text
-a-b2: 1
-x: 2
+abc: 1
+Title: 2
+aB3: 3
+2024: 4
+1a: 5
+名前: 6
+é: 7
 
 ```
 
@@ -325,8 +330,9 @@ l:
 - http://example.com
 - 9:00
 - done!x
-- Key: v
+- a-b: 1
 - a b: c
+- "a b":c
 - -5
 - : x
 - !
@@ -495,6 +501,35 @@ agenda:
 
 ```
 
+## 052-quoted-names
+
+```text
+"a-b": 1
+"a b": 2
+"-x": 3
+"c++": 4
+"abc": 5
+"a\"b\\c\n\t\u{41}": 6
+"k: v": 7
+"flag"!
+"box":
+	"in side": 8
+
+```
+
+## 053-list-item-names
+
+```text
+- Key: v
+- 2024: x
+- 名前: y
+- "a b": 1
+- "stop it"!
+- "group 1":
+	a: 1
+
+```
+
 # invalid
 
 ## 001-control-char
@@ -575,24 +610,24 @@ title
 
 ```
 
-## 011-not-a-node-uppercase
+## 011-not-a-node-dash
 
 ```text
-Title: x
+a-b: 1
 
 ```
 
-## 012-not-a-node-digit
+## 012-not-a-node-underscore
 
 ```text
-1a: x
+a_b: 1
 
 ```
 
-## 013-not-a-node-non-ascii
+## 013-not-a-node-quoted-name-no-colon
 
 ```text
-名前: x
+"a"b: 1
 
 ```
 
@@ -1091,6 +1126,34 @@ a:
 
 ```text
 a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+```
+
+## 061-not-a-node-quoted-name-empty
+
+```text
+"": 1
+
+```
+
+## 062-unclosed-quote-name
+
+```text
+"abc: 1
+
+```
+
+## 063-bad-escape-name
+
+```text
+"a\q": 1
+
+```
+
+## 064-no-space-after-quoted-name
+
+```text
+"a b":1
 
 ```
 

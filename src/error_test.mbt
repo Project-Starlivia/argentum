@@ -88,14 +88,14 @@ test "error: too-deep" {
 ///|
 test "error: not-a-node" {
   inspect(
-    rendered("Abc: 1"),
+    rendered("* x: 1"),
     content=(
       #|error[not-a-node]: a line starts with a name or `- `
       #| --> 1:1
       #|  |
-      #|1 | Abc: 1
+      #|1 | * x: 1
       #|  | ^
-      #|  = help: a name is a lowercase letter, then lowercase letters, digits, or `-`
+      #|  = help: a name is letters and digits; any other name is quoted, as in `"a b": 1`
       #|
     ),
   )
@@ -107,7 +107,67 @@ test "error: not-a-node" {
       #|  |
       #|1 | ab c: 1
       #|  |   ^
-      #|  = help: write `name: value`, `name:`, or `name!`
+      #|  = help: a name with other characters is quoted, as in `"a b": 1`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a-b: 1"),
+    content=(
+      #|error[not-a-node]: no `:` or `!` after the name
+      #| --> 1:2
+      #|  |
+      #|1 | a-b: 1
+      #|  |  ^
+      #|  = help: a name with other characters is quoted, as in `"a b": 1`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"a b\" c"),
+    content=(
+      #|error[not-a-node]: no `:` or `!` after the name
+      #| --> 1:6
+      #|  |
+      #|1 | "a b" c
+      #|  |      ^
+      #|  = help: a name with other characters is quoted, as in `"a b": 1`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"\": 1"),
+    content=(
+      #|error[not-a-node]: an empty name
+      #| --> 1:1
+      #|  |
+      #|1 | "": 1
+      #|  | ^^
+      #|  = help: a name has at least one character
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"abc: 1"),
+    content=(
+      #|error[unclosed-quote]: the name has no closing `"`
+      #| --> 1:1
+      #|  |
+      #|1 | "abc: 1
+      #|  | ^^^^^^^
+      #|  = help: write `"name": value`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"a\\q\": 1"),
+    content=(
+      #|error[bad-escape]: unknown escape `\q`
+      #| --> 1:3
+      #|  |
+      #|1 | "a\q": 1
+      #|  |   ^^
+      #|  = help: the escapes are `\\`, `\"`, `\n`, `\t`, and `\u{…}`
       #|
     ),
   )
