@@ -2,11 +2,11 @@
 package "starlivia/argentum"
 
 // Values
-pub fn parse(Bytes) -> Body raise ParseError
+pub fn parse(Bytes) -> Block raise ParseError
 
-pub fn parse_string(String) -> Body raise ParseError
+pub fn parse_string(String) -> Block raise ParseError
 
-pub fn write(Body) -> String raise WriteError
+pub fn write(Block) -> String raise WriteError
 
 // Errors
 pub(all) suberror ParseError {
@@ -21,7 +21,7 @@ pub impl Show for WriteError
 
 // Types and methods
 #derive(Eq)
-pub(all) enum Body {
+pub(all) enum Block {
   Named(Array[Named])
   List(Array[Element])
 }
@@ -64,15 +64,15 @@ pub(all) enum Inline {
 #derive(Eq)
 pub(all) struct Item {
   value : String
-  body : Body?
+  block : Block?
   line : Int32
 }
 
 #derive(Eq)
 pub(all) enum Named {
-  Pair(name~ : String, value~ : String, body~ : Body?, line~ : Int32)
+  Pair(name~ : String, value~ : String, block~ : Block?, line~ : Int32)
   Flag(name~ : String, line~ : Int32)
-  Group(name~ : String, body~ : Body, line~ : Int32)
+  Group(name~ : String, block~ : Block, line~ : Int32)
 }
 pub fn Named::line(Self) -> Int32
 pub fn Named::name(Self) -> String

@@ -7,7 +7,7 @@
 /// - an empty list at the top level, or below a pair or an item
 /// - `Named([])` anywhere but the top level
 /// - a value with a lone surrogate
-pub fn write(root : Body) -> String raise WriteError {
+pub fn write(root : Block) -> String raise WriteError {
   let out = StringBuilder()
   match root {
     Named(lines) =>
@@ -36,17 +36,17 @@ fn write_named(
   check_name(named.name())
   out.write_string(named.name())
   match named {
-    Pair(value~, body~, ..) => {
+    Pair(value~, block~, ..) => {
       out.write_string(": ")
       write_value(out, value, depth)
       out.write_char('\n')
-      write_below(out, body, depth + 1)
+      write_below(out, block, depth + 1)
     }
     Flag(..) => out.write_string("!\n")
-    Group(body=List([]), ..) => out.write_string(": []\n")
-    Group(body~, ..) => {
+    Group(block=List([]), ..) => out.write_string(": []\n")
+    Group(block~, ..) => {
       out.write_string(":\n")
-      write_below(out, Some(body), depth + 1)
+      write_below(out, Some(block), depth + 1)
     }
   }
 }
@@ -60,10 +60,10 @@ fn write_element(
   indent(out, depth)
   out.write_string("- ")
   match element {
-    Item({ value, body, .. }) => {
+    Item({ value, block, .. }) => {
       write_value(out, value, depth)
       out.write_char('\n')
-      write_below(out, body, depth + 1)
+      write_below(out, block, depth + 1)
     }
     Nested(list, ..) => {
       write_inline_list(out, list)
@@ -73,18 +73,18 @@ fn write_element(
 }
 
 ///|
-/// Writes the body below a pair, a group, or an item, on lines of its own.
+/// Writes the block below a pair, a group, or an item, on lines of its own.
 fn write_below(
   out : StringBuilder,
-  body : Body?,
+  block : Block?,
   depth : Int32,
 ) -> Unit raise WriteError {
-  match body {
+  match block {
     None => ()
     Some(Named([])) =>
-      raise WriteError("a body of named lines cannot be empty; use a flag")
+      raise WriteError("a block of named lines cannot be empty; use a flag")
     Some(List([])) =>
-      raise WriteError("an empty list can only be the body of a group")
+      raise WriteError("an empty list can only be the block of a group")
     Some(Named(lines)) =>
       for named in lines {
         write_named(out, named, depth)

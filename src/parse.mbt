@@ -7,10 +7,10 @@ priv struct Frame {
   line : Int32
   depth : Int32
   mut value : String?
-  mut body : Body?
+  mut block : Block?
   /// The inline list of an item, `- [a, b]`.
   mut nested : Array[Inline]?
-  needs_body : Bool
+  needs_block : Bool
   bang : Bool
   /// Written with an inline list, so nothing can come below it.
   mut value_list : Bool
@@ -39,30 +39,30 @@ fn error(code : ErrorCode, line : Int32, message : String) -> ParseError {
 
 ///|
 /// Reads a file given as UTF-8 bytes.
-pub fn parse(input : Bytes) -> Body raise ParseError {
+pub fn parse(input : Bytes) -> Block raise ParseError {
   parse_lines(decode_bytes(input))
 }
 
 ///|
 /// Reads a file given as a string.
-pub fn parse_string(input : String) -> Body raise ParseError {
+pub fn parse_string(input : String) -> Block raise ParseError {
   parse_lines(decode_string(input))
 }
 
 ///|
-fn parse_lines(lines : Array[Array[Int32]]) -> Body raise ParseError {
+fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
   let root : Frame = {
     name: None,
     line: 0,
     depth: -1,
     value: None,
-    body: None,
+    block: None,
     nested: None,
-    needs_body: false,
+    needs_block: false,
     bang: false,
     value_list: false,
   }
-  // The lines that can still get a body: the last one and its ancestors.
+  // The lines that can still get a block: the last one and its ancestors.
   let stack : Array[Frame] = [root]
   let mut open : Open? = None
 
@@ -139,11 +139,11 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Body raise ParseError {
         "a node with a value list cannot have other children",
       )
     }
-    // The parent learns which kind of body it has. The line itself joins
+    // The parent learns which kind of block it has. The line itself joins
     // it when it is closed.
-    match (parent.body, form.name) {
-      (None, None) => parent.body = Some(List([]))
-      (None, Some(_)) => parent.body = Some(Named([]))
+    match (parent.block, form.name) {
+      (None, None) => parent.block = Some(List([]))
+      (None, Some(_)) => parent.block = Some(Named([]))
       (Some(List(_)), None) | (Some(Named(_)), Some(_)) => ()
       _ =>
         raise error(Mixed, line, "list items and named nodes cannot be mixed")
@@ -153,9 +153,9 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Body raise ParseError {
       line,
       depth,
       value: None,
-      body: None,
+      block: None,
       nested: None,
-      needs_body: form.value is None && !form.bang,
+      needs_block: form.value is None && !form.bang,
       bang: form.bang,
       value_list: false,
     }
@@ -182,17 +182,17 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Body raise ParseError {
         // `- [a, b]`: the item is the list.
         frame.nested = Some(list)
       } else {
-        // `name: [a, b]`: the same body as a list on separate lines.
+        // `name: [a, b]`: the same block as a list on separate lines.
         let items : Array[Element] = []
         for inline in list {
           items.push(
             match inline {
-              Value(value) => Element::Item({ value, body: None, line, })
+              Value(value) => Element::Item({ value, block: None, line, })
               Nested(inner) => Element::Nested(inner, line~)
             },
           )
         }
-        frame.body = Some(List(items))
+        frame.block = Some(List(items))
       }
     } else {
       frame.value = Some(text_of(s, start, end))
@@ -209,9 +209,9 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Body raise ParseError {
   while stack.length() > 1 {
     close(stack)
   }
-  match root.body {
+  match root.block {
     None => Named([])
-    Some(body) => body
+    Some(block) => block
   }
 }
 
@@ -219,22 +219,22 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Body raise ParseError {
 /// Takes the last frame off the stack and gives it to its parent, finished.
 fn close(stack : Array[Frame]) -> Unit raise ParseError {
   let frame = stack.unsafe_pop()
-  if frame.needs_body && frame.body is None {
+  if frame.needs_block && frame.block is None {
     raise error(
       NoChildren,
       frame.line,
       "`name:` needs children; write `name!` if there is nothing",
     )
   }
-  let { value, body, line, .. } = frame
-  // The parent learned which kind of body it has when this frame was
+  let { value, block, line, .. } = frame
+  // The parent learned which kind of block it has when this frame was
   // opened, and an item always has a value or an inline list.
-  match (stack[stack.length() - 1].body, frame.name, frame.nested) {
+  match (stack[stack.length() - 1].block, frame.name, frame.nested) {
     (Some(Named(lines)), Some(name), _) =>
       lines.push(
-        match (value, body) {
-          (Some(value), _) => Pair(name~, value~, body~, line~)
-          (None, Some(body)) => Group(name~, body~, line~)
+        match (value, block) {
+          (Some(value), _) => Pair(name~, value~, block~, line~)
+          (None, Some(block)) => Group(name~, block~, line~)
           (None, None) => Flag(name~, line~)
         },
       )
@@ -242,7 +242,7 @@ fn close(stack : Array[Frame]) -> Unit raise ParseError {
       items.push(Element::Nested(list, line~))
     (Some(List(items)), None, None) =>
       match value {
-        Some(value) => items.push(Element::Item({ value, body, line, }))
+        Some(value) => items.push(Element::Item({ value, block, line, }))
         None => abort("an item without a value")
       }
     _ => abort("a frame that does not fit its parent")

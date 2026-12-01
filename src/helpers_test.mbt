@@ -35,7 +35,7 @@ fn[T] Rng::pick(self : Rng, from : Array[T]) -> T {
 
 ///|
 /// Whether two trees are the same, line numbers aside.
-fn same_tree(a : @argentum.Body, b : @argentum.Body) -> Bool {
+fn same_tree(a : @argentum.Block, b : @argentum.Block) -> Bool {
   match (a, b) {
     (Named(x), Named(y)) => {
       if x.length() != y.length() {
@@ -43,10 +43,12 @@ fn same_tree(a : @argentum.Body, b : @argentum.Body) -> Bool {
       }
       for i = 0; i < x.length(); i = i + 1 {
         let same = match (x[i], y[i]) {
-          (Pair(name=m, value=v, body=s, ..), Pair(name=n, value=w, body=t, ..)) =>
-            m == n && v == w && same_below(s, t)
+          (
+            Pair(name=m, value=v, block=s, ..),
+            Pair(name=n, value=w, block=t, ..),
+          ) => m == n && v == w && same_below(s, t)
           (Flag(name=m, ..), Flag(name=n, ..)) => m == n
-          (Group(name=m, body=s, ..), Group(name=n, body=t, ..)) =>
+          (Group(name=m, block=s, ..), Group(name=n, block=t, ..)) =>
             m == n && same_tree(s, t)
           _ => false
         }
@@ -62,7 +64,8 @@ fn same_tree(a : @argentum.Body, b : @argentum.Body) -> Bool {
       }
       for i = 0; i < x.length(); i = i + 1 {
         let same = match (x[i], y[i]) {
-          (Item(p), Item(q)) => p.value == q.value && same_below(p.body, q.body)
+          (Item(p), Item(q)) =>
+            p.value == q.value && same_below(p.block, q.block)
           (Nested(v, ..), Nested(w, ..)) => v == w
           _ => false
         }
@@ -77,7 +80,7 @@ fn same_tree(a : @argentum.Body, b : @argentum.Body) -> Bool {
 }
 
 ///|
-fn same_below(a : @argentum.Body?, b : @argentum.Body?) -> Bool {
+fn same_below(a : @argentum.Block?, b : @argentum.Block?) -> Bool {
   match (a, b) {
     (None, None) => true
     (Some(x), Some(y)) => same_tree(x, y)
@@ -113,7 +116,7 @@ fn utf8(text : String) -> Bytes {
 ///|
 /// Writes the tree and reads it back, as a string and as bytes.
 /// Returns what went wrong, if anything.
-fn round_trip(tree : @argentum.Body) -> String? {
+fn round_trip(tree : @argentum.Block) -> String? {
   let text = try @argentum.write(tree) catch {
     error => return Some("cannot be written: \{error}")
   } noraise {
@@ -145,15 +148,15 @@ fn round_trip(tree : @argentum.Body) -> String? {
 ///|
 /// The tree as JSON, in the shape of the .json files in tests/: every line is
 /// an object with `name`, `value`, `children` or `list`, and `line`.
-fn tree_json(root : @argentum.Body) -> Json {
+fn tree_json(root : @argentum.Block) -> Json {
   let object : Map[String, Json] = Map([])
-  put_body(object, Some(root))
+  put_block(object, Some(root))
   Json::object(object)
 }
 
 ///|
-fn put_body(object : Map[String, Json], body : @argentum.Body?) -> Unit {
-  match body {
+fn put_block(object : Map[String, Json], block : @argentum.Block?) -> Unit {
+  match block {
     None => ()
     Some(Named(lines)) =>
       object["children"] = Json::array(lines.map(named_json))
@@ -166,12 +169,12 @@ fn named_json(named : @argentum.Named) -> Json {
   let object : Map[String, Json] = Map([])
   object["name"] = Json::string(named.name())
   match named {
-    Pair(value~, body~, ..) => {
+    Pair(value~, block~, ..) => {
       object["value"] = Json::string(value)
-      put_body(object, body)
+      put_block(object, block)
     }
     Flag(..) => ()
-    Group(body~, ..) => put_body(object, Some(body))
+    Group(block~, ..) => put_block(object, Some(block))
   }
   object["line"] = Json::number(named.line().to_double())
   Json::object(object)
@@ -180,10 +183,10 @@ fn named_json(named : @argentum.Named) -> Json {
 ///|
 fn item_json(item : @argentum.Element) -> Json {
   match item {
-    Item({ value, body, line, }) => {
+    Item({ value, block, line, }) => {
       let object : Map[String, Json] = Map([])
       object["value"] = Json::string(value)
-      put_body(object, body)
+      put_block(object, block)
       object["line"] = Json::number(line.to_double())
       Json::object(object)
     }

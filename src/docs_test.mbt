@@ -11,11 +11,11 @@ fn plain_code_blocks(path : String) -> Array[(Int32, String)] raise {
     let opening = lines[i].trim_end(chars=" \r")
     i += 1
     guard opening.has_prefix("```") else { continue }
-    let body = StringBuilder()
+    let block = StringBuilder()
     let start = i + 1
     while i < lines.length() && !lines[i].has_prefix("```") {
-      body.write_view(lines[i])
-      body.write_char('\n')
+      block.write_view(lines[i])
+      block.write_char('\n')
       i += 1
     }
     if i == lines.length() {
@@ -23,7 +23,7 @@ fn plain_code_blocks(path : String) -> Array[(Int32, String)] raise {
     }
     i += 1
     if opening == "```" {
-      blocks.push((start, body.to_string()))
+      blocks.push((start, block.to_string()))
     }
   }
   blocks

@@ -2,7 +2,7 @@
 /// What is below a line, and what a file holds at its top level:
 /// lines with a name, or a list.
 #derive(Eq)
-pub(all) enum Body {
+pub(all) enum Block {
   /// Lines with a name. Empty only for the top level of a file without lines.
   Named(Array[Named])
   /// The items of a list. `name: []` gives an empty one.
@@ -13,12 +13,12 @@ pub(all) enum Body {
 /// A line with a name. `line` is the line it is on, counted from 1.
 #derive(Eq)
 pub(all) enum Named {
-  /// `name: value`: a name and a value. It can have a body.
-  Pair(name~ : String, value~ : String, body~ : Body?, line~ : Int32)
+  /// `name: value`: a name and a value. It can have a block.
+  Pair(name~ : String, value~ : String, block~ : Block?, line~ : Int32)
   /// `name!`: a name alone.
   Flag(name~ : String, line~ : Int32)
-  /// `name:` with a body, or `name: [a, b]`: a name without a value.
-  Group(name~ : String, body~ : Body, line~ : Int32)
+  /// `name:` with a block, or `name: [a, b]`: a name without a value.
+  Group(name~ : String, block~ : Block, line~ : Int32)
 }
 
 ///|
@@ -38,11 +38,11 @@ pub fn Named::line(self : Named) -> Int32 {
 
 ///|
 /// `- value`: a line without a name. It is only found in a list.
-/// It can have a body, like a pair.
+/// It can have a block, like a pair.
 #derive(Eq)
 pub(all) struct Item {
   value : String
-  body : Body?
+  block : Block?
   /// The line it is on, counted from 1.
   line : Int32
 }

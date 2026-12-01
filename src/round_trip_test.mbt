@@ -31,9 +31,9 @@ fn random_name(rng : Rng) -> String {
 }
 
 ///|
-/// A body that can be written below a pair or an item: none, or one to
+/// A block that can be written below a pair or an item: none, or one to
 /// four named lines or items. `budget` bounds how deep the tree below can go.
-fn random_below(rng : Rng, budget : Int32) -> @argentum.Body? {
+fn random_below(rng : Rng, budget : Int32) -> @argentum.Block? {
   if budget <= 0 || rng.below(3) == 0 {
     None
   } else if rng.below(2) == 0 {
@@ -48,15 +48,15 @@ fn random_named(rng : Rng, budget : Int32) -> Array[@argentum.Named] {
   let lines : Array[@argentum.Named] = []
   for i = 1 + rng.below(4); i > 0; i = i - 1 {
     let name = random_name(rng)
-    let body = random_below(rng, budget)
+    let block = random_below(rng, budget)
     let named : @argentum.Named = if rng.below(3) > 0 {
-      Pair(name~, value=random_value(rng), body~, line=0)
+      Pair(name~, value=random_value(rng), block~, line=0)
     } else if rng.below(6) == 0 {
       // `name: []`
-      Group(name~, body=List([]), line=0)
+      Group(name~, block=List([]), line=0)
     } else {
-      match body {
-        Some(body) => Group(name~, body~, line=0)
+      match block {
+        Some(block) => Group(name~, block~, line=0)
         None => Flag(name~, line=0)
       }
     }
@@ -75,7 +75,7 @@ fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.Element] {
       items.push(
         Item({
           value: random_value(rng),
-          body: random_below(rng, budget),
+          block: random_below(rng, budget),
           line: 0,
         }),
       )
@@ -102,7 +102,7 @@ test "round trip: random trees" {
   let rng = Rng::new(20261201)
   let failures : Array[String] = []
   for i = 0; i < 3000 && failures.length() < 5; i = i + 1 {
-    let tree : @argentum.Body = match rng.below(8) {
+    let tree : @argentum.Block = match rng.below(8) {
       0 => Named([])
       1 | 2 | 3 => List(random_items(rng, 3))
       _ => Named(random_named(rng, 3))
@@ -118,9 +118,9 @@ test "round trip: random trees" {
 fn pair(
   name : String,
   value : String,
-  body : @argentum.Body?,
+  block : @argentum.Block?,
 ) -> @argentum.Named {
-  Pair(name~, value~, body~, line=0)
+  Pair(name~, value~, block~, line=0)
 }
 
 ///|
@@ -129,18 +129,18 @@ fn flag(name : String) -> @argentum.Named {
 }
 
 ///|
-fn group(name : String, body : @argentum.Body) -> @argentum.Named {
-  Group(name~, body~, line=0)
+fn group(name : String, block : @argentum.Block) -> @argentum.Named {
+  Group(name~, block~, line=0)
 }
 
 ///|
-fn item(value : String, body : @argentum.Body?) -> @argentum.Element {
-  Item({ value, body, line: 0, })
+fn item(value : String, block : @argentum.Block?) -> @argentum.Element {
+  Item({ value, block, line: 0, })
 }
 
 ///|
 test "write: the forms that are chosen" {
-  let tree : @argentum.Body = Named([
+  let tree : @argentum.Block = Named([
     pair("a", "x # y", None),
     pair("b", "", None),
     pair("c", " x", None),
@@ -197,7 +197,7 @@ test "write: the forms that are chosen" {
 }
 
 ///|
-fn cannot_write(tree : @argentum.Body) -> Bool {
+fn cannot_write(tree : @argentum.Block) -> Bool {
   try @argentum.write(tree) catch {
     _ => true
   } noraise {
@@ -214,7 +214,7 @@ test "write: what the types allow but no text reads back as is an error" {
   assert_true(cannot_write(Named([flag("a b")])))
   assert_true(cannot_write(Named([pair("a:", "x", None)])))
   assert_true(cannot_write(Named([group("A", List([]))])))
-  // Empty bodies
+  // Empty blocks
   assert_true(cannot_write(List([])))
   assert_true(cannot_write(Named([group("a", Named([]))])))
   assert_true(cannot_write(Named([pair("a", "x", Some(Named([])))])))
