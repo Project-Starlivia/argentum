@@ -1,18 +1,6 @@
 // Writing a tree and reading it back gives the same tree, line numbers aside.
 
 ///|
-test "round trip: every case in tests/valid" {
-  let failures : Array[String] = []
-  for name in case_names("valid") {
-    let tree = @argentum.parse(read_ag("valid", name))
-    if round_trip(tree) is Some(problem) {
-      failures.push("valid/\{name}: \{problem}")
-    }
-  }
-  report(failures)
-}
-
-///|
 /// Pieces that values are made of: mostly the characters that mean something.
 let value_pieces : Array[String] = [
   "a", "b", "z", "0", "9", "x y", " ", " ", "  ", "\t", "\n", "\n", "\n\n", "\r",

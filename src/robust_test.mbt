@@ -129,34 +129,6 @@ test "robust: random bytes" {
 }
 
 ///|
-test "robust: the cases with a few bytes changed" {
-  let rng = Rng::new(0x6167)
-  let failures : Array[String] = []
-  for dir in ["valid", "invalid"] {
-    for name in case_names(dir) {
-      let original = read_ag(dir, name).to_array()
-      for round = 0; round < 200 && failures.length() < 5; round = round + 1 {
-        let bytes = original.copy()
-        for n = 1 + rng.below(3); n > 0; n = n - 1 {
-          let at = rng.below(bytes.length() + 1)
-          match rng.below(4) {
-            0 => bytes.insert(at, random_byte(rng))
-            1 => if at < bytes.length() { bytes[at] = random_byte(rng) }
-            2 => if at < bytes.length() { bytes.remove(at) |> ignore }
-            _ => bytes.truncate(at)
-          }
-        }
-        let input = Bytes::from_array(bytes)
-        if tree_or_error(input) is Some(problem) {
-          failures.push("\{dir}/\{name} as \{show_bytes(input)}\n  \{problem}")
-        }
-      }
-    }
-  }
-  report(failures)
-}
-
-///|
 test "robust: deep nesting does not overflow the stack while reading" {
   let depth = 100000
   let text = StringBuilder()

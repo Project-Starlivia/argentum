@@ -1,5 +1,5 @@
-// Shared by the property tests: a small random number generator that gives
-// the same sequence on every target, tree comparison, and UTF-8 encoding.
+// Shared by the tests: a small random number generator that gives the same
+// sequence on every target, tree comparison, UTF-8 encoding, and reporting.
 
 ///|
 /// xorshift32
@@ -110,4 +110,45 @@ fn round_trip(tree : @argentum.Children) -> String? {
       }
   }
   None
+}
+
+///|
+/// The tree as JSON, to show it when a test fails.
+fn tree_json(root : @argentum.Children) -> Json {
+  let object : Map[String, Json] = Map([])
+  put_children(object, root)
+  Json::object(object)
+}
+
+///|
+fn put_children(
+  object : Map[String, Json],
+  children : @argentum.Children,
+) -> Unit {
+  match children {
+    Absent => ()
+    Named(nodes) => object["children"] = Json::array(nodes.map(node_json))
+    List(items) => object["list"] = Json::array(items.map(node_json))
+  }
+}
+
+///|
+fn node_json(node : @argentum.Node) -> Json {
+  let object : Map[String, Json] = Map([])
+  if node.name is Some(name) {
+    object["name"] = Json::string(name)
+  }
+  if node.value is Some(value) {
+    object["value"] = Json::string(value)
+  }
+  put_children(object, node.children)
+  object["line"] = Json::number(node.line.to_double())
+  Json::object(object)
+}
+
+///|
+fn report(failures : Array[String]) -> Unit raise {
+  if failures.length() > 0 {
+    fail("\{failures.length()} failed:\n" + failures.join("\n"))
+  }
 }
