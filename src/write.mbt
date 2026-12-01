@@ -19,7 +19,7 @@ pub fn write(root : Block) -> String raise WriteError {
         raise WriteError("the top level cannot be an empty list")
       }
       for item in items {
-        write_element(out, item, 0)
+        write_list_item(out, item, 0)
       }
     }
   }
@@ -33,12 +33,23 @@ fn write_named(
   depth : Int32,
 ) -> Unit raise WriteError {
   indent(out, depth)
+  write_named_line(out, named, depth)
+}
+
+///|
+/// Writes a line with a name and what is below it. The indent, and the `- `
+/// of a list item, are already written.
+fn write_named_line(
+  out : StringBuilder,
+  named : Named,
+  depth : Int32,
+) -> Unit raise WriteError {
   check_name(named.name())
   out.write_string(named.name())
   match named {
     Pair(value~, block~, ..) => {
       out.write_string(": ")
-      write_value(out, value, depth)
+      write_value(out, value, depth, false)
       out.write_char('\n')
       write_below(out, block, depth + 1)
     }
@@ -52,19 +63,20 @@ fn write_named(
 }
 
 ///|
-fn write_element(
+fn write_list_item(
   out : StringBuilder,
-  element : Element,
+  item : ListItem,
   depth : Int32,
 ) -> Unit raise WriteError {
   indent(out, depth)
   out.write_string("- ")
-  match element {
-    Item({ value, block, .. }) => {
-      write_value(out, value, depth)
+  match item {
+    Value(value, block~, ..) => {
+      write_value(out, value, depth, true)
       out.write_char('\n')
       write_below(out, block, depth + 1)
     }
+    Named(named) => write_named_line(out, named, depth)
     Nested(list, ..) => {
       write_inline_list(out, list)
       out.write_char('\n')
@@ -91,7 +103,7 @@ fn write_below(
       }
     Some(List(items)) =>
       for item in items {
-        write_element(out, item, depth)
+        write_list_item(out, item, depth)
       }
   }
 }
@@ -125,15 +137,18 @@ fn value_scalars(value : String) -> Array[Int32] raise WriteError {
 }
 
 ///|
-/// Writes the value of a node at `depth`, without the final line break.
+/// Writes the value of a line at `depth`, without the final line break.
+/// `after_dash` says it comes right after `- `, where a value that looks like
+/// a line with a name, or like another `- `, has to be quoted.
 fn write_value(
   out : StringBuilder,
   value : String,
   depth : Int32,
+  after_dash : Bool,
 ) -> Unit raise WriteError {
   let s = value_scalars(value)
   if !s.contains(0x0A) {
-    if is_plain(s) {
+    if is_plain(s) && !(after_dash && is_read_as_line(s)) {
       out.write_string(value)
     } else {
       out.write_char('"')
@@ -177,6 +192,31 @@ fn is_plain(s : Array[Int32]) -> Bool {
     }
   }
   true
+}
+
+///|
+/// Whether a one-line value, written after `- `, would be read as something
+/// else: `name: value`, `name:`, `name!`, `- a`, or `-`.
+fn is_read_as_line(s : Array[Int32]) -> Bool {
+  let n = s.length()
+  if s[0] == 0x2D {
+    return n == 1 || s[1] == 0x20
+  }
+  if !is_lower(s[0]) {
+    return false
+  }
+  let mut after = 1
+  while after < n &&
+        (is_lower(s[after]) || is_digit(s[after]) || s[after] == 0x2D) {
+    after += 1
+  }
+  if after == n {
+    return false
+  }
+  if after + 1 == n {
+    return s[after] == 0x21 || s[after] == 0x3A
+  }
+  s[after] == 0x3A && s[after + 1] == 0x20
 }
 
 ///|

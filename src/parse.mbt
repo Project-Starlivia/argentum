@@ -1,8 +1,10 @@
 ///|
 /// A named line or a list item that is still being read. It becomes a `Named`
-/// or an `Element` once a line shows that nothing more belongs to it.
+/// or a `ListItem` once a line shows that nothing more belongs to it.
 priv struct Frame {
-  /// `None` for an item.
+  /// Written with `- `.
+  item : Bool
+  /// An item has a name when it is written `- name: value`, `- name:`, `- name!`.
   name : String?
   line : Int32
   depth : Int32
@@ -26,6 +28,8 @@ priv struct Open {
 ///|
 /// What a node line says, before its value is read.
 priv struct Form {
+  /// Written with `- `.
+  item : Bool
   name : String?
   /// Where the value starts in the line, if there is one.
   value : Int32?
@@ -52,6 +56,7 @@ pub fn parse_string(input : String) -> Block raise ParseError {
 ///|
 fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
   let root : Frame = {
+    item: false,
     name: None,
     line: 0,
     depth: -1,
@@ -141,14 +146,15 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
     }
     // The parent learns which kind of block it has. The line itself joins
     // it when it is closed.
-    match (parent.block, form.name) {
-      (None, None) => parent.block = Some(List([]))
-      (None, Some(_)) => parent.block = Some(Named([]))
-      (Some(List(_)), None) | (Some(Named(_)), Some(_)) => ()
+    match (parent.block, form.item) {
+      (None, true) => parent.block = Some(List([]))
+      (None, false) => parent.block = Some(Named([]))
+      (Some(List(_)), true) | (Some(Named(_)), false) => ()
       _ =>
         raise error(Mixed, line, "list items and named nodes cannot be mixed")
     }
     let frame : Frame = {
+      item: form.item,
       name: form.name,
       line,
       depth,
@@ -183,12 +189,12 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
         frame.nested = Some(list)
       } else {
         // `name: [a, b]`: the same block as a list on separate lines.
-        let items : Array[Element] = []
+        let items : Array[ListItem] = []
         for inline in list {
           items.push(
             match inline {
-              Value(value) => Element::Item({ value, block: None, line, })
-              Nested(inner) => Element::Nested(inner, line~)
+              Value(value) => ListItem::Value(value, block=None, line~)
+              Nested(inner) => ListItem::Nested(inner, line~)
             },
           )
         }
@@ -227,23 +233,22 @@ fn close(stack : Array[Frame]) -> Unit raise ParseError {
     )
   }
   let { value, block, line, .. } = frame
+  let named : Named? = match (frame.name, value, block) {
+    (None, _, _) => None
+    (Some(name), Some(value), _) => Some(Pair(name~, value~, block~, line~))
+    (Some(name), None, Some(block)) => Some(Group(name~, block~, line~))
+    (Some(name), None, None) => Some(Flag(name~, line~))
+  }
   // The parent learned which kind of block it has when this frame was
-  // opened, and an item always has a value or an inline list.
-  match (stack[stack.length() - 1].block, frame.name, frame.nested) {
-    (Some(Named(lines)), Some(name), _) =>
-      lines.push(
-        match (value, block) {
-          (Some(value), _) => Pair(name~, value~, block~, line~)
-          (None, Some(block)) => Group(name~, block~, line~)
-          (None, None) => Flag(name~, line~)
-        },
-      )
-    (Some(List(items)), None, Some(list)) =>
-      items.push(Element::Nested(list, line~))
-    (Some(List(items)), None, None) =>
-      match value {
-        Some(value) => items.push(Element::Item({ value, block, line, }))
-        None => abort("an item without a value")
+  // opened, and an item without a name always has a value or an inline list.
+  match (stack[stack.length() - 1].block, frame.item, named) {
+    (Some(Named(lines)), false, Some(named)) => lines.push(named)
+    (Some(List(items)), true, Some(named)) => items.push(ListItem::Named(named))
+    (Some(List(items)), true, None) =>
+      match (frame.nested, value) {
+        (Some(list), _) => items.push(ListItem::Nested(list, line~))
+        (None, Some(value)) => items.push(ListItem::Value(value, block~, line~))
+        (None, None) => abort("an item without a value")
       }
     _ => abort("a frame that does not fit its parent")
   }
@@ -313,11 +318,44 @@ fn read_form(
     if s[start + 1] != 0x20 {
       raise error(NoSpace, line, "`-` must be followed by a space")
     }
-    let mut value = start + 2
-    while is_whitespace(s[value]) {
-      value += 1
+    let mut at = start + 2
+    while is_whitespace(s[at]) {
+      at += 1
     }
-    return { name: None, value: Some(value), bang: false, }
+    if s[at] == 0x2D && (at + 1 == end || s[at + 1] == 0x20) {
+      raise error(
+        ItemInItem,
+        line,
+        "`- ` cannot follow `- `; write a list in a list as `- [a, b]`, and the text as `- \"- a\"`",
+      )
+    }
+    // A line with a name, if what follows has exactly that form:
+    // `name: value`, `name:`, or `name!`. Anything else is a value.
+    let mut after = at
+    if is_lower(s[at]) {
+      after = at + 1
+      while after < end &&
+            (is_lower(s[after]) || is_digit(s[after]) || s[after] == 0x2D) {
+        after += 1
+      }
+    }
+    if after > at && after < end {
+      let name = Some(text_of(s, at, after))
+      if s[after] == 0x21 && after + 1 == end {
+        return { item: true, name, value: None, bang: true, }
+      }
+      if s[after] == 0x3A && after + 1 == end {
+        return { item: true, name, value: None, bang: false, }
+      }
+      if s[after] == 0x3A && s[after + 1] == 0x20 {
+        let mut value = after + 2
+        while is_whitespace(s[value]) {
+          value += 1
+        }
+        return { item: true, name, value: Some(value), bang: false, }
+      }
+    }
+    return { item: true, name: None, value: Some(at), bang: false, }
   }
   if !is_lower(s[start]) {
     raise error(
@@ -339,13 +377,13 @@ fn read_form(
     if after + 1 != end {
       raise error(AfterBang, line, "nothing can follow `name!`")
     }
-    return { name, value: None, bang: true, }
+    return { item: false, name, value: None, bang: true, }
   }
   if s[after] != 0x3A {
     raise error(NotANode, line, "expected `:` or `!` after the name")
   }
   if after + 1 == end {
-    return { name, value: None, bang: false, }
+    return { item: false, name, value: None, bang: false, }
   }
   if s[after + 1] != 0x20 {
     raise error(NoSpace, line, "`:` must be followed by a space")
@@ -354,7 +392,7 @@ fn read_form(
   while is_whitespace(s[value]) {
     value += 1
   }
-  { name, value: Some(value), bang: false, }
+  { item: false, name, value: Some(value), bang: false, }
 }
 
 ///|

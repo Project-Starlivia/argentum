@@ -23,13 +23,7 @@ pub impl Show for WriteError
 #derive(Eq)
 pub(all) enum Block {
   Named(Array[Named])
-  List(Array[Element])
-}
-
-#derive(Eq)
-pub(all) enum Element {
-  Item(Item)
-  Nested(Array[Inline], line~ : Int32)
+  List(Array[ListItem])
 }
 
 #derive(Eq)
@@ -43,6 +37,7 @@ pub(all) enum ErrorCode {
   NoChildren
   AfterBang
   EmptyItem
+  ItemInItem
   Mixed
   UnclosedQuote
   BareQuote
@@ -62,10 +57,10 @@ pub(all) enum Inline {
 }
 
 #derive(Eq)
-pub(all) struct Item {
-  value : String
-  block : Block?
-  line : Int32
+pub(all) enum ListItem {
+  Value(String, block~ : Block?, line~ : Int32)
+  Named(Named)
+  Nested(Array[Inline], line~ : Int32)
 }
 
 #derive(Eq)

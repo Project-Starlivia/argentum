@@ -66,19 +66,20 @@ fn random_named(rng : Rng, budget : Int32) -> Array[@argentum.Named] {
 }
 
 ///|
-fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.Element] {
-  let items : Array[@argentum.Element] = []
+fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.ListItem] {
+  let items : Array[@argentum.ListItem] = []
   for i = 1 + rng.below(4); i > 0; i = i - 1 {
-    if rng.below(4) == 0 {
-      items.push(Nested(random_inline_list(rng, budget), line=0))
-    } else {
-      items.push(
-        Item({
-          value: random_value(rng),
-          block: random_below(rng, budget),
-          line: 0,
-        }),
-      )
+    match rng.below(6) {
+      0 => items.push(Nested(random_inline_list(rng, budget), line=0))
+      1 | 2 =>
+        // `- name: value`, `- name:`, `- name!`
+        for named in random_named(rng, budget)[0:1] {
+          items.push(Named(named))
+        }
+      _ =>
+        items.push(
+          Value(random_value(rng), block=random_below(rng, budget), line=0),
+        )
     }
   }
   items
@@ -134,8 +135,8 @@ fn group(name : String, block : @argentum.Block) -> @argentum.Named {
 }
 
 ///|
-fn item(value : String, block : @argentum.Block?) -> @argentum.Element {
-  Item({ value, block, line: 0, })
+fn item(value : String, block : @argentum.Block?) -> @argentum.ListItem {
+  Value(value, block~, line=0)
 }
 
 ///|
@@ -158,6 +159,19 @@ test "write: the forms that are chosen" {
         item("x", None),
         item("a\nb", Some(List([item("- y", None)]))),
         Nested([Value("1"), Value("a,b"), Value(""), Nested([])], line=0),
+        Named(pair("color", "blue", None)),
+        Named(flag("stop")),
+        Named(group("g", Named([pair("a", "1", None)]))),
+        Named(pair("t", "p\nq", Some(Named([flag("u")])))),
+        item("todo: x", None),
+        item("done!", None),
+        item("k:", None),
+        item("-", None),
+        item("http://x", None),
+        item("9:00", None),
+        item("Key: v", None),
+        item("done! x", None),
+        item("-5", None),
       ]),
     ),
   ])
@@ -188,8 +202,26 @@ test "write: the forms that are chosen" {
     #|		a
     #|		b
     #|		"
-    #|		- - y
+    #|		- "- y"
     #|	- [1, "a,b", "", []]
+    #|	- color: blue
+    #|	- stop!
+    #|	- g:
+    #|		a: 1
+    #|	- t: "
+    #|		p
+    #|		q
+    #|		"
+    #|		u!
+    #|	- "todo: x"
+    #|	- "done!"
+    #|	- "k:"
+    #|	- "-"
+    #|	- http://x
+    #|	- 9:00
+    #|	- Key: v
+    #|	- done! x
+    #|	- -5
     #|
   assert_eq(@argentum.write(tree), expected)
   assert_true(round_trip(tree) is None)

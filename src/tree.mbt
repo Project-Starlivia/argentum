@@ -3,10 +3,11 @@
 /// lines with a name, or a list.
 #derive(Eq)
 pub(all) enum Block {
-  /// Lines with a name. Empty only for the top level of a file without lines.
+  /// Lines with a name, written without `- `. Empty only for the top level of
+  /// a file without lines.
   Named(Array[Named])
-  /// The items of a list. `name: []` gives an empty one.
-  List(Array[Element])
+  /// A list: lines written with `- `. `name: []` gives an empty one.
+  List(Array[ListItem])
 }
 
 ///|
@@ -37,22 +38,13 @@ pub fn Named::line(self : Named) -> Int32 {
 }
 
 ///|
-/// `- value`: a line without a name. It is only found in a list.
-/// It can have a block, like a pair.
+/// What a list holds: one line that starts with `- `.
 #derive(Eq)
-pub(all) struct Item {
-  value : String
-  block : Block?
-  /// The line it is on, counted from 1.
-  line : Int32
-}
-
-///|
-/// What a list holds.
-#derive(Eq)
-pub(all) enum Element {
-  /// `- value`
-  Item(Item)
+pub(all) enum ListItem {
+  /// `- value`: a value without a name. It can have a block, like a pair.
+  Value(String, block~ : Block?, line~ : Int32)
+  /// `- name: value`, `- name:`, `- name!`: a line with a name.
+  Named(Named)
   /// `- [a, b]`: a list in a list, written as an inline list.
   Nested(Array[Inline], line~ : Int32)
 }

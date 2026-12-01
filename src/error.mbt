@@ -11,6 +11,7 @@ pub(all) enum ErrorCode {
   NoChildren
   AfterBang
   EmptyItem
+  ItemInItem
   Mixed
   UnclosedQuote
   BareQuote
@@ -34,6 +35,7 @@ pub fn ErrorCode::to_string(self : ErrorCode) -> String {
     NoChildren => "no-children"
     AfterBang => "after-bang"
     EmptyItem => "empty-item"
+    ItemInItem => "item-in-item"
     Mixed => "mixed"
     UnclosedQuote => "unclosed-quote"
     BareQuote => "bare-quote"
