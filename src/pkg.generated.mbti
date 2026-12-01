@@ -8,12 +8,21 @@ import {
 // Values
 pub fn parse(String) -> Array[Block] raise ParseError
 
+pub fn write(Array[Block]) -> String raise WriteError
+
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror ParseError {
   ParseError(Diagnostic)
 }
+pub fn ParseError::render(Self, String, path? : String) -> String
 pub impl Show for ParseError
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror WriteError {
+  WriteError(String)
+}
+pub impl Show for WriteError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
@@ -30,6 +39,7 @@ pub struct Diagnostic {
   help : String?
 }
 pub fn Diagnostic::line(Self) -> Int32
+pub fn Diagnostic::render(Self, String, path? : String) -> String
 pub impl Show for Diagnostic
 
 #derive(Eq, @debug.Debug)

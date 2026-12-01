@@ -118,6 +118,19 @@ pub impl Show for ParseError with fn output(self, logger) {
 }
 
 ///|
+/// Why a tree could not be written: no `.ag` text reads back as that tree.
+#derive(Eq, Debug)
+pub(all) suberror WriteError {
+  WriteError(String)
+}
+
+///|
+pub impl Show for WriteError with fn output(self, logger) {
+  let WriteError(message) = self
+  logger.write_string(message)
+}
+
+///|
 /// An error that points at `s[start:end]` of a line.
 fn fail(
   code : ErrorCode,
