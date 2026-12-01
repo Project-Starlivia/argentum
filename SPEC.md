@@ -41,6 +41,7 @@ Blank lines are skipped. A comment may have any number of tabs.
 | `name!` | no | none |
 
 - A node may have at most one more tab than the previous node. The first line has zero.
+- A node has at most 128 tabs. The lines of a multi-line value are not counted.
 - `:` is followed by a space or the end of the line.
 - If nothing is left after removing whitespace, the line is the same as `name:`.
 - Children are the lines one tab deeper. Either every one of them is a list item (a line that starts with `- `), or none is.
@@ -118,6 +119,7 @@ Each item is one of:
 - Only `,` or the closing `]` may follow a quoted item or a nested list.
 - An empty item is an error (`[a, , b]`, `[a, b,]`). Write the empty string as `""`.
 - `[]` is a list with zero items.
+- Value lists nest at most 128 deep, counting the outermost `[` as 1.
 - A node written with a value list has no value and has the list as its children. It cannot have other children.
 
 ## Data model
@@ -136,6 +138,7 @@ An ordered tree. A node has:
 | `bad-char` | A character that cannot be written directly | control characters, CR without LF |
 | `space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
 | `too-deep` | Too deep | two or more tabs deeper than the previous node; tabs on the first line |
+| `too-nested` | Nested beyond the limit | a node with 129 tabs; a value list 129 deep |
 | `not-a-node` | Not a node | a character not allowed in a name; neither `:` nor `!` |
 | `no-space` | No space after `:` or `-` | `name:value`, `-red` |
 | `no-children` | `name:` without children | a line ending with `title:` |
