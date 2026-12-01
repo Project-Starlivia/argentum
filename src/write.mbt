@@ -71,7 +71,7 @@ fn write_list_item(
   indent(out, depth)
   out.write_string("- ")
   match item {
-    Value(value, block~, ..) => {
+    Unnamed(value, block~, ..) => {
       write_value(out, value, depth, true)
       out.write_char('\n')
       write_below(out, block, depth + 1)

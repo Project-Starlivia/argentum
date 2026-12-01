@@ -193,7 +193,7 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
         for inline in list {
           items.push(
             match inline {
-              Value(value) => ListItem::Value(value, block=None, line~)
+              Value(value) => ListItem::Unnamed(value, block=None, line~)
               Nested(inner) => ListItem::Nested(inner, line~)
             },
           )
@@ -247,7 +247,8 @@ fn close(stack : Array[Frame]) -> Unit raise ParseError {
     (Some(List(items)), true, None) =>
       match (frame.nested, value) {
         (Some(list), _) => items.push(ListItem::Nested(list, line~))
-        (None, Some(value)) => items.push(ListItem::Value(value, block~, line~))
+        (None, Some(value)) =>
+          items.push(ListItem::Unnamed(value, block~, line~))
         (None, None) => abort("an item without a value")
       }
     _ => abort("a frame that does not fit its parent")

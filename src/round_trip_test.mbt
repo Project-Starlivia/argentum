@@ -78,7 +78,7 @@ fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.ListItem] {
         }
       _ =>
         items.push(
-          Value(random_value(rng), block=random_below(rng, budget), line=0),
+          Unnamed(random_value(rng), block=random_below(rng, budget), line=0),
         )
     }
   }
@@ -136,7 +136,7 @@ fn group(name : String, block : @argentum.Block) -> @argentum.Named {
 
 ///|
 fn item(value : String, block : @argentum.Block?) -> @argentum.ListItem {
-  Value(value, block~, line=0)
+  Unnamed(value, block~, line=0)
 }
 
 ///|

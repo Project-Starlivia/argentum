@@ -42,7 +42,7 @@ pub fn Named::line(self : Named) -> Int32 {
 #derive(Eq)
 pub(all) enum ListItem {
   /// `- value`: a value without a name. It can have a block, like a pair.
-  Value(String, block~ : Block?, line~ : Int32)
+  Unnamed(String, block~ : Block?, line~ : Int32)
   /// `- name: value`, `- name:`, `- name!`: a line with a name.
   Named(Named)
   /// `- [a, b]`: a list in a list, written as an inline list.

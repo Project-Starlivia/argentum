@@ -58,7 +58,7 @@ pub(all) enum Inline {
 
 #derive(Eq)
 pub(all) enum ListItem {
-  Value(String, block~ : Block?, line~ : Int32)
+  Unnamed(String, block~ : Block?, line~ : Int32)
   Named(Named)
   Nested(Array[Inline], line~ : Int32)
 }
