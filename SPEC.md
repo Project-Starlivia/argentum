@@ -48,6 +48,14 @@ Blank lines are skipped. A comment may have any number of tabs.
 - At the top level (zero tabs) the two kinds can alternate. Each run of list items is a list,
   and each run of other lines is a sequence of named nodes. Blank lines and comments do not split a run.
 
+## Names
+
+- A plain name is one or more ASCII letters, digits, and characters above ASCII (U+0080 and up):
+  `title`, `Title`, `2024`, `名前`.
+- Any other name is quoted: `"a-b": 1`, `"a b": 1`. It is written like a quoted value, with the same escapes,
+  and `:` or `!` comes right after the closing `"`. The name is the text inside the quotes.
+- A name is not empty: `"": 1` is an error.
+
 ## Reading a value
 
 | Value | Read as |
@@ -96,7 +104,7 @@ Multi-line:
 - A list item is `- ` followed by a value or by a named form: `name: value`, `name:`, or `name!`.
   What follows `- ` is the item itself, a node with or without a name.
 - The lines one tab deeper than the `-` are the children of the item. `- name:` must have them; `- name!` cannot.
-- Text that is not exactly a named form is a value: `- http://example.com`, `- 9:00`, `- done!x`.
+- Text that is not exactly a named form is a value: `- http://example.com`, `- 9:00`, `- done!x`, `- a-b: 1`.
 - To write a value that looks like a named form, quote it: `- "todo: buy milk"`.
 - Named and unnamed items can be mixed in one list.
 - Something must follow `- `. A line with only `-`, or `-red`, is an error.
@@ -143,7 +151,7 @@ A node has:
 | `space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
 | `too-deep` | Too deep | two or more tabs deeper than the previous node; tabs on the first line |
 | `too-nested` | Nested beyond the limit | a node with 129 tabs; a value list 129 deep |
-| `not-a-node` | Not a node | a character not allowed in a name; neither `:` nor `!` |
+| `not-a-node` | Not a node | `a-b: 1`; an empty name; neither `:` nor `!` after the name |
 | `no-space` | No space after `:` or `-` | `name:value`, `-red` |
 | `no-children` | `name:` without children | a line ending with `title:` |
 | `after-bang` | Text or children after `name!` | `closed! x` |

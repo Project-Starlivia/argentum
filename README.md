@@ -38,7 +38,8 @@ A name and a value, separated by `:` and a space.
 
 ### name
 
-Starts with a lowercase letter, followed by lowercase letters, digits, or `-`.
+Letters, digits, and characters above ASCII: `title`, `Title`, `2024`, `名前`.
+Any other name is quoted: `"a-b": 1`, `"a b": 1`. The escapes are those of a quoted value.
 Names do not have to be unique.
 
 ### value

@@ -76,9 +76,9 @@ fn read_kind(
     }
     // A line with a name, if what follows has exactly that kind:
     // `name: value`, `name:`, or `name!`. Anything else is a value.
-    let after = name_end(s, at, end)
-    if after > at && after < end {
-      let text = substring(s, at, after)
+    // A quoted name that is not well formed is a value too.
+    let name = read_name(s, at, end, line) catch { _ => None }
+    if name is Some((text, after)) && after < end {
       let (from, to) = (at, after + 1)
       if s[after] == '!' && after + 1 == end {
         return NamedListItem({ text, from, to, ending: Bang, })
@@ -93,30 +93,31 @@ fn read_kind(
     }
     return UnnamedListItem(at)
   }
-  if !is_lower(s[start]) {
-    raise fail(
-      NotANode,
-      line,
-      start,
-      start + 1,
-      "a line starts with a name or `- `",
-      help="a name is a lowercase letter, then lowercase letters, digits, or `-`",
-    )
+  let (text, after) = match read_name(s, start, end, line) {
+    Some(name) => name
+    None =>
+      raise fail(
+        NotANode,
+        line,
+        start,
+        start + 1,
+        "a line starts with a name or `- `",
+        help="a name is letters and digits; any other name is quoted, as in `\"a b\": 1`",
+      )
   }
-  let after = name_end(s, start, end)
-  let text = substring(s, start, after)
   let (from, to) = (start, after + 1)
   if after == end || (s[after] != '!' && s[after] != ':') {
     // Point at what follows the name, or at the name when nothing does.
-    let (a, b) = if after == end { (start, after) } else { (after, after + 1) }
-    raise fail(
-      NotANode,
-      line,
-      a,
-      b,
-      "no `:` or `!` after the name",
-      help="write `name: value`, `name:`, or `name!`",
-    )
+    let (a, b, help) = if after == end {
+      (start, after, "write `name: value`, `name:`, or `name!`")
+    } else {
+      (
+        after,
+        after + 1,
+        "a name with other characters is quoted, as in `\"a b\": 1`",
+      )
+    }
+    raise fail(NotANode, line, a, b, "no `:` or `!` after the name", help~)
   }
   if s[after] == '!' {
     if after + 1 != end {
@@ -147,4 +148,44 @@ fn read_kind(
   }
   let value = skip_whitespace(s, after + 2, end)
   Named({ text, from, to, ending: ColonValue(value), })
+}
+
+///|
+/// The name that starts at `s[at]`, plain or quoted, and the index after it.
+/// `None` if no name starts there.
+fn read_name(
+  s : StringView,
+  at : Int32,
+  end : Int32,
+  line : Int32,
+) -> (String, Int32)? raise ParseError {
+  if s[at] != '"' {
+    let after = name_end(s, at, end)
+    return if after > at {
+      Some((substring(s, at, after), after))
+    } else {
+      None
+    }
+  }
+  guard closing_quote(s, at, end) is Some(close) else {
+    raise fail(
+      UnclosedQuote,
+      line,
+      at,
+      end,
+      "the name has no closing `\"`",
+      help="write `\"name\": value`",
+    )
+  }
+  if close == at + 1 {
+    raise fail(
+      NotANode,
+      line,
+      at,
+      close + 1,
+      "an empty name",
+      help="a name has at least one character",
+    )
+  }
+  Some((unescape(s, at + 1, close, line, true), close + 1))
 }
