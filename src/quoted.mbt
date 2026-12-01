@@ -95,7 +95,7 @@ fn unescape(
         line,
         slash,
         after,
-        "unknown escape `\{text_of(s, slash, after)}`",
+        "unknown escape `\{substring(s, slash, after)}`",
         help="the escapes are `\\\\`, `\\\"`, `\\n`, `\\t`, and `\\u{…}`",
       )
     }

@@ -54,7 +54,7 @@ priv enum Right {
 /// UTF-8, and reject bytes that are not UTF-8 instead of replacing them.
 /// A U+FEFF at the very start, the BOM, is ignored.
 pub fn parse(input : String) -> Block raise ParseError {
-  let reader : Reader = { lines: lines_of(input), at: 0, last_depth: -1, }
+  let reader : Reader = { lines: split_lines(input), at: 0, last_depth: -1, }
   match read_block(reader, 0, Anything) {
     Some(block) => block
     None => Named([])
@@ -286,7 +286,7 @@ fn read_right(r : Reader, l : Line, start : Int32) -> Right raise ParseError {
     }
     List(list)
   } else {
-    Text(text_of(s, start, l.end))
+    Text(substring(s, start, l.end))
   }
 }
 

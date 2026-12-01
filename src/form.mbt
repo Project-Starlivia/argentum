@@ -70,7 +70,7 @@ fn read_form(
       }
     }
     if after > at && after < end {
-      let name = Some(text_of(s, at, after))
+      let name = Some(substring(s, at, after))
       let (from, to) = (at, after + 1)
       if s[after] == '!' && after + 1 == end {
         return { item: true, name, from, to, value: None, bang: true, }
@@ -110,7 +110,7 @@ fn read_form(
         (is_lower(s[after]) || is_digit(s[after]) || s[after] == '-') {
     after += 1
   }
-  let name = Some(text_of(s, start, after))
+  let name = Some(substring(s, start, after))
   let (from, to) = (start, after + 1)
   if after == end || (s[after] != '!' && s[after] != ':') {
     // Point at what follows the name, or at the name when nothing does.

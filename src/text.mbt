@@ -5,7 +5,7 @@
 ///|
 /// Splits the text into lines. A line break is LF or CRLF; a CR that is not
 /// followed by LF stays in its line. A leading U+FEFF is dropped.
-fn lines_of(text : String) -> Array[StringView] {
+fn split_lines(text : String) -> Array[StringView] {
   // `unsafe_view` only skips a check: it would refuse a line that starts
   // with the second half of a surrogate pair. Such a line has to be read, so
   // that it is reported as an error. `start` and `end` are inside the text.
@@ -25,7 +25,7 @@ fn lines_of(text : String) -> Array[StringView] {
 
 ///|
 /// `s[start:end]` as a string of its own.
-fn text_of(s : StringView, start : Int32, end : Int32) -> String {
+fn substring(s : StringView, start : Int32, end : Int32) -> String {
   let out = StringBuilder()
   for i in start..<end {
     write_unit(out, s[i])
