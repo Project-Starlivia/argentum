@@ -103,10 +103,19 @@ test "round trip: random trees" {
   let rng = Rng::new(20261201)
   let failures : Array[String] = []
   for i = 0; i < 3000 && failures.length() < 5; i = i + 1 {
-    let tree : @argentum.Block = match rng.below(8) {
-      0 => Named([])
-      1 | 2 | 3 => List(random_items(rng, 3))
-      _ => Named(random_named(rng, 3))
+    // Up to four blocks. Their kinds alternate: two runs of the same kind
+    // that follow each other would be read as one.
+    let tree : Array[@argentum.Block] = []
+    let mut list = rng.below(2) == 0
+    for _ in 0..<rng.below(5) {
+      tree.push(
+        if list {
+          List(random_items(rng, 3))
+        } else {
+          Named(random_named(rng, 3))
+        },
+      )
+      list = !list
     }
     if round_trip(tree) is Some(problem) {
       failures.push("tree \{i} \{tree_json(tree).stringify()}: \{problem}")
@@ -141,49 +150,51 @@ fn item(value : String, block : @argentum.Block?) -> @argentum.ListItem {
 
 ///|
 test "write: the forms that are chosen" {
-  let tree : @argentum.Block = Named([
-    pair("a", "x # y", None),
-    pair("b", "", None),
-    pair("c", " x", None),
-    pair("d", "\"x\"", None),
-    pair("e", "[x]", None),
-    pair("f", "\"x\" y [z", None),
-    pair("g", "C:\\Users", None),
-    pair("h", "a\tb\u{1}", None),
-    flag("i"),
-    InlineList(name="j", items=[], line=0),
-    InlineList(
-      name="m",
-      items=[Value("a b"), Value("x: y"), Value("z!")],
-      line=0,
-    ),
-    pair("k", "l1\nl2 \n\n\tz\"\\", Some(Named([pair("n", "\n", None)]))),
-    section(
-      "l",
-      List([
-        item("x", None),
-        item("a\nb", Some(List([item("- y", None)]))),
-        InlineList(
-          [Value("1"), Value("a,b"), Value(""), InlineList([])],
-          line=0,
-        ),
-        Named(InlineList(name="tags", items=[Value("a")], line=0)),
-        Named(pair("color", "blue", None)),
-        Named(flag("stop")),
-        Named(section("g", Named([pair("a", "1", None)]))),
-        Named(pair("t", "p\nq", Some(Named([flag("u")])))),
-        item("todo: x", None),
-        item("done!", None),
-        item("k:", None),
-        item("-", None),
-        item("http://x", None),
-        item("9:00", None),
-        item("Key: v", None),
-        item("done! x", None),
-        item("-5", None),
-      ]),
-    ),
-  ])
+  let tree : Array[@argentum.Block] = [
+    Named([
+      pair("a", "x # y", None),
+      pair("b", "", None),
+      pair("c", " x", None),
+      pair("d", "\"x\"", None),
+      pair("e", "[x]", None),
+      pair("f", "\"x\" y [z", None),
+      pair("g", "C:\\Users", None),
+      pair("h", "a\tb\u{1}", None),
+      flag("i"),
+      InlineList(name="j", items=[], line=0),
+      InlineList(
+        name="m",
+        items=[Value("a b"), Value("x: y"), Value("z!")],
+        line=0,
+      ),
+      pair("k", "l1\nl2 \n\n\tz\"\\", Some(Named([pair("n", "\n", None)]))),
+      section(
+        "l",
+        List([
+          item("x", None),
+          item("a\nb", Some(List([item("- y", None)]))),
+          InlineList(
+            [Value("1"), Value("a,b"), Value(""), InlineList([])],
+            line=0,
+          ),
+          Named(InlineList(name="tags", items=[Value("a")], line=0)),
+          Named(pair("color", "blue", None)),
+          Named(flag("stop")),
+          Named(section("g", Named([pair("a", "1", None)]))),
+          Named(pair("t", "p\nq", Some(Named([flag("u")])))),
+          item("todo: x", None),
+          item("done!", None),
+          item("k:", None),
+          item("-", None),
+          item("http://x", None),
+          item("9:00", None),
+          item("Key: v", None),
+          item("done! x", None),
+          item("-5", None),
+        ]),
+      ),
+    ]),
+  ]
   let expected =
     #|a: x # y
     #|b: ""
@@ -236,12 +247,34 @@ test "write: the forms that are chosen" {
     #|
   assert_eq(@argentum.write(tree), expected)
   assert_true(round_trip(tree) is None)
-  assert_eq(@argentum.write(Named([])), "")
+  assert_eq(@argentum.write([]), "")
+  // Blocks are written with a blank line between them.
+  let blocks : Array[@argentum.Block] = [
+    Named([pair("a", "1", None), flag("b")]),
+    List([item("x", None), Named(pair("c", "2", None))]),
+    Named([pair("d", "3", None)]),
+  ]
+  let expected =
+    #|a: 1
+    #|b!
+    #|
+    #|- x
+    #|- c: 2
+    #|
+    #|d: 3
+    #|
+  assert_eq(@argentum.write(blocks), expected)
+  assert_true(round_trip(blocks) is None)
 }
 
 ///|
-fn cannot_write(tree : @argentum.Block) -> Bool {
-  try @argentum.write(tree) catch {
+fn cannot_write(block : @argentum.Block) -> Bool {
+  cannot_write_file([block])
+}
+
+///|
+fn cannot_write_file(file : Array[@argentum.Block]) -> Bool {
+  try @argentum.write(file) catch {
     _ => true
   } noraise {
     _ => false
@@ -260,6 +293,12 @@ test "write: what the types allow but no text reads back as is an error" {
   assert_true(cannot_write(Named([section("a", List([]))])))
   // Empty blocks
   assert_true(cannot_write(List([])))
+  assert_true(cannot_write(Named([])))
+  // Two blocks of the same kind in a row would be read back as one.
+  assert_true(cannot_write_file([Named([flag("a")]), Named([flag("b")])]))
+  assert_true(
+    cannot_write_file([List([item("a", None)]), List([item("b", None)])]),
+  )
   assert_true(cannot_write(Named([section("a", Named([]))])))
   assert_true(cannot_write(Named([pair("a", "x", Some(Named([])))])))
   assert_true(cannot_write(Named([pair("a", "x", Some(List([])))])))

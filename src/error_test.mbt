@@ -57,7 +57,9 @@ test "error: the place of each kind of error" {
   assert_eq(place("- - a"), "item-in-item 1:3+1")
   assert_eq(place("x:\n\t- -"), "item-in-item 2:4+1")
   // mixed: the line that does not fit
-  assert_eq(place("a: 1\n- b"), "mixed 2:1+3")
+  assert_eq(place("x:\n\ta: 1\n\t- b"), "mixed 3:2+3")
+  // At the top level the two kinds can follow each other.
+  assert_eq(place("a: 1\n- b\nc: 2"), "no error")
   assert_eq(place("x:\n\t- b\n\ta: 1"), "mixed 3:2+4")
   // unclosed-quote: the escaped `"`, the line that is not deep enough, or the
   // opening `"` when the file ends

@@ -149,10 +149,10 @@ fn brackets(depth : Int32) -> String {
 ///|
 test "robust: nesting has a limit, so deep input is an error and not a crash" {
   // A line has at most 128 tabs.
-  assert_true(@argentum.parse(stairs(129)) is Named(_))
+  assert_true(@argentum.parse(stairs(129)) is [Named(_)])
   assert_eq(place(stairs(130)), "too-nested 130:1+129")
   // A value list is nested at most 128 deep. The 129th `[` is at column 132.
-  assert_true(@argentum.parse(brackets(128)) is Named(_))
+  assert_true(@argentum.parse(brackets(128)) is [Named(_)])
   assert_eq(place(brackets(129)), "too-nested 1:132+1")
   // Far past the limit, it is still the same error.
   assert_eq(place(stairs(3000)), "too-nested 130:1+129")
@@ -163,7 +163,7 @@ test "robust: nesting has a limit, so deep input is an error and not a crash" {
   both.write_string("\t".repeat(128))
   both.write_string("b: ")
   both.write_string("[".repeat(128) + "]".repeat(128))
-  assert_true(@argentum.parse(both.to_string()) is Named(_))
+  assert_true(@argentum.parse(both.to_string()) is [Named(_)])
   // A jump of more than one tab is too-deep, whatever the depth.
   assert_eq(place("a:\n" + "\t".repeat(200) + "b: 1"), "too-deep 2:2+199")
 }

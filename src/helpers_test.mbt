@@ -34,7 +34,21 @@ fn[T] Rng::pick(self : Rng, from : Array[T]) -> T {
 }
 
 ///|
-/// Whether two trees are the same, line numbers aside.
+/// Whether two files are the same blocks, line numbers aside.
+fn same_file(a : Array[@argentum.Block], b : Array[@argentum.Block]) -> Bool {
+  if a.length() != b.length() {
+    return false
+  }
+  for i, block in a {
+    if !same_tree(block, b[i]) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Whether two blocks are the same, line numbers aside.
 fn same_tree(a : @argentum.Block, b : @argentum.Block) -> Bool {
   match (a, b) {
     (Named(x), Named(y)) => {
@@ -94,7 +108,7 @@ fn same_below(a : @argentum.Block?, b : @argentum.Block?) -> Bool {
 ///|
 /// Writes the tree and reads it back.
 /// Returns what went wrong, if anything.
-fn round_trip(tree : @argentum.Block) -> String? {
+fn round_trip(tree : Array[@argentum.Block]) -> String? {
   let text = try @argentum.write(tree) catch {
     error => return Some("cannot be written: \{error}")
   } noraise {
@@ -105,7 +119,7 @@ fn round_trip(tree : @argentum.Block) -> String? {
     error => return Some("the written text is not read: \{error}\{shown}")
   } noraise {
     back =>
-      if !same_tree(tree, back) {
+      if !same_file(tree, back) {
         return Some(
           "read back as another tree: \{tree_json(back).stringify()}\{shown}",
         )
@@ -117,10 +131,14 @@ fn round_trip(tree : @argentum.Block) -> String? {
 ///|
 /// The tree as JSON, in the shape of the .json files in tests/: every line is
 /// an object with `name`, `value`, `children` or `list`, and `line`.
-fn tree_json(root : @argentum.Block) -> Json {
-  let object : Map[String, Json] = Map([])
-  put_block(object, Some(root))
-  Json::object(object)
+fn tree_json(file : Array[@argentum.Block]) -> Json {
+  Json::array(
+    file.map(block => {
+      let object : Map[String, Json] = Map([])
+      put_block(object, Some(block))
+      Json::object(object)
+    }),
+  )
 }
 
 ///|
