@@ -74,7 +74,7 @@ tags:
 
 - A list is a run of lines that start with `- `.
 - After `- ` comes a value, or a named line: `name: value`, `name:`, or `name!`.
-- Under one node, lines with `- ` and lines without it cannot be mixed. At the top level they can.
+- Lines with `- ` and lines without it can sit side by side only at the top level (zero tabs).
 
 ##### value list
 
