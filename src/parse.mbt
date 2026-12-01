@@ -61,7 +61,7 @@ pub fn parse(input : String) -> Array[Block] raise ParseError {
   let lines : Lines = { all: split_lines(input), at: 0, last_depth: -1, }
   let blocks : Array[Block] = []
   while true {
-    guard read_run(lines, 0, Anything) is Some(block) else { break }
+    guard read_block(lines, 0, Anything) is Some(block) else { break }
     blocks.push(block)
   }
   blocks
@@ -70,13 +70,13 @@ pub fn parse(input : String) -> Array[Block] raise ParseError {
 ///|
 /// Reads what is below a line: the one block that is `depth` tabs deep.
 /// `None` if no line is that deep. Its lines are all of one kind.
-fn read_block(
+fn read_below(
   lines : Lines,
   depth : Int32,
   below : Below,
 ) -> Block? raise ParseError {
-  guard read_run(lines, depth, below) is Some(block) else { return None }
-  // The run has ended. A line that is still this deep is of the other kind.
+  guard read_block(lines, depth, below) is Some(block) else { return None }
+  // The block has ended. A line that is still this deep is of the other kind.
   if next_in_block(lines, depth, Anything) is Some((l, kind)) {
     raise fail(
       Mixed,
@@ -95,15 +95,15 @@ fn read_block(
 }
 
 ///|
-/// Reads a run of lines of one kind that are `depth` tabs deep: lines with a
-/// name, or list items. It stops where the kind changes. `None` if no line
-/// is that deep.
-fn read_run(
+/// Reads one block: the lines of one kind that are `depth` tabs deep, lines
+/// with a name or list items. It stops where the kind changes. `None` if no
+/// line is that deep.
+fn read_block(
   lines : Lines,
   depth : Int32,
   below : Below,
 ) -> Block? raise ParseError {
-  // The first line says which kind of run this is.
+  // The first line says which kind of block this is.
   guard next_in_block(lines, depth, below) is Some((_, first)) else {
     return None
   }
@@ -250,11 +250,11 @@ fn read_named(
   let line = l.number
   match form.ending {
     Bang => {
-      read_block(lines, l.depth + 1, NothingAfterBang) |> ignore
+      read_below(lines, l.depth + 1, NothingAfterBang) |> ignore
       Flag(name~, line~)
     }
     Colon => {
-      guard read_block(lines, l.depth + 1, Anything) is Some(block) else {
+      guard read_below(lines, l.depth + 1, Anything) is Some(block) else {
         raise fail(
           NoChildren,
           line,
@@ -269,11 +269,11 @@ fn read_named(
     ColonValue(start) =>
       match read_right(lines, l, start) {
         Text(value) => {
-          let block = read_block(lines, l.depth + 1, Anything)
+          let block = read_below(lines, l.depth + 1, Anything)
           Pair(name~, value~, block~, line~)
         }
         List(items) => {
-          read_block(lines, l.depth + 1, NothingAfterList) |> ignore
+          read_below(lines, l.depth + 1, NothingAfterList) |> ignore
           InlineList(name~, items~, line~)
         }
       }
@@ -291,11 +291,11 @@ fn read_unnamed(
   let line = l.number
   match read_right(lines, l, start) {
     Text(value) => {
-      let block = read_block(lines, l.depth + 1, Anything)
+      let block = read_below(lines, l.depth + 1, Anything)
       ListItem::Unnamed(value, block~, line~)
     }
     List(items) => {
-      read_block(lines, l.depth + 1, NothingAfterList) |> ignore
+      read_below(lines, l.depth + 1, NothingAfterList) |> ignore
       ListItem::InlineList(items, line~)
     }
   }
