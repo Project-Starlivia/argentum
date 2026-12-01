@@ -6,9 +6,9 @@ import {
 }
 
 // Values
-pub fn parse(Bytes) -> Block raise ParseError
+pub fn parse(String) -> Block raise ParseError
 
-pub fn parse_string(String) -> Block raise ParseError
+pub fn parse_bytes(Bytes) -> Block raise ParseError
 
 pub fn write(Block) -> String raise WriteError
 
