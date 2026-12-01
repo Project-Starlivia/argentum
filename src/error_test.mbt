@@ -3,16 +3,6 @@
 // 1. A tab is one unit.
 
 ///|
-/// "code line:column+length". Every span is inside one line.
-fn placed(found : @argentum.Diagnostic) -> String {
-  let { start, end, } = found.span
-  if start.line != end.line {
-    return "\{found.code} from line \{start.line} to line \{end.line}"
-  }
-  "\{found.code} \{start.line}:\{start.column}+\{end.column - start.column}"
-}
-
-///|
 /// The place of the error that reading `input` gives, as
 /// "code line:column+length".
 fn place(input : String) -> String {
@@ -21,6 +11,16 @@ fn place(input : String) -> String {
   } noraise {
     _ => "no error"
   }
+}
+
+///|
+/// "code line:column+length". Every span is inside one line.
+fn placed(found : @argentum.Diagnostic) -> String {
+  let { start, end, } = found.span
+  if start.line != end.line {
+    return "\{found.code} from line \{start.line} to line \{end.line}"
+  }
+  "\{found.code} \{start.line}:\{start.column}+\{end.column - start.column}"
 }
 
 ///|
@@ -165,23 +165,35 @@ fn brackets(depth : Int32) -> String {
 }
 
 ///|
-test "error: nesting has a limit, so deep input is an error and not a crash" {
-  // A line has at most 128 tabs.
+test "error: a line has at most 128 tabs" {
   assert_true(@argentum.parse(stairs(129)) is [Named(_)])
   assert_eq(place(stairs(130)), "too-nested 130:1+129")
-  // A value list is nested at most 128 deep. The 129th `[` is at column 132.
+}
+
+///|
+test "error: a value list is nested at most 128 deep" {
   assert_true(@argentum.parse(brackets(128)) is [Named(_)])
+  // The 129th `[` is at column 132.
   assert_eq(place(brackets(129)), "too-nested 1:132+1")
-  // Far past the limit, it is still the same error.
+}
+
+///|
+test "error: far past the limit, it is the same error and not a crash" {
   assert_eq(place(stairs(3000)), "too-nested 130:1+129")
   assert_eq(place(brackets(100000)), "too-nested 1:132+1")
-  // The two are counted apart.
+}
+
+///|
+test "error: tabs and value lists are counted apart" {
   let both = StringBuilder()
   both.write_string(stairs(129))
   both.write_string("\t".repeat(128))
   both.write_string("b: ")
   both.write_string("[".repeat(128) + "]".repeat(128))
   assert_true(@argentum.parse(both.to_string()) is [Named(_)])
-  // A jump of more than one tab is too-deep, whatever the depth.
+}
+
+///|
+test "error: a jump of more than one tab is too-deep, whatever the depth" {
   assert_eq(place("a:\n" + "\t".repeat(200) + "b: 1"), "too-deep 2:2+199")
 }
