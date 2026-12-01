@@ -1,33 +1,50 @@
+// Reading follows the shape of the tree: a block is read line by line, and a
+// line is read with the block below it. Nothing is kept half-built; each
+// function returns what it has read.
+
 ///|
-/// A named line or a list item that is still being read. It becomes a `Named`
-/// or a `ListItem` once a line shows that nothing more belongs to it.
-priv struct Frame {
-  /// Written with `- `.
-  item : Bool
-  /// An item has a name when it is written `- name: value`, `- name:`, `- name!`.
-  name : String?
-  line : Int32
-  depth : Int32
-  /// Where the name and its `:` or `!` are in the line, to point at them.
-  from : Int32
-  to : Int32
-  mut value : String?
-  mut block : Block?
-  /// The value list, `name: [a, b]` or `- [a, b]`.
-  mut inline : Array[Inline]?
-  needs_block : Bool
-  bang : Bool
-  /// Written with a value list, so nothing can come below it.
-  mut value_list : Bool
+/// How deep the lines, and the lists inside a value list, can be nested.
+/// SPEC.md sets it, so that every parser gives the same answer.
+const MAX_NESTING : Int32 = 128
+
+///|
+/// The lines of a text, and how far they have been read.
+priv struct Reader {
+  lines : Array[StringView]
+  /// The index of the next line to read.
+  mut at : Int32
+  /// How many tabs the last line with a name or list item had: a line can be
+  /// at most one deeper. -1 before the first line.
+  mut last_depth : Int32
 }
 
 ///|
-/// A multi-line quoted value that is still open.
-priv struct Open {
-  frame : Frame
-  /// Where the opening `"` is in its line.
-  at : Int32
-  lines : Array[String]
+/// One line, measured.
+priv struct Line {
+  text : StringView
+  /// Counted from 1.
+  number : Int32
+  /// Where its content ends: trailing whitespace is ignored.
+  end : Int32
+  /// How many tabs it starts with.
+  depth : Int32
+}
+
+///|
+/// What can be below a line.
+priv enum Below {
+  Anything
+  /// Below `name!`.
+  NothingAfterBang
+  /// Below a line written with a value list.
+  NothingAfterList
+}
+
+///|
+/// What is written to the right of a name, or of `- `.
+priv enum Right {
+  Text(String)
+  List(Array[Inline])
 }
 
 ///|
@@ -37,248 +54,280 @@ priv struct Open {
 /// UTF-8, and reject bytes that are not UTF-8 instead of replacing them.
 /// A U+FEFF at the very start, the BOM, is ignored.
 pub fn parse(input : String) -> Block raise ParseError {
-  parse_lines(lines_of(input))
+  let reader : Reader = { lines: lines_of(input), at: 0, last_depth: -1, }
+  match read_block(reader, 0, Anything) {
+    Some(block) => block
+    None => Named([])
+  }
 }
 
 ///|
-fn parse_lines(lines : Array[StringView]) -> Block raise ParseError {
-  let root : Frame = {
-    item: false,
-    name: None,
-    line: 0,
-    depth: -1,
-    from: 0,
-    to: 0,
-    value: None,
-    block: None,
-    inline: None,
-    needs_block: false,
-    bang: false,
-    value_list: false,
+/// Takes the next line, whatever it is. `None` at the end of the text.
+fn Reader::next(self : Reader) -> Line? raise ParseError {
+  guard self.at < self.lines.length() else { return None }
+  let text = self.lines[self.at]
+  let number = self.at + 1
+  self.at += 1
+  check_chars(text, number)
+  let end = content_end(text)
+  Some({ text, number, end, depth: leading_tabs(text, end), })
+}
+
+///|
+/// Looks at the next line that is not blank and not a comment, without
+/// taking it. The blank lines and comments before it are passed over.
+fn Reader::peek(self : Reader) -> Line? raise ParseError {
+  while true {
+    let before = self.at
+    guard self.next() is Some(line) else { return None }
+    if line.end > 0 && line.text[line.depth] != '#' {
+      self.at = before
+      return Some(line)
+    }
   }
-  // The lines that can still get a block: the last one and its ancestors.
-  let stack : Array[Frame] = [root]
-  let mut open : Open? = None
+  None
+}
 
-  for i, s in lines {
-    let line = i + 1
-    check_chars(s, line)
-    let end = content_end(s)
-    let depth = leading_tabs(s, end)
-
-    // A line is one of four things, tried in this order (SPEC, Classifying
-    // lines). The order matters: inside a multi-line value, a blank line and
-    // a line that starts with `#` are lines of the value.
-
-    // 1. A multi-line value is open: a line of it, or the line that closes it.
-    if open is Some(quote) {
-      if end == 0 {
-        quote.lines.push("")
-        continue
-      }
-      let start = quote.frame.depth + 1
-      if depth < start {
-        raise fail(
-          UnclosedQuote,
-          line,
-          depth,
-          end,
-          "the multi-line value is not closed",
-          help="its lines are at least \{start} tab(s) deep, and it ends with a line of only `\"`",
-        )
-      }
-      if end == start + 1 && s[start] == '"' {
-        quote.frame.value = Some(quote.lines.join("\n"))
-        open = None
-        continue
-      }
-      quote.lines.push(unescape(s, start, end, line, false))
-      continue
-    }
-
-    // 2. A blank line.
-    if end == 0 {
-      continue
-    }
-    // 3. A comment.
-    if s[depth] == '#' {
-      continue
-    }
-    // 4. A line with a name, or a list item.
-    if s[depth] == ' ' {
-      let mut after = depth
-      while after < end && s[after] == ' ' {
+///|
+/// Reads the lines that are `depth` tabs deep, until a shallower line or the
+/// end of the text. `None` if there is no such line.
+fn read_block(
+  r : Reader,
+  depth : Int32,
+  below : Below,
+) -> Block? raise ParseError {
+  let named : Array[Named] = []
+  let items : Array[ListItem] = []
+  while true {
+    guard r.peek() is Some(l) else { break }
+    let s = l.text
+    // The indentation of the line comes first: without it, nothing says
+    // where the line belongs.
+    if s[l.depth] == ' ' {
+      let mut after = l.depth
+      while after < l.end && s[after] == ' ' {
         after += 1
       }
       raise fail(
         Space,
-        line,
-        depth,
+        l.number,
+        l.depth,
         after,
         "a space in the indentation",
         help="indent with tabs",
       )
     }
-    // The top of the stack is the line before this one.
-    let allowed = stack[stack.length() - 1].depth + 1
-    if depth > allowed {
+    let allowed = r.last_depth + 1
+    if l.depth > allowed {
       raise fail(
         TooDeep,
-        line,
+        l.number,
         allowed,
-        depth,
-        "\{depth - allowed} tab(s) too deep",
+        l.depth,
+        "\{l.depth - allowed} tab(s) too deep",
         help="a line can be at most one tab deeper than the line before it",
       )
     }
-
-    let form = read_form(s, depth, end, line)
-
-    while stack[stack.length() - 1].depth >= depth {
-      close(stack)
+    // A shallower line belongs to a block further up, which goes on with it.
+    if l.depth < depth {
+      break
     }
-    let parent = stack[stack.length() - 1]
-    if parent.bang {
+    if depth > MAX_NESTING {
       raise fail(
-        AfterBang,
-        line,
+        TooNested,
+        l.number,
+        0,
         depth,
-        end,
-        "a line below `name!`",
-        help="`name!` has nothing below it; write `name:` to put lines below",
+        "more than \{MAX_NESTING} tabs deep",
+        help="a line can have at most \{MAX_NESTING} tabs",
       )
     }
-    if parent.value_list {
-      raise fail(
-        ChildOfList,
-        line,
-        depth,
-        end,
-        "a line below a value list",
-        help="a line written with a value list has nothing below it",
-      )
-    }
-    // The parent learns which kind of block it has. The line itself joins
-    // it when it is closed.
-    match (parent.block, form.item) {
-      (None, true) => parent.block = Some(List([]))
-      (None, false) => parent.block = Some(Named([]))
-      (Some(List(_)), true) | (Some(Named(_)), false) => ()
-      _ =>
+    let form = read_form(s, depth, l.end, l.number)
+    match below {
+      Anything => ()
+      NothingAfterBang =>
         raise fail(
-          Mixed,
-          line,
+          AfterBang,
+          l.number,
           depth,
-          end,
-          if form.item {
-            "a list item among lines without `- `"
-          } else {
-            "a line without `- ` among list items"
-          },
-          help="the lines of one block all start with `- `, or none does",
+          l.end,
+          "a line below `name!`",
+          help="`name!` has nothing below it; write `name:` to put lines below",
         )
-    }
-    let frame : Frame = {
-      item: form.item,
-      name: form.name,
-      line,
-      depth,
-      from: form.from,
-      to: form.to,
-      value: None,
-      block: None,
-      inline: None,
-      needs_block: form.value is None && !form.bang,
-      bang: form.bang,
-      value_list: false,
-    }
-    stack.push(frame)
-
-    guard form.value is Some(start) else { continue }
-    let first = s[start]
-    let last = s[end - 1]
-    if first == '"' && end - start == 1 {
-      open = Some({ frame, at: start, lines: [], })
-    } else if first == '"' && last == '"' {
-      frame.value = Some(unescape(s, start + 1, end - 1, line, true))
-    } else if first == '[' && last == ']' {
-      let (after, list) = read_list(s, start, end, line)
-      if after != end {
-        let mut rest = after
-        while is_whitespace(s[rest]) {
-          rest += 1
-        }
+      NothingAfterList =>
         raise fail(
-          ListBracket,
-          line,
-          rest,
-          end,
-          "text after the value list",
-          help="quote the value if it is not a list",
+          ChildOfList,
+          l.number,
+          depth,
+          l.end,
+          "a line below a value list",
+          help="a line written with a value list has nothing below it",
         )
-      }
-      frame.value_list = true
-      frame.inline = Some(list)
+    }
+    if form.item && !named.is_empty() {
+      raise fail(
+        Mixed,
+        l.number,
+        depth,
+        l.end,
+        "a list item among lines without `- `",
+        help="the lines of one block all start with `- `, or none does",
+      )
+    }
+    if !form.item && !items.is_empty() {
+      raise fail(
+        Mixed,
+        l.number,
+        depth,
+        l.end,
+        "a line without `- ` among list items",
+        help="the lines of one block all start with `- `, or none does",
+      )
+    }
+    // The line is this block's. Take it, and read it with what is below it.
+    r.at += 1
+    r.last_depth = depth
+    if form.item {
+      items.push(read_item(r, l, form))
     } else {
-      frame.value = Some(text_of(s, start, end))
+      named.push(read_named(r, l, form))
     }
   }
-
-  if open is Some(quote) {
-    raise fail(
-      UnclosedQuote,
-      quote.frame.line,
-      quote.at,
-      quote.at + 1,
-      "the multi-line value is not closed",
-      help="close it with a line of only `\"`, one tab deeper than this line",
-    )
-  }
-  while stack.length() > 1 {
-    close(stack)
-  }
-  match root.block {
-    None => Named([])
-    Some(block) => block
+  if !named.is_empty() {
+    Some(Named(named))
+  } else if !items.is_empty() {
+    Some(List(items))
+  } else {
+    None
   }
 }
 
 ///|
-/// Takes the last frame off the stack and gives it to its parent, finished.
-fn close(stack : Array[Frame]) -> Unit raise ParseError {
-  let frame = stack.unsafe_pop()
-  if frame.needs_block && frame.block is None {
-    let name = frame.name.unwrap_or("name")
-    raise fail(
-      NoChildren,
-      frame.line,
-      frame.from,
-      frame.to,
-      "`\{name}:` has nothing below it",
-      help="write `\{name}!` if there is nothing",
-    )
+/// Reads a line with a name, already taken, and the block below it.
+fn read_named(r : Reader, l : Line, form : Form) -> Named raise ParseError {
+  guard form.name is Some(name) else { abort("a line without a name") }
+  let line = l.number
+  if form.bang {
+    read_block(r, l.depth + 1, NothingAfterBang) |> ignore
+    return Flag(name~, line~)
   }
-  let { value, block, line, .. } = frame
-  let named : Named? = match (frame.name, frame.inline, value, block) {
-    (None, _, _, _) => None
-    (Some(name), Some(items), _, _) => Some(InlineList(name~, items~, line~))
-    (Some(name), None, Some(value), _) =>
-      Some(Pair(name~, value~, block~, line~))
-    (Some(name), None, None, Some(block)) => Some(Section(name~, block~, line~))
-    (Some(name), None, None, None) => Some(Flag(name~, line~))
+  guard form.value is Some(start) else {
+    // `name:` and nothing more on the line.
+    guard read_block(r, l.depth + 1, Anything) is Some(block) else {
+      raise fail(
+        NoChildren,
+        line,
+        form.from,
+        form.to,
+        "`\{name}:` has nothing below it",
+        help="write `\{name}!` if there is nothing",
+      )
+    }
+    return Section(name~, block~, line~)
   }
-  // The parent learned which kind of block it has when this frame was
-  // opened, and an item without a name always has a value or a value list.
-  match (stack[stack.length() - 1].block, frame.item, named) {
-    (Some(Named(lines)), false, Some(named)) => lines.push(named)
-    (Some(List(items)), true, Some(named)) => items.push(ListItem::Named(named))
-    (Some(List(items)), true, None) =>
-      match (frame.inline, value) {
-        (Some(list), _) => items.push(ListItem::InlineList(list, line~))
-        (None, Some(value)) =>
-          items.push(ListItem::Unnamed(value, block~, line~))
-        (None, None) => abort("an item without a value")
+  match read_right(r, l, start) {
+    Text(value) => {
+      let block = read_block(r, l.depth + 1, Anything)
+      Pair(name~, value~, block~, line~)
+    }
+    List(items) => {
+      read_block(r, l.depth + 1, NothingAfterList) |> ignore
+      InlineList(name~, items~, line~)
+    }
+  }
+}
+
+///|
+/// Reads a list item, already taken, and the block below it.
+fn read_item(r : Reader, l : Line, form : Form) -> ListItem raise ParseError {
+  if form.name is Some(_) {
+    return ListItem::Named(read_named(r, l, form))
+  }
+  guard form.value is Some(start) else { abort("an item without a value") }
+  let line = l.number
+  match read_right(r, l, start) {
+    Text(value) => {
+      let block = read_block(r, l.depth + 1, Anything)
+      ListItem::Unnamed(value, block~, line~)
+    }
+    List(items) => {
+      read_block(r, l.depth + 1, NothingAfterList) |> ignore
+      ListItem::InlineList(items, line~)
+    }
+  }
+}
+
+///|
+/// Reads what starts at `l.text[start]`: a value, or a value list. A
+/// multi-line value goes on over the next lines, which are taken.
+fn read_right(r : Reader, l : Line, start : Int32) -> Right raise ParseError {
+  let s = l.text
+  let first = s[start]
+  let last = s[l.end - 1]
+  if first == '"' && l.end - start == 1 {
+    Text(read_lines(r, l, start))
+  } else if first == '"' && last == '"' {
+    Text(unescape(s, start + 1, l.end - 1, l.number, true))
+  } else if first == '[' && last == ']' {
+    let (after, list) = read_list(s, start, l.end, l.number)
+    if after != l.end {
+      let mut rest = after
+      while is_whitespace(s[rest]) {
+        rest += 1
       }
-    _ => abort("a frame that does not fit its parent")
+      raise fail(
+        ListBracket,
+        l.number,
+        rest,
+        l.end,
+        "text after the value list",
+        help="quote the value if it is not a list",
+      )
+    }
+    List(list)
+  } else {
+    Text(text_of(s, start, l.end))
   }
+}
+
+///|
+/// Reads the lines of a multi-line value, up to the line that closes it.
+/// `opener` is the line with the opening `"`, which is at `at`.
+///
+/// Nothing in between is a blank line, a comment, or a line with a name:
+/// every line is a line of the value.
+fn read_lines(r : Reader, opener : Line, at : Int32) -> String raise ParseError {
+  let lines : Array[String] = []
+  let start = opener.depth + 1
+  while true {
+    guard r.next() is Some(l) else {
+      raise fail(
+        UnclosedQuote,
+        opener.number,
+        at,
+        at + 1,
+        "the multi-line value is not closed",
+        help="close it with a line of only `\"`, one tab deeper than this line",
+      )
+    }
+    if l.end == 0 {
+      lines.push("")
+      continue
+    }
+    if l.depth < start {
+      raise fail(
+        UnclosedQuote,
+        l.number,
+        l.depth,
+        l.end,
+        "the multi-line value is not closed",
+        help="its lines are at least \{start} tab(s) deep, and it ends with a line of only `\"`",
+      )
+    }
+    if l.end == start + 1 && l.text[start] == '"' {
+      break
+    }
+    lines.push(unescape(l.text, start, l.end, l.number, false))
+  }
+  lines.join("\n")
 }
