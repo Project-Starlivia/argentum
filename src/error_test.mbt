@@ -1,147 +1,677 @@
-// Where an error points, and how it is shown. The expected places are counted
-// by hand from the input: `column` and `length` are in UTF-16 code units, from
-// 1. A tab is one unit.
+// What each kind of error points at, shown the way a person sees it: the line
+// and the marks under it.
 
 ///|
-/// The place of the error that reading `input` gives, as
-/// "code line:column+length".
-fn place(input : String) -> String {
+/// The error that reading `input` gives.
+fn diagnostic(input : String) -> @argentum.Diagnostic raise {
   try @argentum.parse(input) catch {
-    @argentum.ParseError(found) => placed(found)
+    @argentum.ParseError(found) => found
   } noraise {
-    _ => "no error"
+    _ => fail("expected an error")
   }
 }
 
 ///|
-/// "code line:column+length". Every span is inside one line.
-fn placed(found : @argentum.Diagnostic) -> String {
-  let { start, end, } = found.span
-  if start.line != end.line {
-    return "\{found.code} from line \{start.line} to line \{end.line}"
-  }
-  "\{found.code} \{start.line}:\{start.column}+\{end.column - start.column}"
+/// The error that reading `input` gives, with the line it points at.
+fn rendered(input : String) -> String raise {
+  diagnostic(input).render(input)
 }
 
 ///|
-test "error: the place of each kind of error" {
-  // bad-char: the character
-  assert_eq(place("a: x\u{1}y"), "bad-char 1:5+1")
-  assert_eq(place("a\rb: 1"), "bad-char 1:2+1")
-  // space: the spaces in the indentation
-  assert_eq(place("a: 1\n  b: 2"), "space 2:1+2")
-  assert_eq(place("x:\n\t  y: 1"), "space 2:2+2")
-  assert_eq(place("\u{FEFF}  a: 1"), "space 1:1+2")
-  // too-deep: the tabs that are too many
-  assert_eq(place("a:\n\t\t\tb: 1"), "too-deep 2:2+2")
-  assert_eq(place("\ta: 1"), "too-deep 1:1+1")
-  // not-a-node: what cannot start a line, or the name that nothing follows
-  assert_eq(place("Abc: 1"), "not-a-node 1:1+1")
-  assert_eq(place("ab c: 1"), "not-a-node 1:3+1")
-  assert_eq(place("abc"), "not-a-node 1:1+3")
-  // no-space: what comes right after `:` or `-`
-  assert_eq(place("a:1"), "no-space 1:3+1")
-  assert_eq(place("-red"), "no-space 1:2+1")
-  // no-children: the name and its `:`
-  assert_eq(place("x: 1\na:\nb: 2"), "no-children 2:1+2")
-  assert_eq(place("x:\n\tab:"), "no-children 2:2+3")
-  assert_eq(place("- group:\n- b"), "no-children 1:3+6")
-  // after-bang: the text after `!`, or the line below
-  assert_eq(place("a! x"), "after-bang 1:4+1")
-  assert_eq(place("a!xy"), "after-bang 1:3+2")
-  assert_eq(place("a!\n\tb: 1"), "after-bang 2:2+4")
-  // empty-item: the `-`
-  assert_eq(place("-"), "empty-item 1:1+1")
-  assert_eq(place("-!"), "empty-item 1:1+2")
-  // item-in-item: the second `-`
-  assert_eq(place("- - a"), "item-in-item 1:3+1")
-  assert_eq(place("x:\n\t- -"), "item-in-item 2:4+1")
-  // mixed: the line that does not fit
-  assert_eq(place("x:\n\ta: 1\n\t- b"), "mixed 3:2+3")
+test "error: space" {
+  inspect(
+    rendered("a: 1\n  b: 2"),
+    content=(
+      #|error[space]: a space in the indentation
+      #| --> 2:1
+      #|  |
+      #|2 |   b: 2
+      #|  | ^^
+      #|  = help: indent with tabs
+      #|
+    ),
+  )
+  inspect(
+    rendered("x:\n\t  y: 1"),
+    content=(
+      #|error[space]: a space in the indentation
+      #| --> 2:2
+      #|  |
+      #|2 | 	  y: 1
+      #|  | 	^^
+      #|  = help: indent with tabs
+      #|
+    ),
+  )
+  inspect(
+    rendered("\u{FEFF}  a: 1"),
+    content=(
+      #|error[space]: a space in the indentation
+      #| --> 1:1
+      #|  |
+      #|1 |   a: 1
+      #|  | ^^
+      #|  = help: indent with tabs
+      #|
+    ),
+  )
+}
+
+///|
+test "error: too-deep" {
+  inspect(
+    rendered("a:\n\t\t\tb: 1"),
+    content=(
+      #|error[too-deep]: 2 tab(s) too deep
+      #| --> 2:2
+      #|  |
+      #|2 | 			b: 1
+      #|  | 	^^
+      #|  = help: a line can be at most one tab deeper than the line before it
+      #|
+    ),
+  )
+  inspect(
+    rendered("\ta: 1"),
+    content=(
+      #|error[too-deep]: 1 tab(s) too deep
+      #| --> 1:1
+      #|  |
+      #|1 | 	a: 1
+      #|  | ^
+      #|  = help: a line can be at most one tab deeper than the line before it
+      #|
+    ),
+  )
+}
+
+///|
+test "error: not-a-node" {
+  inspect(
+    rendered("Abc: 1"),
+    content=(
+      #|error[not-a-node]: a line starts with a name or `- `
+      #| --> 1:1
+      #|  |
+      #|1 | Abc: 1
+      #|  | ^
+      #|  = help: a name is a lowercase letter, then lowercase letters, digits, or `-`
+      #|
+    ),
+  )
+  inspect(
+    rendered("ab c: 1"),
+    content=(
+      #|error[not-a-node]: no `:` or `!` after the name
+      #| --> 1:3
+      #|  |
+      #|1 | ab c: 1
+      #|  |   ^
+      #|  = help: write `name: value`, `name:`, or `name!`
+      #|
+    ),
+  )
+  inspect(
+    rendered("abc"),
+    content=(
+      #|error[not-a-node]: no `:` or `!` after the name
+      #| --> 1:1
+      #|  |
+      #|1 | abc
+      #|  | ^^^
+      #|  = help: write `name: value`, `name:`, or `name!`
+      #|
+    ),
+  )
+}
+
+///|
+test "error: no-space" {
+  inspect(
+    rendered("a:1"),
+    content=(
+      #|error[no-space]: no space after `:`
+      #| --> 1:3
+      #|  |
+      #|1 | a:1
+      #|  |   ^
+      #|  = help: write `name: value`
+      #|
+    ),
+  )
+  inspect(
+    rendered("-red"),
+    content=(
+      #|error[no-space]: no space after `-`
+      #| --> 1:2
+      #|  |
+      #|1 | -red
+      #|  |  ^
+      #|  = help: write `- value`
+      #|
+    ),
+  )
+}
+
+///|
+test "error: no-children" {
+  inspect(
+    rendered("x: 1\na:\nb: 2"),
+    content=(
+      #|error[no-children]: `a:` has nothing below it
+      #| --> 2:1
+      #|  |
+      #|2 | a:
+      #|  | ^^
+      #|  = help: write `a!` if there is nothing
+      #|
+    ),
+  )
+  inspect(
+    rendered("x:\n\tab:"),
+    content=(
+      #|error[no-children]: `ab:` has nothing below it
+      #| --> 2:2
+      #|  |
+      #|2 | 	ab:
+      #|  | 	^^^
+      #|  = help: write `ab!` if there is nothing
+      #|
+    ),
+  )
+  inspect(
+    rendered("- group:\n- b"),
+    content=(
+      #|error[no-children]: `group:` has nothing below it
+      #| --> 1:3
+      #|  |
+      #|1 | - group:
+      #|  |   ^^^^^^
+      #|  = help: write `group!` if there is nothing
+      #|
+    ),
+  )
+}
+
+///|
+test "error: after-bang" {
+  inspect(
+    rendered("a! x"),
+    content=(
+      #|error[after-bang]: text after `name!`
+      #| --> 1:4
+      #|  |
+      #|1 | a! x
+      #|  |    ^
+      #|  = help: `name!` has no value; write `name: value` to give one
+      #|
+    ),
+  )
+  inspect(
+    rendered("a!xy"),
+    content=(
+      #|error[after-bang]: text after `name!`
+      #| --> 1:3
+      #|  |
+      #|1 | a!xy
+      #|  |   ^^
+      #|  = help: `name!` has no value; write `name: value` to give one
+      #|
+    ),
+  )
+  inspect(
+    rendered("a!\n\tb: 1"),
+    content=(
+      #|error[after-bang]: a line below `name!`
+      #| --> 2:2
+      #|  |
+      #|2 | 	b: 1
+      #|  | 	^^^^
+      #|  = help: `name!` has nothing below it; write `name:` to put lines below
+      #|
+    ),
+  )
+}
+
+///|
+test "error: empty-item" {
+  inspect(
+    rendered("-"),
+    content=(
+      #|error[empty-item]: nothing after `-`
+      #| --> 1:1
+      #|  |
+      #|1 | -
+      #|  | ^
+      #|  = help: write `- value`; the empty string is `- ""`
+      #|
+    ),
+  )
+  inspect(
+    rendered("-!"),
+    content=(
+      #|error[empty-item]: nothing after `-`
+      #| --> 1:1
+      #|  |
+      #|1 | -!
+      #|  | ^^
+      #|  = help: write `- value`; the empty string is `- ""`
+      #|
+    ),
+  )
+}
+
+///|
+test "error: item-in-item" {
+  inspect(
+    rendered("- - a"),
+    content=(
+      #|error[item-in-item]: `- ` after `- `
+      #| --> 1:3
+      #|  |
+      #|1 | - - a
+      #|  |   ^
+      #|  = help: write a list in a list as `- [a, b]`, and the text as `- "- a"`
+      #|
+    ),
+  )
+  inspect(
+    rendered("x:\n\t- -"),
+    content=(
+      #|error[item-in-item]: `- ` after `- `
+      #| --> 2:4
+      #|  |
+      #|2 | 	- -
+      #|  | 	  ^
+      #|  = help: write a list in a list as `- [a, b]`, and the text as `- "- a"`
+      #|
+    ),
+  )
+}
+
+///|
+test "error: mixed" {
+  inspect(
+    rendered("x:\n\ta: 1\n\t- b"),
+    content=(
+      #|error[mixed]: a list item among lines without `- `
+      #| --> 3:2
+      #|  |
+      #|3 | 	- b
+      #|  | 	^^^
+      #|  = help: below a line, the lines all start with `- `, or none does
+      #|
+    ),
+  )
+  inspect(
+    rendered("x:\n\t- b\n\ta: 1"),
+    content=(
+      #|error[mixed]: a line without `- ` among list items
+      #| --> 3:2
+      #|  |
+      #|3 | 	a: 1
+      #|  | 	^^^^
+      #|  = help: below a line, the lines all start with `- `, or none does
+      #|
+    ),
+  )
   // At the top level the two kinds can follow each other.
-  assert_eq(place("a: 1\n- b\nc: 2"), "no error")
-  assert_eq(place("x:\n\t- b\n\ta: 1"), "mixed 3:2+4")
-  // unclosed-quote: the escaped `"`, the line that is not deep enough, or the
-  // opening `"` when the file ends
-  assert_eq(place("a: \"x\\\""), "unclosed-quote 1:6+2")
-  assert_eq(place("a: \"\n\tx\nb: 1"), "unclosed-quote 3:1+4")
-  assert_eq(place("x: 1\na: \"\n\tx"), "unclosed-quote 2:4+1")
-  assert_eq(place("a: [\"x]"), "unclosed-quote 1:5+3")
-  // bare-quote: the `"`
-  assert_eq(place("a: \"a\"b\""), "bare-quote 1:6+1")
-  assert_eq(place("a: \"\n\tsay \"hi\"\n\t\""), "bare-quote 2:6+1")
-  // bad-escape: the escape
-  assert_eq(place("a: \"C:\\Users\""), "bad-escape 1:7+2")
-  assert_eq(place("a: \"\\u{110000}\""), "bad-escape 1:5+10")
-  assert_eq(place("a: \"\\u{}\""), "bad-escape 1:5+4")
-  assert_eq(place("a: \"\\u12\""), "bad-escape 1:5+2")
-  assert_eq(place("a: \"\n\tx\\\n\t\""), "bad-escape 2:3+1")
-  // list-empty-item: where the item should be
-  assert_eq(place("a: [x, , y]"), "list-empty-item 1:8+1")
-  assert_eq(place("a: [x,]"), "list-empty-item 1:7+1")
-  // list-bracket: the `[`, the text after the list, or the list that is not closed
-  assert_eq(place("a: [x[y]]"), "list-bracket 1:6+1")
-  assert_eq(place("a: [todo] later [done]"), "list-bracket 1:11+12")
-  assert_eq(place("a: [[x]"), "list-bracket 1:4+4")
-  // list-junk: the text up to the next `,` or `]`
-  assert_eq(place("a: [\"x\" yz, w]"), "list-junk 1:9+2")
-  // child-of-list: the line below
-  assert_eq(place("a: [x]\n\tb: 1"), "child-of-list 2:2+4")
-  // The earlier line is reported: `a:` has nothing below it, whatever line 2 is.
-  assert_eq(place("a:\nB: 1"), "no-children 1:1+2")
-  assert_eq(place("- a:\n- - b"), "no-children 1:3+2")
-  // A column counts UTF-16 code units: an emoji is two.
-  assert_eq(place("a: 😀\u{1}"), "bad-char 1:6+1")
-  assert_eq(place("a: \"\\😀\""), "bad-escape 1:5+3")
-  // bad-char: half of a surrogate pair, which is not a character
-  let lone = StringBuilder()
-  lone.write_string("a: 1\nb: ")
-  lone.write_char((0xDC00).unsafe_to_char())
-  assert_eq(place(lone.to_string()), "bad-char 2:4+1")
-  // The same at the start of a line, which once stopped the parser.
-  let first = StringBuilder()
-  first.write_string("a: 1\n")
-  first.write_char((0xDC00).unsafe_to_char())
-  first.write_string("b: 2")
-  assert_eq(place(first.to_string()), "bad-char 2:1+1")
+  assert_true(
+    @argentum.parse("a: 1\n- b\nc: 2") is [Named(_), List(_), Named(_)],
+  )
 }
 
 ///|
-test "error: what is wrong and how to write it are separate" {
-  let error = try @argentum.parse("a: \"C:\\Users\"") catch {
-    error => Some(error)
-  } noraise {
-    _ => None
-  }
-  guard error
-    is Some(
-      @argentum.ParseError({ code: BadEscape, message, help: Some(help), .. }),
-    ) else {
-    fail("expected a bad-escape error with help")
-  }
-  assert_eq(message, "unknown escape `\\U`")
-  assert_true(help.contains("\\\\"))
-  // Nothing to suggest for half of a character.
-  let lone = StringBuilder()
-  lone.write_char((0xD800).unsafe_to_char())
-  let bad = try @argentum.parse(lone.to_string()) catch {
-    error => Some(error)
-  } noraise {
-    _ => None
-  }
-  assert_true(
-    bad is Some(@argentum.ParseError({ code: BadChar, help: None, .. })),
+test "error: unclosed-quote" {
+  inspect(
+    rendered("a: \"x\\\""),
+    content=(
+      #|error[unclosed-quote]: the closing `"` is escaped
+      #| --> 1:6
+      #|  |
+      #|1 | a: "x\"
+      #|  |      ^^
+      #|  = help: write `\\` for a `\` at the end
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: \"\n\tx\nb: 1"),
+    content=(
+      #|error[unclosed-quote]: the multi-line value is not closed
+      #| --> 3:1
+      #|  |
+      #|3 | b: 1
+      #|  | ^^^^
+      #|  = help: its lines are at least 1 tab(s) deep, and it ends with a line of only `"`
+      #|
+    ),
+  )
+  inspect(
+    rendered("x: 1\na: \"\n\tx"),
+    content=(
+      #|error[unclosed-quote]: the multi-line value is not closed
+      #| --> 2:4
+      #|  |
+      #|2 | a: "
+      #|  |    ^
+      #|  = help: close it with a line of only `"`, one tab deeper than this line
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: [\"x]"),
+    content=(
+      #|error[unclosed-quote]: a quote in a value list is not closed
+      #| --> 1:5
+      #|  |
+      #|1 | a: ["x]
+      #|  |     ^^^
+      #|  = help: close it with `"`
+      #|
+    ),
+  )
+}
+
+///|
+test "error: bare-quote" {
+  inspect(
+    rendered("a: \"a\"b\""),
+    content=(
+      #|error[bare-quote]: `"` inside quotes
+      #| --> 1:6
+      #|  |
+      #|1 | a: "a"b"
+      #|  |      ^
+      #|  = help: write `\"`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: \"\n\tsay \"hi\"\n\t\""),
+    content=(
+      #|error[bare-quote]: `"` inside quotes
+      #| --> 2:6
+      #|  |
+      #|2 | 	say "hi"
+      #|  | 	    ^
+      #|  = help: write `\"`
+      #|
+    ),
+  )
+}
+
+///|
+test "error: bad-escape" {
+  inspect(
+    rendered("a: \"C:\\Users\""),
+    content=(
+      #|error[bad-escape]: unknown escape `\U`
+      #| --> 1:7
+      #|  |
+      #|1 | a: "C:\Users"
+      #|  |       ^^
+      #|  = help: the escapes are `\\`, `\"`, `\n`, `\t`, and `\u{…}`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: \"\\u{110000}\""),
+    content=(
+      #|error[bad-escape]: not a `\u{…}` escape
+      #| --> 1:5
+      #|  |
+      #|1 | a: "\u{110000}"
+      #|  |     ^^^^^^^^^^
+      #|  = help: write 1 to 6 hex digits of a Unicode scalar value, as in `\u{1F600}`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: \"\\u{}\""),
+    content=(
+      #|error[bad-escape]: not a `\u{…}` escape
+      #| --> 1:5
+      #|  |
+      #|1 | a: "\u{}"
+      #|  |     ^^^^
+      #|  = help: write 1 to 6 hex digits of a Unicode scalar value, as in `\u{1F600}`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: \"\\u12\""),
+    content=(
+      #|error[bad-escape]: not a `\u{…}` escape
+      #| --> 1:5
+      #|  |
+      #|1 | a: "\u12"
+      #|  |     ^^
+      #|  = help: write 1 to 6 hex digits of a Unicode scalar value, as in `\u{1F600}`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: \"\n\tx\\\n\t\""),
+    content=(
+      #|error[bad-escape]: nothing after `\`
+      #| --> 2:3
+      #|  |
+      #|2 | 	x\
+      #|  | 	 ^
+      #|  = help: write `\\` for a `\`
+      #|
+    ),
+  )
+}
+
+///|
+test "error: list-empty-item" {
+  inspect(
+    rendered("a: [x, , y]"),
+    content=(
+      #|error[list-empty-item]: empty item in a value list
+      #| --> 1:8
+      #|  |
+      #|1 | a: [x, , y]
+      #|  |        ^
+      #|  = help: write `""` for an empty string
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: [x,]"),
+    content=(
+      #|error[list-empty-item]: empty item in a value list
+      #| --> 1:7
+      #|  |
+      #|1 | a: [x,]
+      #|  |       ^
+      #|  = help: write `""` for an empty string
+      #|
+    ),
+  )
+}
+
+///|
+test "error: list-bracket" {
+  inspect(
+    rendered("a: [x[y]]"),
+    content=(
+      #|error[list-bracket]: `[` in an item of a value list
+      #| --> 1:6
+      #|  |
+      #|1 | a: [x[y]]
+      #|  |      ^
+      #|  = help: quote the item
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: [todo] later [done]"),
+    content=(
+      #|error[list-bracket]: text after the value list
+      #| --> 1:11
+      #|  |
+      #|1 | a: [todo] later [done]
+      #|  |           ^^^^^^^^^^^^
+      #|  = help: quote the value if it is not a list
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: [[x]"),
+    content=(
+      #|error[list-bracket]: the value list is not closed
+      #| --> 1:4
+      #|  |
+      #|1 | a: [[x]
+      #|  |    ^^^^
+      #|  = help: add `]`, or quote the value if it is not a list
+      #|
+    ),
+  )
+}
+
+///|
+test "error: list-junk" {
+  inspect(
+    rendered("a: [\"x\" yz, w]"),
+    content=(
+      #|error[list-junk]: text after a quoted item or a nested list
+      #| --> 1:9
+      #|  |
+      #|1 | a: ["x" yz, w]
+      #|  |         ^^
+      #|  = help: only `,` or `]` can follow it
+      #|
+    ),
+  )
+}
+
+///|
+test "error: child-of-list" {
+  inspect(
+    rendered("a: [x]\n\tb: 1"),
+    content=(
+      #|error[child-of-list]: a line below a value list
+      #| --> 2:2
+      #|  |
+      #|2 | 	b: 1
+      #|  | 	^^^^
+      #|  = help: a line written with a value list has nothing below it
+      #|
+    ),
+  )
+}
+
+///|
+test "error: the earlier line is reported" {
+  // `a:` has nothing below it, whatever line 2 is.
+  inspect(
+    rendered("a:\nB: 1"),
+    content=(
+      #|error[no-children]: `a:` has nothing below it
+      #| --> 1:1
+      #|  |
+      #|1 | a:
+      #|  | ^^
+      #|  = help: write `a!` if there is nothing
+      #|
+    ),
+  )
+  inspect(
+    rendered("- a:\n- - b"),
+    content=(
+      #|error[no-children]: `a:` has nothing below it
+      #| --> 1:3
+      #|  |
+      #|1 | - a:
+      #|  |   ^^
+      #|  = help: write `a!` if there is nothing
+      #|
+    ),
   )
 }
 
 ///|
 test "error: shown as one line" {
-  let shown = try @argentum.parse("a: 1\n  b: 2") catch {
-    error => "\{error}"
-  } noraise {
-    _ => ""
-  }
-  assert_eq(shown, "line 2, column 1: a space in the indentation (space)")
+  inspect(
+    diagnostic("a: 1\n  b: 2"),
+    content=(
+      #|line 2, column 1: a space in the indentation (space)
+    ),
+  )
+}
+
+// What follows cannot be shown as text: characters that are not printed, and
+// lines too long to read. The place is given as numbers. A column counts
+// UTF-16 code units from 1, and `end` is the first column after the error.
+
+///|
+test "error: bad-char" {
+  assert_true(
+    diagnostic("a: x\u{1}y")
+    is {
+      code: BadChar,
+      span: { start: { line: 1, column: 5, }, end: { line: 1, column: 6, }, },
+      ..
+    },
+  )
+  assert_true(
+    diagnostic("a\rb: 1")
+    is {
+      code: BadChar,
+      span: { start: { line: 1, column: 2, }, end: { line: 1, column: 3, }, },
+      ..
+    },
+  )
+  // Half of a surrogate pair is not a character.
+  let lone = StringBuilder()
+  lone.write_string("a: 1\nb: ")
+  lone.write_char((0xDC00).unsafe_to_char())
+  assert_true(
+    diagnostic(lone.to_string())
+    is {
+      code: BadChar,
+      span: { start: { line: 2, column: 4, }, end: { line: 2, column: 5, }, },
+      help: None,
+      ..
+    },
+  )
+  // The same at the start of a line, which once stopped the parser.
+  let first = StringBuilder()
+  first.write_string("a: 1\n")
+  first.write_char((0xDC00).unsafe_to_char())
+  first.write_string("b: 2")
+  assert_true(
+    diagnostic(first.to_string())
+    is {
+      code: BadChar,
+      span: { start: { line: 2, column: 1, }, end: { line: 2, column: 2, }, },
+      ..
+    },
+  )
+}
+
+///|
+test "error: an emoji is two columns" {
+  assert_true(
+    diagnostic("a: 😀\u{1}")
+    is {
+      code: BadChar,
+      span: { start: { line: 1, column: 6, }, end: { line: 1, column: 7, }, },
+      ..
+    },
+  )
+  assert_true(
+    diagnostic("a: \"\\😀\"")
+    is {
+      code: BadEscape,
+      span: { start: { line: 1, column: 5, }, end: { line: 1, column: 8, }, },
+      ..
+    },
+  )
 }
 
 ///|
@@ -165,22 +695,46 @@ fn brackets(depth : Int32) -> String {
 }
 
 ///|
+/// The 130th line: all of its 129 tabs.
+fn is_too_many_tabs(found : @argentum.Diagnostic) -> Bool {
+  found
+  is {
+    code: TooNested,
+    span: {
+      start: { line: 130, column: 1, },
+      end: { line: 130, column: 130, },
+    },
+    ..
+  }
+}
+
+///|
+/// The 129th `[`, which is at column 132.
+fn is_too_many_brackets(found : @argentum.Diagnostic) -> Bool {
+  found
+  is {
+    code: TooNested,
+    span: { start: { line: 1, column: 132, }, end: { line: 1, column: 133, }, },
+    ..
+  }
+}
+
+///|
 test "error: a line has at most 128 tabs" {
   assert_true(@argentum.parse(stairs(129)) is [Named(_)])
-  assert_eq(place(stairs(130)), "too-nested 130:1+129")
+  assert_true(is_too_many_tabs(diagnostic(stairs(130))))
 }
 
 ///|
 test "error: a value list is nested at most 128 deep" {
   assert_true(@argentum.parse(brackets(128)) is [Named(_)])
-  // The 129th `[` is at column 132.
-  assert_eq(place(brackets(129)), "too-nested 1:132+1")
+  assert_true(is_too_many_brackets(diagnostic(brackets(129))))
 }
 
 ///|
 test "error: far past the limit, it is the same error and not a crash" {
-  assert_eq(place(stairs(3000)), "too-nested 130:1+129")
-  assert_eq(place(brackets(100000)), "too-nested 1:132+1")
+  assert_true(is_too_many_tabs(diagnostic(stairs(3000))))
+  assert_true(is_too_many_brackets(diagnostic(brackets(100000))))
 }
 
 ///|
@@ -195,5 +749,12 @@ test "error: tabs and value lists are counted apart" {
 
 ///|
 test "error: a jump of more than one tab is too-deep, whatever the depth" {
-  assert_eq(place("a:\n" + "\t".repeat(200) + "b: 1"), "too-deep 2:2+199")
+  assert_true(
+    diagnostic("a:\n" + "\t".repeat(200) + "b: 1")
+    is {
+      code: TooDeep,
+      span: { start: { line: 2, column: 2, }, end: { line: 2, column: 201, }, },
+      ..
+    },
+  )
 }
