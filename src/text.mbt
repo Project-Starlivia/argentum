@@ -6,34 +6,21 @@
 /// Splits the text into lines. A line break is LF or CRLF; a CR that is not
 /// followed by LF stays in its line. A leading U+FEFF is dropped.
 fn split_lines(text : String) -> Array[StringView] {
+  // `unsafe_view` only skips a check: it would refuse a line that starts
+  // with the second half of a surrogate pair. Such a line has to be read, so
+  // that it is reported as an error. `start` and `end` are inside the text.
   let lines : Array[StringView] = []
-  let length = text.length()
-  // The text begins after a U+FEFF, if there is one.
-  let first = if length > 0 && text.at(0) == '\u{FEFF}' { 1 } else { 0 }
-  // Where the line that is being looked at begins.
-  let mut line_start = first
-  for i in first..<length {
+  let n = text.length()
+  let mut start = if n > 0 && text.at(0) == '\u{FEFF}' { 1 } else { 0 }
+  for i in start..<n {
     if text.at(i) == '\n' {
-      let after_cr = i > line_start && text.at(i - 1) == '\r'
-      let line_end = if after_cr { i - 1 } else { i }
-      lines.push(part(text, line_start, line_end))
-      line_start = i + 1
+      let end = if i > start && text.at(i - 1) == '\r' { i - 1 } else { i }
+      lines.push(text.unsafe_view(start~, end~))
+      start = i + 1
     }
   }
-  // The last line: what is left after the last LF.
-  lines.push(part(text, line_start, length))
+  lines.push(text.unsafe_view(start~, end=n))
   lines
-}
-
-///|
-/// `text[start:end]`, without copying it.
-///
-/// `unsafe_view` only skips a check: the checked one refuses a part that
-/// starts with the second half of a surrogate pair. Such a line has to be
-/// read, so that it is reported as an error. `start` and `end` are inside
-/// the text.
-fn part(text : String, start : Int32, end : Int32) -> StringView {
-  text.unsafe_view(start~, end~)
 }
 
 ///|
