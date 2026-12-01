@@ -35,6 +35,29 @@ fn is_scalar_value(code : Int32) -> Bool {
 }
 
 ///|
+/// The index of the first unit at or after `from` that is not whitespace, or
+/// `end`.
+fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
+  let mut i = from
+  while i < end && is_whitespace(s[i]) {
+    i += 1
+  }
+  i
+}
+
+///|
+/// Where the name that starts at `s[from]` ends: a lowercase letter, then
+/// lowercase letters, digits, or `-`. `from` itself if no name starts there.
+fn name_end(s : StringView, from : Int32, end : Int32) -> Int32 {
+  guard from < end && is_lower(s[from]) else { return from }
+  let mut i = from + 1
+  while i < end && (is_lower(s[i]) || is_digit(s[i]) || s[i] == '-') {
+    i += 1
+  }
+  i
+}
+
+///|
 /// Where the content of a line ends: trailing whitespace is ignored.
 fn content_end(s : StringView) -> Int32 {
   let mut end = s.length()

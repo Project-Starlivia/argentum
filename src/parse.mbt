@@ -315,10 +315,7 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
   } else if first == '[' && last == ']' {
     let (after, list) = read_list(s, start, l.end, l.number, 1)
     if after != l.end {
-      let mut rest = after
-      while is_whitespace(s[rest]) {
-        rest += 1
-      }
+      let rest = skip_whitespace(s, after, l.end)
       raise fail(
         ListBracket,
         l.number,
