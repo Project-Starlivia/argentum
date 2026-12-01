@@ -8,6 +8,6 @@ repository = "https://github.com/Project-Starlivia/argentum"
 
 keywords = [ "argentum", "parser", "data-format" ]
 
-description = "Parser for Argentum (.ag), a simple data format"
+description = "Parser and writer for Argentum (.ag), a simple data format"
 
 source = "src"
