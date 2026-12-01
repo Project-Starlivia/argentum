@@ -23,7 +23,13 @@ pub impl Show for WriteError
 #derive(Eq)
 pub(all) enum Body {
   Named(Array[Named])
-  List(Array[ListItem])
+  List(Array[Element])
+}
+
+#derive(Eq)
+pub(all) enum Element {
+  Item(Item)
+  Nested(Array[Inline], line~ : Int32)
 }
 
 #derive(Eq)
@@ -56,9 +62,10 @@ pub(all) enum Inline {
 }
 
 #derive(Eq)
-pub(all) enum ListItem {
-  Value(String, body~ : Body?, line~ : Int32)
-  Nested(Array[Inline], line~ : Int32)
+pub(all) struct Item {
+  value : String
+  body : Body?
+  line : Int32
 }
 
 #derive(Eq)

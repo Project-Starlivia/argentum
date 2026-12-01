@@ -1,6 +1,6 @@
 ///|
 /// A named line or a list item that is still being read. It becomes a `Named`
-/// or a `ListItem` once a line shows that nothing more belongs to it.
+/// or an `Element` once a line shows that nothing more belongs to it.
 priv struct Frame {
   /// `None` for an item.
   name : String?
@@ -183,12 +183,12 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Body raise ParseError {
         frame.nested = Some(list)
       } else {
         // `name: [a, b]`: the same body as a list on separate lines.
-        let items : Array[ListItem] = []
+        let items : Array[Element] = []
         for inline in list {
           items.push(
             match inline {
-              Value(value) => ListItem::Value(value, body=None, line~)
-              Nested(inner) => ListItem::Nested(inner, line~)
+              Value(value) => Element::Item({ value, body: None, line, })
+              Nested(inner) => Element::Nested(inner, line~)
             },
           )
         }
@@ -239,10 +239,10 @@ fn close(stack : Array[Frame]) -> Unit raise ParseError {
         },
       )
     (Some(List(items)), None, Some(list)) =>
-      items.push(ListItem::Nested(list, line~))
+      items.push(Element::Nested(list, line~))
     (Some(List(items)), None, None) =>
       match value {
-        Some(value) => items.push(ListItem::Value(value, body~, line~))
+        Some(value) => items.push(Element::Item({ value, body, line, }))
         None => abort("an item without a value")
       }
     _ => abort("a frame that does not fit its parent")

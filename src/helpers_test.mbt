@@ -62,8 +62,7 @@ fn same_tree(a : @argentum.Body, b : @argentum.Body) -> Bool {
       }
       for i = 0; i < x.length(); i = i + 1 {
         let same = match (x[i], y[i]) {
-          (Value(v, body=s, ..), Value(w, body=t, ..)) =>
-            v == w && same_below(s, t)
+          (Item(p), Item(q)) => p.value == q.value && same_below(p.body, q.body)
           (Nested(v, ..), Nested(w, ..)) => v == w
           _ => false
         }
@@ -179,9 +178,9 @@ fn named_json(named : @argentum.Named) -> Json {
 }
 
 ///|
-fn item_json(item : @argentum.ListItem) -> Json {
+fn item_json(item : @argentum.Element) -> Json {
   match item {
-    Value(value, body~, line~) => {
+    Item({ value, body, line, }) => {
       let object : Map[String, Json] = Map([])
       object["value"] = Json::string(value)
       put_body(object, body)

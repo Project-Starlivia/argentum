@@ -66,14 +66,18 @@ fn random_named(rng : Rng, budget : Int32) -> Array[@argentum.Named] {
 }
 
 ///|
-fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.ListItem] {
-  let items : Array[@argentum.ListItem] = []
+fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.Element] {
+  let items : Array[@argentum.Element] = []
   for i = 1 + rng.below(4); i > 0; i = i - 1 {
     if rng.below(4) == 0 {
       items.push(Nested(random_inline_list(rng, budget), line=0))
     } else {
       items.push(
-        Value(random_value(rng), body=random_below(rng, budget), line=0),
+        Item({
+          value: random_value(rng),
+          body: random_below(rng, budget),
+          line: 0,
+        }),
       )
     }
   }
@@ -130,8 +134,8 @@ fn group(name : String, body : @argentum.Body) -> @argentum.Named {
 }
 
 ///|
-fn item(value : String, body : @argentum.Body?) -> @argentum.ListItem {
-  Value(value, body~, line=0)
+fn item(value : String, body : @argentum.Body?) -> @argentum.Element {
+  Item({ value, body, line: 0, })
 }
 
 ///|

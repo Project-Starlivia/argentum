@@ -19,7 +19,7 @@ pub fn write(root : Body) -> String raise WriteError {
         raise WriteError("the top level cannot be an empty list")
       }
       for item in items {
-        write_item(out, item, 0)
+        write_element(out, item, 0)
       }
     }
   }
@@ -52,15 +52,15 @@ fn write_named(
 }
 
 ///|
-fn write_item(
+fn write_element(
   out : StringBuilder,
-  item : ListItem,
+  element : Element,
   depth : Int32,
 ) -> Unit raise WriteError {
   indent(out, depth)
   out.write_string("- ")
-  match item {
-    Value(value, body~, ..) => {
+  match element {
+    Item({ value, body, .. }) => {
       write_value(out, value, depth)
       out.write_char('\n')
       write_below(out, body, depth + 1)
@@ -91,7 +91,7 @@ fn write_below(
       }
     Some(List(items)) =>
       for item in items {
-        write_item(out, item, depth)
+        write_element(out, item, depth)
       }
   }
 }

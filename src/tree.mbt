@@ -6,7 +6,7 @@ pub(all) enum Body {
   /// Lines with a name. Empty only for the top level of a file without lines.
   Named(Array[Named])
   /// The items of a list. `name: []` gives an empty one.
-  List(Array[ListItem])
+  List(Array[Element])
 }
 
 ///|
@@ -37,12 +37,23 @@ pub fn Named::line(self : Named) -> Int32 {
 }
 
 ///|
-/// An item of a list: a line without a name.
+/// `- value`: a line without a name. It is only found in a list.
+/// It can have a body, like a pair.
 #derive(Eq)
-pub(all) enum ListItem {
-  /// `- value`. It can have a body, like a pair.
-  Value(String, body~ : Body?, line~ : Int32)
-  /// `- [a, b]`: an item that is itself a list, written as an inline list.
+pub(all) struct Item {
+  value : String
+  body : Body?
+  /// The line it is on, counted from 1.
+  line : Int32
+}
+
+///|
+/// What a list holds.
+#derive(Eq)
+pub(all) enum Element {
+  /// `- value`
+  Item(Item)
+  /// `- [a, b]`: a list in a list, written as an inline list.
   Nested(Array[Inline], line~ : Int32)
 }
 
