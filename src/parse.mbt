@@ -63,10 +63,6 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
   for i, s in lines {
     let line = i + 1
     let mut end = s.length()
-    // The CR of a CRLF. The last line has no LF after it.
-    if end > 0 && s[end - 1] == 0x0D && i < lines.length() - 1 {
-      end -= 1
-    }
     check_chars(s, end, line)
     while end > 0 && is_whitespace(s[end - 1]) {
       end -= 1

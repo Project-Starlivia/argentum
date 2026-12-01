@@ -29,7 +29,8 @@ fn is_surrogate(c : Int32) -> Bool {
 }
 
 ///|
-/// Splits a string into lines at LF. A leading U+FEFF is dropped.
+/// Splits a string into lines. A line break is LF or CRLF; a CR that is not
+/// followed by LF stays in its line. A leading U+FEFF is dropped.
 fn lines_of(text : String) -> Array[Array[Int32]] {
   let all = code_points(text)
   let lines : Array[Array[Int32]] = []
@@ -39,6 +40,9 @@ fn lines_of(text : String) -> Array[Array[Int32]] {
       continue
     }
     if c == 0x0A {
+      if cur.last() is Some(0x0D) {
+        cur.unsafe_pop() |> ignore
+      }
       lines.push(cur)
       cur = []
     } else {
