@@ -4,11 +4,11 @@
 /// What a line is, before its value is read.
 priv enum Form {
   /// `name: value`, `name:`, `name!`
-  Line(Head)
+  Named(Head)
   /// `- name: value`, `- name:`, `- name!`
-  NamedItem(Head)
+  NamedListItem(Head)
   /// `- value`: where the value starts in the line.
-  Item(Int32)
+  UnnamedListItem(Int32)
 }
 
 ///|
@@ -91,20 +91,20 @@ fn read_form(
       let name = substring(s, at, after)
       let (from, to) = (at, after + 1)
       if s[after] == '!' && after + 1 == end {
-        return NamedItem({ name, from, to, rest: Bang, })
+        return NamedListItem({ name, from, to, rest: Bang, })
       }
       if s[after] == ':' && after + 1 == end {
-        return NamedItem({ name, from, to, rest: Nothing, })
+        return NamedListItem({ name, from, to, rest: Nothing, })
       }
       if s[after] == ':' && s[after + 1] == ' ' {
         let mut value = after + 2
         while is_whitespace(s[value]) {
           value += 1
         }
-        return NamedItem({ name, from, to, rest: Value(value), })
+        return NamedListItem({ name, from, to, rest: Value(value), })
       }
     }
-    return Item(at)
+    return UnnamedListItem(at)
   }
   if !is_lower(s[start]) {
     raise fail(
@@ -150,10 +150,10 @@ fn read_form(
         help="`name!` has no value; write `name: value` to give one",
       )
     }
-    return Line({ name, from, to, rest: Bang, })
+    return Named({ name, from, to, rest: Bang, })
   }
   if after + 1 == end {
-    return Line({ name, from, to, rest: Nothing, })
+    return Named({ name, from, to, rest: Nothing, })
   }
   if s[after + 1] != ' ' {
     raise fail(
@@ -169,5 +169,5 @@ fn read_form(
   while is_whitespace(s[value]) {
     value += 1
   }
-  Line({ name, from, to, rest: Value(value), })
+  Named({ name, from, to, rest: Value(value), })
 }
