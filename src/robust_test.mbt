@@ -152,7 +152,7 @@ test "robust: deep nesting does not overflow the stack while reading" {
     }
     tabs.write_string("a: 1\n")
   }
-  assert_true(@argentum.parse_string(tabs.to_string()) is Named(_))
+  assert_true(@argentum.parse_string(tabs.to_string()) is Entries(_))
 }
 
 ///|

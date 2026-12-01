@@ -1,5 +1,5 @@
 ///|
-/// A node or an item that is still being read. It becomes a `Node` or an
+/// An entry or an item that is still being read. It becomes an `Entry` or an
 /// `Item` once a line shows that nothing more belongs to it.
 priv struct Frame {
   /// `None` for an item.
@@ -7,12 +7,12 @@ priv struct Frame {
   line : Int32
   depth : Int32
   mut value : String?
-  mut children : Nodes?
-  /// The value list of an item, `- [a, b]`.
+  mut structure : Structure?
+  /// The inline list of an item, `- [a, b]`.
   mut nested : Array[Inline]?
-  needs_children : Bool
+  needs_structure : Bool
   bang : Bool
-  /// Written with a value list, so it cannot have other children.
+  /// Written with an inline list, so nothing can come below it.
   mut value_list : Bool
 }
 
@@ -39,30 +39,30 @@ fn error(code : ErrorCode, line : Int32, message : String) -> ParseError {
 
 ///|
 /// Reads a file given as UTF-8 bytes.
-pub fn parse(input : Bytes) -> Nodes raise ParseError {
+pub fn parse(input : Bytes) -> Structure raise ParseError {
   parse_lines(decode_bytes(input))
 }
 
 ///|
 /// Reads a file given as a string.
-pub fn parse_string(input : String) -> Nodes raise ParseError {
+pub fn parse_string(input : String) -> Structure raise ParseError {
   parse_lines(decode_string(input))
 }
 
 ///|
-fn parse_lines(lines : Array[Array[Int32]]) -> Nodes raise ParseError {
+fn parse_lines(lines : Array[Array[Int32]]) -> Structure raise ParseError {
   let root : Frame = {
     name: None,
     line: 0,
     depth: -1,
     value: None,
-    children: None,
+    structure: None,
     nested: None,
-    needs_children: false,
+    needs_structure: false,
     bang: false,
     value_list: false,
   }
-  // The nodes that can still get children: the last node and its ancestors.
+  // The lines that can still get a structure: the last one and its ancestors.
   let stack : Array[Frame] = [root]
   let mut open : Open? = None
 
@@ -139,12 +139,12 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Nodes raise ParseError {
         "a node with a value list cannot have other children",
       )
     }
-    // The parent learns which kind of children it has. The node itself joins
-    // them when it is closed.
-    match (parent.children, form.name) {
-      (None, None) => parent.children = Some(Items([]))
-      (None, Some(_)) => parent.children = Some(Named([]))
-      (Some(Items(_)), None) | (Some(Named(_)), Some(_)) => ()
+    // The parent learns which kind of structure it has. The line itself joins
+    // it when it is closed.
+    match (parent.structure, form.name) {
+      (None, None) => parent.structure = Some(List([]))
+      (None, Some(_)) => parent.structure = Some(Entries([]))
+      (Some(List(_)), None) | (Some(Entries(_)), Some(_)) => ()
       _ =>
         raise error(Mixed, line, "list items and named nodes cannot be mixed")
     }
@@ -153,9 +153,9 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Nodes raise ParseError {
       line,
       depth,
       value: None,
-      children: None,
+      structure: None,
       nested: None,
-      needs_children: form.value is None && !form.bang,
+      needs_structure: form.value is None && !form.bang,
       bang: form.bang,
       value_list: false,
     }
@@ -182,17 +182,17 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Nodes raise ParseError {
         // `- [a, b]`: the item is the list.
         frame.nested = Some(list)
       } else {
-        // `name: [a, b]`: the same children as a list on separate lines.
+        // `name: [a, b]`: the same structure as a list on separate lines.
         let items : Array[Item] = []
         for inline in list {
           items.push(
             match inline {
-              Value(value) => Item::Value(value, children=None, line~)
+              Value(value) => Item::Value(value, structure=None, line~)
               Nested(inner) => Item::Nested(inner, line~)
             },
           )
         }
-        frame.children = Some(Items(items))
+        frame.structure = Some(List(items))
       }
     } else {
       frame.value = Some(text_of(s, start, end))
@@ -209,9 +209,9 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Nodes raise ParseError {
   while stack.length() > 1 {
     close(stack)
   }
-  match root.children {
-    None => Named([])
-    Some(children) => children
+  match root.structure {
+    None => Entries([])
+    Some(structure) => structure
   }
 }
 
@@ -219,23 +219,32 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Nodes raise ParseError {
 /// Takes the last frame off the stack and gives it to its parent, finished.
 fn close(stack : Array[Frame]) -> Unit raise ParseError {
   let frame = stack.unsafe_pop()
-  if frame.needs_children && frame.children is None {
+  if frame.needs_structure && frame.structure is None {
     raise error(
       NoChildren,
       frame.line,
       "`name:` needs children; write `name!` if there is nothing",
     )
   }
-  let { value, children, line, .. } = frame
-  // The parent learned its kind of children when this frame was opened, and
-  // an item always has a value or a value list.
-  match (stack[stack.length() - 1].children, frame.name, frame.nested, value) {
-    (Some(Named(nodes)), Some(name), _, _) =>
-      nodes.push({ name, value, children, line, })
-    (Some(Items(items)), None, Some(list), _) =>
+  let { value, structure, line, .. } = frame
+  // The parent learned which kind of structure it has when this frame was
+  // opened, and an item always has a value or an inline list.
+  match (stack[stack.length() - 1].structure, frame.name, frame.nested) {
+    (Some(Entries(entries)), Some(name), _) =>
+      entries.push(
+        match (value, structure) {
+          (Some(value), _) => Pair(name~, value~, structure~, line~)
+          (None, Some(structure)) => Group(name~, structure~, line~)
+          (None, None) => Flag(name~, line~)
+        },
+      )
+    (Some(List(items)), None, Some(list)) =>
       items.push(Item::Nested(list, line~))
-    (Some(Items(items)), None, None, Some(value)) =>
-      items.push(Item::Value(value, children~, line~))
+    (Some(List(items)), None, None) =>
+      match value {
+        Some(value) => items.push(Item::Value(value, structure~, line~))
+        None => abort("an item without a value")
+      }
     _ => abort("a frame that does not fit its parent")
   }
 }

@@ -2,11 +2,11 @@
 package "starlivia/argentum"
 
 // Values
-pub fn parse(Bytes) -> Nodes raise ParseError
+pub fn parse(Bytes) -> Structure raise ParseError
 
-pub fn parse_string(String) -> Nodes raise ParseError
+pub fn parse_string(String) -> Structure raise ParseError
 
-pub fn write(Nodes) -> String raise WriteError
+pub fn write(Structure) -> String raise WriteError
 
 // Errors
 pub(all) suberror ParseError {
@@ -20,6 +20,15 @@ pub(all) suberror WriteError {
 pub impl Show for WriteError
 
 // Types and methods
+#derive(Eq)
+pub(all) enum Entry {
+  Pair(name~ : String, value~ : String, structure~ : Structure?, line~ : Int32)
+  Flag(name~ : String, line~ : Int32)
+  Group(name~ : String, structure~ : Structure, line~ : Int32)
+}
+pub fn Entry::line(Self) -> Int32
+pub fn Entry::name(Self) -> String
+
 #derive(Eq)
 pub(all) enum ErrorCode {
   BadUtf8
@@ -51,22 +60,14 @@ pub(all) enum Inline {
 
 #derive(Eq)
 pub(all) enum Item {
-  Value(String, children~ : Nodes?, line~ : Int32)
+  Value(String, structure~ : Structure?, line~ : Int32)
   Nested(Array[Inline], line~ : Int32)
 }
 
 #derive(Eq)
-pub(all) struct Node {
-  name : String
-  value : String?
-  children : Nodes?
-  line : Int32
-}
-
-#derive(Eq)
-pub(all) enum Nodes {
-  Named(Array[Node])
-  Items(Array[Item])
+pub(all) enum Structure {
+  Entries(Array[Entry])
+  List(Array[Item])
 }
 
 // Type aliases

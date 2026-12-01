@@ -4,17 +4,17 @@
 /// back as is an error:
 ///
 /// - a name that is not a name
-/// - an empty list at the top level, or under a node or an item that has a value
-/// - `Named([])` anywhere but the top level
+/// - an empty list at the top level, or below a pair or an item
+/// - `Entries([])` anywhere but the top level
 /// - a value with a lone surrogate
-pub fn write(root : Nodes) -> String raise WriteError {
+pub fn write(root : Structure) -> String raise WriteError {
   let out = StringBuilder()
   match root {
-    Named(nodes) =>
-      for node in nodes {
-        write_node(out, node, 0)
+    Entries(entries) =>
+      for entry in entries {
+        write_entry(out, entry, 0)
       }
-    Items(items) => {
+    List(items) => {
       if items.is_empty() {
         raise WriteError("the top level cannot be an empty list")
       }
@@ -27,27 +27,27 @@ pub fn write(root : Nodes) -> String raise WriteError {
 }
 
 ///|
-fn write_node(
+fn write_entry(
   out : StringBuilder,
-  node : Node,
+  entry : Entry,
   depth : Int32,
 ) -> Unit raise WriteError {
   indent(out, depth)
-  check_name(node.name)
-  out.write_string(node.name)
-  match (node.value, node.children) {
-    (Some(value), children) => {
+  check_name(entry.name())
+  out.write_string(entry.name())
+  match entry {
+    Pair(value~, structure~, ..) => {
       out.write_string(": ")
       write_value(out, value, depth)
       out.write_char('\n')
-      write_children(out, children, depth + 1)
+      write_below(out, structure, depth + 1)
     }
-    (None, Some(Items([]))) => out.write_string(": []\n")
-    (None, Some(_) as children) => {
+    Flag(..) => out.write_string("!\n")
+    Group(structure=List([]), ..) => out.write_string(": []\n")
+    Group(structure~, ..) => {
       out.write_string(":\n")
-      write_children(out, children, depth + 1)
+      write_below(out, Some(structure), depth + 1)
     }
-    (None, None) => out.write_string("!\n")
   }
 }
 
@@ -60,38 +60,36 @@ fn write_item(
   indent(out, depth)
   out.write_string("- ")
   match item {
-    Value(value, children~, ..) => {
+    Value(value, structure~, ..) => {
       write_value(out, value, depth)
       out.write_char('\n')
-      write_children(out, children, depth + 1)
+      write_below(out, structure, depth + 1)
     }
     Nested(list, ..) => {
-      write_value_list(out, list)
+      write_inline_list(out, list)
       out.write_char('\n')
     }
   }
 }
 
 ///|
-/// Writes what is under a node or an item, on lines of their own.
-fn write_children(
+/// Writes the structure below a pair, a group, or an item, on lines of its own.
+fn write_below(
   out : StringBuilder,
-  children : Nodes?,
+  structure : Structure?,
   depth : Int32,
 ) -> Unit raise WriteError {
-  match children {
+  match structure {
     None => ()
-    Some(Named([])) =>
-      raise WriteError("named children cannot be empty; use `None`")
-    Some(Items([])) =>
-      raise WriteError(
-        "an empty list can only be under a named node without a value",
-      )
-    Some(Named(nodes)) =>
-      for node in nodes {
-        write_node(out, node, depth)
+    Some(Entries([])) =>
+      raise WriteError("entries below a line cannot be empty; use a flag")
+    Some(List([])) =>
+      raise WriteError("an empty list can only be the structure of a group")
+    Some(Entries(entries)) =>
+      for entry in entries {
+        write_entry(out, entry, depth)
       }
-    Some(Items(items)) =>
+    Some(List(items)) =>
       for item in items {
         write_item(out, item, depth)
       }
@@ -182,7 +180,7 @@ fn is_plain(s : Array[Int32]) -> Bool {
 }
 
 ///|
-/// Whether an item of a value list reads back as itself without quotes.
+/// Whether a value in an inline list reads back as itself without quotes.
 fn is_plain_item(s : Array[Int32]) -> Bool {
   if !is_plain(s) || s[0] == 0x22 {
     return false
@@ -224,8 +222,8 @@ fn write_escaped(
 }
 
 ///|
-/// Writes a value list, `[a, "b c", [d]]`.
-fn write_value_list(
+/// Writes an inline list, `[a, "b c", [d]]`.
+fn write_inline_list(
   out : StringBuilder,
   list : Array[Inline],
 ) -> Unit raise WriteError {
@@ -245,7 +243,7 @@ fn write_value_list(
           out.write_char('"')
         }
       }
-      Nested(inner) => write_value_list(out, inner)
+      Nested(inner) => write_inline_list(out, inner)
     }
   }
   out.write_char(']')

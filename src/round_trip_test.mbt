@@ -31,35 +31,38 @@ fn random_name(rng : Rng) -> String {
 }
 
 ///|
-/// What can be written under a node or an item: none, or one to four
-/// of them. `budget` bounds how deep the tree below can go.
-fn random_children(rng : Rng, budget : Int32) -> @argentum.Nodes? {
+/// A structure that can be written below a pair or an item: none, or one to
+/// four entries or items. `budget` bounds how deep the tree below can go.
+fn random_below(rng : Rng, budget : Int32) -> @argentum.Structure? {
   if budget <= 0 || rng.below(3) == 0 {
     None
   } else if rng.below(2) == 0 {
-    Some(Named(random_nodes(rng, budget - 1)))
+    Some(Entries(random_entries(rng, budget - 1)))
   } else {
-    Some(Items(random_items(rng, budget - 1)))
+    Some(List(random_items(rng, budget - 1)))
   }
 }
 
 ///|
-fn random_nodes(rng : Rng, budget : Int32) -> Array[@argentum.Node] {
-  let nodes : Array[@argentum.Node] = []
+fn random_entries(rng : Rng, budget : Int32) -> Array[@argentum.Entry] {
+  let entries : Array[@argentum.Entry] = []
   for i = 1 + rng.below(4); i > 0; i = i - 1 {
     let name = random_name(rng)
-    let children = random_children(rng, budget)
-    let node : @argentum.Node = if rng.below(3) > 0 {
-      { name, value: Some(random_value(rng)), children, line: 0, }
+    let structure = random_below(rng, budget)
+    let entry : @argentum.Entry = if rng.below(3) > 0 {
+      Pair(name~, value=random_value(rng), structure~, line=0)
     } else if rng.below(6) == 0 {
       // `name: []`
-      { name, value: None, children: Some(Items([])), line: 0, }
+      Group(name~, structure=List([]), line=0)
     } else {
-      { name, value: None, children, line: 0, }
+      match structure {
+        Some(structure) => Group(name~, structure~, line=0)
+        None => Flag(name~, line=0)
+      }
     }
-    nodes.push(node)
+    entries.push(entry)
   }
-  nodes
+  entries
 }
 
 ///|
@@ -67,10 +70,10 @@ fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.Item] {
   let items : Array[@argentum.Item] = []
   for i = 1 + rng.below(4); i > 0; i = i - 1 {
     if rng.below(4) == 0 {
-      items.push(Nested(random_value_list(rng, budget), line=0))
+      items.push(Nested(random_inline_list(rng, budget), line=0))
     } else {
       items.push(
-        Value(random_value(rng), children=random_children(rng, budget), line=0),
+        Value(random_value(rng), structure=random_below(rng, budget), line=0),
       )
     }
   }
@@ -78,11 +81,11 @@ fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.Item] {
 }
 
 ///|
-fn random_value_list(rng : Rng, budget : Int32) -> Array[@argentum.Inline] {
+fn random_inline_list(rng : Rng, budget : Int32) -> Array[@argentum.Inline] {
   let list : Array[@argentum.Inline] = []
   for i = rng.below(4); i > 0; i = i - 1 {
     if budget > 0 && rng.below(4) == 0 {
-      list.push(Nested(random_value_list(rng, budget - 1)))
+      list.push(Nested(random_inline_list(rng, budget - 1)))
     } else {
       list.push(Value(random_value(rng)))
     }
@@ -95,10 +98,10 @@ test "round trip: random trees" {
   let rng = Rng::new(20261201)
   let failures : Array[String] = []
   for i = 0; i < 3000 && failures.length() < 5; i = i + 1 {
-    let tree : @argentum.Nodes = match rng.below(8) {
-      0 => Named([])
-      1 | 2 | 3 => Items(random_items(rng, 3))
-      _ => Named(random_nodes(rng, 3))
+    let tree : @argentum.Structure = match rng.below(8) {
+      0 => Entries([])
+      1 | 2 | 3 => List(random_items(rng, 3))
+      _ => Entries(random_entries(rng, 3))
     }
     if round_trip(tree) is Some(problem) {
       failures.push("tree \{i} \{tree_json(tree).stringify()}: \{problem}")
@@ -108,47 +111,50 @@ test "round trip: random trees" {
 }
 
 ///|
-fn node(
+fn pair(
   name : String,
-  value : String?,
-  children : @argentum.Nodes?,
-) -> @argentum.Node {
-  { name, value, children, line: 0, }
+  value : String,
+  structure : @argentum.Structure?,
+) -> @argentum.Entry {
+  Pair(name~, value~, structure~, line=0)
 }
 
 ///|
-fn item(value : String, children : @argentum.Nodes?) -> @argentum.Item {
-  Value(value, children~, line=0)
+fn flag(name : String) -> @argentum.Entry {
+  Flag(name~, line=0)
+}
+
+///|
+fn group(name : String, structure : @argentum.Structure) -> @argentum.Entry {
+  Group(name~, structure~, line=0)
+}
+
+///|
+fn item(value : String, structure : @argentum.Structure?) -> @argentum.Item {
+  Value(value, structure~, line=0)
 }
 
 ///|
 test "write: the forms that are chosen" {
-  let tree : @argentum.Nodes = Named([
-    node("a", Some("x # y"), None),
-    node("b", Some(""), None),
-    node("c", Some(" x"), None),
-    node("d", Some("\"x\""), None),
-    node("e", Some("[x]"), None),
-    node("f", Some("\"x\" y [z"), None),
-    node("g", Some("C:\\Users"), None),
-    node("h", Some("a\tb\u{1}"), None),
-    node("i", None, None),
-    node("j", None, Some(Items([]))),
-    node(
-      "k",
-      Some("l1\nl2 \n\n\tz\"\\"),
-      Some(Named([node("n", Some("\n"), None)])),
-    ),
-    node(
+  let tree : @argentum.Structure = Entries([
+    pair("a", "x # y", None),
+    pair("b", "", None),
+    pair("c", " x", None),
+    pair("d", "\"x\"", None),
+    pair("e", "[x]", None),
+    pair("f", "\"x\" y [z", None),
+    pair("g", "C:\\Users", None),
+    pair("h", "a\tb\u{1}", None),
+    flag("i"),
+    group("j", List([])),
+    pair("k", "l1\nl2 \n\n\tz\"\\", Some(Entries([pair("n", "\n", None)]))),
+    group(
       "l",
-      None,
-      Some(
-        Items([
-          item("x", None),
-          item("a\nb", Some(Items([item("- y", None)]))),
-          Nested([Value("1"), Value("a,b"), Value(""), Nested([])], line=0),
-        ]),
-      ),
+      List([
+        item("x", None),
+        item("a\nb", Some(List([item("- y", None)]))),
+        Nested([Value("1"), Value("a,b"), Value(""), Nested([])], line=0),
+      ]),
     ),
   ])
   let expected =
@@ -183,11 +189,11 @@ test "write: the forms that are chosen" {
     #|
   assert_eq(@argentum.write(tree), expected)
   assert_true(round_trip(tree) is None)
-  assert_eq(@argentum.write(Named([])), "")
+  assert_eq(@argentum.write(Entries([])), "")
 }
 
 ///|
-fn cannot_write(tree : @argentum.Nodes) -> Bool {
+fn cannot_write(tree : @argentum.Structure) -> Bool {
   try @argentum.write(tree) catch {
     _ => true
   } noraise {
@@ -198,21 +204,22 @@ fn cannot_write(tree : @argentum.Nodes) -> Bool {
 ///|
 test "write: what the types allow but no text reads back as is an error" {
   // Names
-  assert_true(cannot_write(Named([node("", None, None)])))
-  assert_true(cannot_write(Named([node("A", None, None)])))
-  assert_true(cannot_write(Named([node("1a", None, None)])))
-  assert_true(cannot_write(Named([node("a b", None, None)])))
-  assert_true(cannot_write(Named([node("a:", None, None)])))
-  // Empty children
-  assert_true(cannot_write(Items([])))
-  assert_true(cannot_write(Named([node("a", None, Some(Named([])))])))
-  assert_true(cannot_write(Named([node("a", Some("x"), Some(Named([])))])))
-  assert_true(cannot_write(Named([node("a", Some("x"), Some(Items([])))])))
-  assert_true(cannot_write(Items([item("x", Some(Items([])))])))
-  assert_true(cannot_write(Items([item("x", Some(Named([])))])))
+  assert_true(cannot_write(Entries([flag("")])))
+  assert_true(cannot_write(Entries([flag("A")])))
+  assert_true(cannot_write(Entries([flag("1a")])))
+  assert_true(cannot_write(Entries([flag("a b")])))
+  assert_true(cannot_write(Entries([pair("a:", "x", None)])))
+  assert_true(cannot_write(Entries([group("A", List([]))])))
+  // Empty structures
+  assert_true(cannot_write(List([])))
+  assert_true(cannot_write(Entries([group("a", Entries([]))])))
+  assert_true(cannot_write(Entries([pair("a", "x", Some(Entries([])))])))
+  assert_true(cannot_write(Entries([pair("a", "x", Some(List([])))])))
+  assert_true(cannot_write(List([item("x", Some(List([])))])))
+  assert_true(cannot_write(List([item("x", Some(Entries([])))])))
   // A lone surrogate
   let lone = StringBuilder()
   lone.write_string("a")
   lone.write_char((0xD800).unsafe_to_char())
-  assert_true(cannot_write(Named([node("a", Some(lone.to_string()), None)])))
+  assert_true(cannot_write(Entries([pair("a", lone.to_string(), None)])))
 }

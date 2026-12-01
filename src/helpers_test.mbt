@@ -35,29 +35,37 @@ fn[T] Rng::pick(self : Rng, from : Array[T]) -> T {
 
 ///|
 /// Whether two trees are the same, line numbers aside.
-fn same_tree(a : @argentum.Nodes, b : @argentum.Nodes) -> Bool {
+fn same_tree(a : @argentum.Structure, b : @argentum.Structure) -> Bool {
   match (a, b) {
-    (Named(x), Named(y)) => {
-      if x.length() != y.length() {
-        return false
-      }
-      for i = 0; i < x.length(); i = i + 1 {
-        if x[i].name != y[i].name ||
-          x[i].value != y[i].value ||
-          !same_children(x[i].children, y[i].children) {
-          return false
-        }
-      }
-      true
-    }
-    (Items(x), Items(y)) => {
+    (Entries(x), Entries(y)) => {
       if x.length() != y.length() {
         return false
       }
       for i = 0; i < x.length(); i = i + 1 {
         let same = match (x[i], y[i]) {
-          (Value(v, children=c, ..), Value(w, children=d, ..)) =>
-            v == w && same_children(c, d)
+          (
+            Pair(name=m, value=v, structure=s, ..),
+            Pair(name=n, value=w, structure=t, ..),
+          ) => m == n && v == w && same_below(s, t)
+          (Flag(name=m, ..), Flag(name=n, ..)) => m == n
+          (Group(name=m, structure=s, ..), Group(name=n, structure=t, ..)) =>
+            m == n && same_tree(s, t)
+          _ => false
+        }
+        if !same {
+          return false
+        }
+      }
+      true
+    }
+    (List(x), List(y)) => {
+      if x.length() != y.length() {
+        return false
+      }
+      for i = 0; i < x.length(); i = i + 1 {
+        let same = match (x[i], y[i]) {
+          (Value(v, structure=s, ..), Value(w, structure=t, ..)) =>
+            v == w && same_below(s, t)
           (Nested(v, ..), Nested(w, ..)) => v == w
           _ => false
         }
@@ -72,7 +80,7 @@ fn same_tree(a : @argentum.Nodes, b : @argentum.Nodes) -> Bool {
 }
 
 ///|
-fn same_children(a : @argentum.Nodes?, b : @argentum.Nodes?) -> Bool {
+fn same_below(a : @argentum.Structure?, b : @argentum.Structure?) -> Bool {
   match (a, b) {
     (None, None) => true
     (Some(x), Some(y)) => same_tree(x, y)
@@ -108,7 +116,7 @@ fn utf8(text : String) -> Bytes {
 ///|
 /// Writes the tree and reads it back, as a string and as bytes.
 /// Returns what went wrong, if anything.
-fn round_trip(tree : @argentum.Nodes) -> String? {
+fn round_trip(tree : @argentum.Structure) -> String? {
   let text = try @argentum.write(tree) catch {
     error => return Some("cannot be written: \{error}")
   } noraise {
@@ -138,45 +146,50 @@ fn round_trip(tree : @argentum.Nodes) -> String? {
 }
 
 ///|
-/// The tree as JSON, in the shape of the .json files in tests/: every node is
+/// The tree as JSON, in the shape of the .json files in tests/: every line is
 /// an object with `name`, `value`, `children` or `list`, and `line`.
-fn tree_json(root : @argentum.Nodes) -> Json {
+fn tree_json(root : @argentum.Structure) -> Json {
   let object : Map[String, Json] = Map([])
-  put_children(object, Some(root))
+  put_structure(object, Some(root))
   Json::object(object)
 }
 
 ///|
-fn put_children(
+fn put_structure(
   object : Map[String, Json],
-  children : @argentum.Nodes?,
+  structure : @argentum.Structure?,
 ) -> Unit {
-  match children {
+  match structure {
     None => ()
-    Some(Named(nodes)) => object["children"] = Json::array(nodes.map(node_json))
-    Some(Items(items)) => object["list"] = Json::array(items.map(item_json))
+    Some(Entries(entries)) =>
+      object["children"] = Json::array(entries.map(entry_json))
+    Some(List(items)) => object["list"] = Json::array(items.map(item_json))
   }
 }
 
 ///|
-fn node_json(node : @argentum.Node) -> Json {
+fn entry_json(entry : @argentum.Entry) -> Json {
   let object : Map[String, Json] = Map([])
-  object["name"] = Json::string(node.name)
-  if node.value is Some(value) {
-    object["value"] = Json::string(value)
+  object["name"] = Json::string(entry.name())
+  match entry {
+    Pair(value~, structure~, ..) => {
+      object["value"] = Json::string(value)
+      put_structure(object, structure)
+    }
+    Flag(..) => ()
+    Group(structure~, ..) => put_structure(object, Some(structure))
   }
-  put_children(object, node.children)
-  object["line"] = Json::number(node.line.to_double())
+  object["line"] = Json::number(entry.line().to_double())
   Json::object(object)
 }
 
 ///|
 fn item_json(item : @argentum.Item) -> Json {
   match item {
-    Value(value, children~, line~) => {
+    Value(value, structure~, line~) => {
       let object : Map[String, Json] = Map([])
       object["value"] = Json::string(value)
-      put_children(object, children)
+      put_structure(object, structure)
       object["line"] = Json::number(line.to_double())
       Json::object(object)
     }
