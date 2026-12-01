@@ -85,27 +85,11 @@ test "error: the place of each kind of error" {
   assert_eq(place("a: [\"x\" yz, w]"), "list-junk 1:9+2")
   // child-of-list: the line below
   assert_eq(place("a: [x]\n\tb: 1"), "child-of-list 2:2+4")
-  // bad-utf8: a lone surrogate, in a string
+  // bad-char: half of a surrogate pair, which is not a character
   let lone = StringBuilder()
   lone.write_string("a: 1\nb: ")
   lone.write_char((0xDC00).unsafe_to_char())
-  assert_eq(place(lone.to_string()), "bad-utf8 2:4+1")
-}
-
-///|
-test "error: the place of invalid UTF-8 in bytes" {
-  let bytes : Array[Byte] = []
-  for byte in utf8("a: 1\nb: é") {
-    bytes.push(byte)
-  }
-  bytes.push((0xFF).to_byte())
-  let found = try @argentum.parse_bytes(Bytes::from_array(bytes)) catch {
-    @argentum.ParseError(found) => placed(found)
-  } noraise {
-    _ => "no error"
-  }
-  // `é` is two bytes but one character
-  assert_eq(found, "bad-utf8 2:5+1")
+  assert_eq(place(lone.to_string()), "bad-char 2:4+1")
 }
 
 ///|
@@ -123,16 +107,16 @@ test "error: what is wrong and how to write it are separate" {
   }
   assert_eq(message, "unknown escape `\\U`")
   assert_true(help.contains("\\\\"))
-  // Nothing to suggest for bytes that are not text.
-  let bad = try
-    @argentum.parse_bytes(Bytes::from_array([(0xFF).to_byte()]))
-  catch {
+  // Nothing to suggest for half of a character.
+  let lone = StringBuilder()
+  lone.write_char((0xD800).unsafe_to_char())
+  let bad = try @argentum.parse(lone.to_string()) catch {
     error => Some(error)
   } noraise {
     _ => None
   }
   assert_true(
-    bad is Some(@argentum.ParseError({ code: BadUtf8, help: None, .. })),
+    bad is Some(@argentum.ParseError({ code: BadChar, help: None, .. })),
   )
 }
 

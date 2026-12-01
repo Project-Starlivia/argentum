@@ -1,5 +1,5 @@
 // Shared by the tests: a small random number generator that gives the same
-// sequence on every target, tree comparison, UTF-8 encoding, and reporting.
+// sequence on every target, tree comparison, and reporting.
 
 ///|
 /// xorshift32
@@ -92,32 +92,7 @@ fn same_below(a : @argentum.Block?, b : @argentum.Block?) -> Bool {
 }
 
 ///|
-/// The UTF-8 bytes of a string without lone surrogates.
-fn utf8(text : String) -> Bytes {
-  let out : Array[Byte] = []
-  for char in text {
-    let c = char.to_int()
-    if c < 0x80 {
-      out.push(c.to_byte())
-    } else if c < 0x800 {
-      out.push((0xC0 | (c >> 6)).to_byte())
-      out.push((0x80 | (c & 0x3F)).to_byte())
-    } else if c < 0x10000 {
-      out.push((0xE0 | (c >> 12)).to_byte())
-      out.push((0x80 | ((c >> 6) & 0x3F)).to_byte())
-      out.push((0x80 | (c & 0x3F)).to_byte())
-    } else {
-      out.push((0xF0 | (c >> 18)).to_byte())
-      out.push((0x80 | ((c >> 12) & 0x3F)).to_byte())
-      out.push((0x80 | ((c >> 6) & 0x3F)).to_byte())
-      out.push((0x80 | (c & 0x3F)).to_byte())
-    }
-  }
-  Bytes::from_array(out)
-}
-
-///|
-/// Writes the tree and reads it back, as a string and as bytes.
+/// Writes the tree and reads it back.
 /// Returns what went wrong, if anything.
 fn round_trip(tree : @argentum.Block) -> String? {
   let text = try @argentum.write(tree) catch {
@@ -134,15 +109,6 @@ fn round_trip(tree : @argentum.Block) -> String? {
         return Some(
           "read back as another tree: \{tree_json(back).stringify()}\{shown}",
         )
-      }
-  }
-  try @argentum.parse_bytes(utf8(text)) catch {
-    error =>
-      return Some("the written text is not read as bytes: \{error}\{shown}")
-  } noraise {
-    back =>
-      if !same_tree(tree, back) {
-        return Some("read back from bytes as another tree\{shown}")
       }
   }
   None

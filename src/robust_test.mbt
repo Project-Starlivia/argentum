@@ -1,57 +1,41 @@
-// Whatever the input, reading it ends in one of two ways: a tree, or an error
-// with a line number inside the input. A tree that was read can be written, and
+// Whatever the text, reading it ends in one of two ways: a tree, or an error
+// that points inside the text. A tree that was read can be written, and
 // reads back as the same tree.
 
 ///|
-fn count_lines(input : Bytes) -> Int32 {
-  let mut lines = 1
-  for byte in input {
-    if byte.to_int() == 0x0A {
-      lines += 1
+/// How many code units each line of the text has. A line has at most that
+/// many characters.
+fn line_lengths(text : String) -> Array[Int32] {
+  let lengths : Array[Int32] = [0]
+  for i = 0; i < text.length(); i = i + 1 {
+    if text.at(i).to_int() == 0x0A {
+      lengths.push(0)
+    } else {
+      lengths[lengths.length() - 1] += 1
     }
   }
-  lines
-}
-
-///|
-/// How many characters line `line` of the input has, at most: every byte
-/// that does not continue a character.
-fn width(input : Bytes, line : Int32) -> Int32 {
-  let mut number = 1
-  let mut count = 0
-  for byte in input {
-    let b = byte.to_int()
-    if b == 0x0A {
-      number += 1
-    } else if number == line && (b < 0x80 || b > 0xBF) {
-      count += 1
-    }
-  }
-  count
+  lengths
 }
 
 ///|
 /// Returns what went wrong, if anything.
-fn tree_or_error(input : Bytes) -> String? {
-  try @argentum.parse_bytes(input) catch {
+fn tree_or_error(text : String) -> String? {
+  try @argentum.parse(text) catch {
     @argentum.ParseError({ code, span, message, .. }) => {
       let line = span.start.line
       let column = span.start.column
       let length = span.end.column - column
+      let lengths = line_lengths(text)
       if span.end.line != line {
         return Some("\{code}: the span leaves line \{line}")
       }
-      if line < 1 || line > count_lines(input) {
-        return Some("\{code}: line \{line} is not a line of the input")
+      if line < 1 || line > lengths.length() {
+        return Some("\{code}: line \{line} is not a line of the text")
       }
       if message.is_empty() {
         return Some("\{code}: no message")
       }
-      // The place is inside the line. It may reach one character past the
-      // end, where a byte that is not text was found.
-      if column < 1 ||
-        length < 1 ||
-        column + length - 1 > width(input, line) + 1 {
+      if column < 1 || length < 1 || column + length - 1 > lengths[line - 1] {
         return Some(
           "\{code}: \{line}:\{column}+\{length} is not inside the line",
         )
@@ -64,19 +48,22 @@ fn tree_or_error(input : Bytes) -> String? {
 }
 
 ///|
-fn show_bytes(input : Bytes) -> String {
+/// The text with everything but printable ASCII written as `\u{…}`.
+fn show_text(text : String) -> String {
   let out = StringBuilder()
-  for byte in input {
-    let b = byte.to_int()
-    if b == 0x5C {
+  let digits = "0123456789abcdef"
+  for i = 0; i < text.length(); i = i + 1 {
+    let c = text.at(i).to_int()
+    if c == 0x5C {
       out.write_string("\\\\")
-    } else if b >= 0x20 && b < 0x7F {
-      out.write_char(b.unsafe_to_char())
+    } else if c >= 0x20 && c < 0x7F {
+      out.write_char(c.unsafe_to_char())
     } else {
-      let digits = "0123456789abcdef"
-      out.write_string("\\x")
-      out.write_char(digits.at(b / 16).to_int().unsafe_to_char())
-      out.write_char(digits.at(b % 16).to_int().unsafe_to_char())
+      out.write_string("\\u{")
+      for shift in [12, 8, 4, 0] {
+        out.write_char(digits.at((c >> shift) & 0xF).to_int().unsafe_to_char())
+      }
+      out.write_string("}")
     }
   }
   out.to_string()
@@ -102,59 +89,38 @@ test "robust: random text" {
       text.write_string(rng.pick(text_pieces))
     }
     let text = text.to_string()
-    let input = utf8(text)
-    if tree_or_error(input) is Some(problem) {
-      failures.push("\{show_bytes(input)}\n  \{problem}")
-      continue
-    }
-    // A string and its bytes are read the same way.
-    let from_bytes = Ok(@argentum.parse_bytes(input)) catch {
-      @argentum.ParseError(found) => Err(found)
-    }
-    let from_string = Ok(@argentum.parse(text)) catch {
-      @argentum.ParseError(found) => Err(found)
-    }
-    let same = match (from_bytes, from_string) {
-      (Ok(a), Ok(b)) => a == b
-      (Err(a), Err(b)) => a == b
-      _ => false
-    }
-    if !same {
-      failures.push("\{show_bytes(input)}\n  read differently as a string")
+    if tree_or_error(text) is Some(problem) {
+      failures.push("\{show_text(text)}\n  \{problem}")
     }
   }
   report(failures)
 }
 
 ///|
-/// Bytes that mean something, and a few that break UTF-8.
-let byte_pieces : Array[Int32] = [
+/// Code units that mean something, and halves of surrogate pairs.
+let unit_pieces : Array[Int32] = [
   0x0A, 0x0A, 0x0A, 0x0D, 0x09, 0x09, 0x09, 0x20, 0x20, 0x22, 0x22, 0x5C, 0x5B, 0x5D,
   0x2C, 0x2D, 0x3A, 0x21, 0x23, 0x61, 0x62, 0x7B, 0x7D, 0x75, 0x6E, 0x30, 0x00, 0x7F,
-  0x80, 0xBF, 0xC0, 0xC3, 0xA9, 0xE3, 0xED, 0xA0, 0xEF, 0xBB, 0xF0, 0x9F, 0xF4, 0xFF,
+  0xE9, 0x65E5, 0xFEFF, 0xD83D, 0xDE00, 0xD800, 0xDBFF, 0xDC00, 0xDFFF,
 ]
 
 ///|
-fn random_byte(rng : Rng) -> Byte {
-  if rng.below(4) == 0 {
-    rng.below(256).to_byte()
-  } else {
-    rng.pick(byte_pieces).to_byte()
-  }
-}
-
-///|
-test "robust: random bytes" {
+test "robust: random code units" {
   let rng = Rng::new(0x47)
   let failures : Array[String] = []
   for i = 0; i < 20000 && failures.length() < 5; i = i + 1 {
-    let bytes : Array[Byte] = []
+    let text = StringBuilder()
     for n = rng.below(40); n > 0; n = n - 1 {
-      bytes.push(random_byte(rng))
+      let unit = if rng.below(4) == 0 {
+        rng.below(0x10000)
+      } else {
+        rng.pick(unit_pieces)
+      }
+      text.write_char(unit.unsafe_to_char())
     }
-    let input = Bytes::from_array(bytes)
-    if tree_or_error(input) is Some(problem) {
-      failures.push("\{show_bytes(input)}\n  \{problem}")
+    let text = text.to_string()
+    if tree_or_error(text) is Some(problem) {
+      failures.push("\{show_text(text)}\n  \{problem}")
     }
   }
   report(failures)
@@ -188,7 +154,7 @@ test "robust: deep nesting does not overflow the stack while reading" {
 }
 
 ///|
-test "robust: a lone surrogate in a string is invalid UTF-8" {
+test "robust: half of a surrogate pair is a character that cannot be written" {
   let text = StringBuilder()
   text.write_string("a: 1\nb: ")
   text.write_char((0xDC00).unsafe_to_char())
@@ -196,7 +162,7 @@ test "robust: a lone surrogate in a string is invalid UTF-8" {
     (Ok(@argentum.parse(text.to_string())) catch { e => Err(e) })
     is Err(
       @argentum.ParseError(
-        { code: BadUtf8, span: { start: { line: 2, .. }, .. }, .. },
+        { code: BadChar, span: { start: { line: 2, .. }, .. }, .. },
       ),
     ),
   )
