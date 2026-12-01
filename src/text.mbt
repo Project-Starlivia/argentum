@@ -6,17 +6,20 @@
 /// Splits the text into lines. A line break is LF or CRLF; a CR that is not
 /// followed by LF stays in its line. A leading U+FEFF is dropped.
 fn lines_of(text : String) -> Array[StringView] {
+  // `unsafe_view` only skips a check: it would refuse a line that starts
+  // with the second half of a surrogate pair. Such a line has to be read, so
+  // that it is reported as an error. `start` and `end` are inside the text.
   let lines : Array[StringView] = []
   let n = text.length()
   let mut start = if n > 0 && text.at(0) == '\u{FEFF}' { 1 } else { 0 }
   for i in start..<n {
     if text.at(i) == '\n' {
       let end = if i > start && text.at(i - 1) == '\r' { i - 1 } else { i }
-      lines.push(text.exact_view(start~, end~))
+      lines.push(text.unsafe_view(start~, end~))
       start = i + 1
     }
   }
-  lines.push(text.exact_view(start~, end=n))
+  lines.push(text.unsafe_view(start~, end=n))
   lines
 }
 
