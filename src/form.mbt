@@ -18,13 +18,13 @@ priv struct Form {
 /// Reads the part of a line before its value.
 /// `s[start:end]` is not empty and does not end with whitespace.
 fn read_form(
-  s : Array[Int32],
+  s : StringView,
   start : Int32,
   end : Int32,
   line : Int32,
 ) -> Form raise ParseError {
-  if s[start] == 0x2D {
-    let only_bang = end == start + 2 && s[start + 1] == 0x21
+  if s[start] == '-' {
+    let only_bang = end == start + 2 && s[start + 1] == '!'
     if end == start + 1 || only_bang {
       raise fail(
         EmptyItem,
@@ -35,7 +35,7 @@ fn read_form(
         help="write `- value`; the empty string is `- \"\"`",
       )
     }
-    if s[start + 1] != 0x20 {
+    if s[start + 1] != ' ' {
       raise fail(
         NoSpace,
         line,
@@ -49,7 +49,7 @@ fn read_form(
     while is_whitespace(s[at]) {
       at += 1
     }
-    if s[at] == 0x2D && (at + 1 == end || s[at + 1] == 0x20) {
+    if s[at] == '-' && (at + 1 == end || s[at + 1] == ' ') {
       raise fail(
         ItemInItem,
         line,
@@ -65,20 +65,20 @@ fn read_form(
     if is_lower(s[at]) {
       after = at + 1
       while after < end &&
-            (is_lower(s[after]) || is_digit(s[after]) || s[after] == 0x2D) {
+            (is_lower(s[after]) || is_digit(s[after]) || s[after] == '-') {
         after += 1
       }
     }
     if after > at && after < end {
       let name = Some(text_of(s, at, after))
       let (from, to) = (at, after + 1)
-      if s[after] == 0x21 && after + 1 == end {
+      if s[after] == '!' && after + 1 == end {
         return { item: true, name, from, to, value: None, bang: true, }
       }
-      if s[after] == 0x3A && after + 1 == end {
+      if s[after] == ':' && after + 1 == end {
         return { item: true, name, from, to, value: None, bang: false, }
       }
-      if s[after] == 0x3A && s[after + 1] == 0x20 {
+      if s[after] == ':' && s[after + 1] == ' ' {
         let mut value = after + 2
         while is_whitespace(s[value]) {
           value += 1
@@ -107,12 +107,12 @@ fn read_form(
   }
   let mut after = start + 1
   while after < end &&
-        (is_lower(s[after]) || is_digit(s[after]) || s[after] == 0x2D) {
+        (is_lower(s[after]) || is_digit(s[after]) || s[after] == '-') {
     after += 1
   }
   let name = Some(text_of(s, start, after))
   let (from, to) = (start, after + 1)
-  if after == end || (s[after] != 0x21 && s[after] != 0x3A) {
+  if after == end || (s[after] != '!' && s[after] != ':') {
     // Point at what follows the name, or at the name when nothing does.
     let (a, b) = if after == end { (start, after) } else { (after, after + 1) }
     raise fail(
@@ -124,7 +124,7 @@ fn read_form(
       help="write `name: value`, `name:`, or `name!`",
     )
   }
-  if s[after] == 0x21 {
+  if s[after] == '!' {
     if after + 1 != end {
       let mut rest = after + 1
       while is_whitespace(s[rest]) {
@@ -144,7 +144,7 @@ fn read_form(
   if after + 1 == end {
     return { item: false, name, from, to, value: None, bang: false, }
   }
-  if s[after + 1] != 0x20 {
+  if s[after + 1] != ' ' {
     raise fail(
       NoSpace,
       line,

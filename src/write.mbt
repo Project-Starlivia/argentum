@@ -123,11 +123,10 @@ fn indent(out : StringBuilder, depth : Int32) -> Unit {
 
 ///|
 fn check_name(name : String) -> Unit raise WriteError {
-  let n = name.length()
-  let mut ok = n > 0 && is_lower(name.at(0).to_int())
-  for i in 1..<n {
-    let c = name.at(i).to_int()
-    ok = ok && (is_lower(c) || is_digit(c) || c == 0x2D)
+  let mut ok = !name.is_empty()
+  for i in 0..<name.length() {
+    let c = name.at(i)
+    ok = ok && (is_lower(c) || (i > 0 && (is_digit(c) || c == '-')))
   }
   if !ok {
     raise WriteError("not a name: `\{name.escape()}`")

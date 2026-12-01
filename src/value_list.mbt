@@ -5,7 +5,7 @@
 /// its `]` and what it holds. Nested lists are kept on a stack of their own,
 /// not on the call stack, so deep nesting cannot overflow it.
 fn read_list(
-  s : Array[Int32],
+  s : StringView,
   start : Int32,
   end : Int32,
   line : Int32,
@@ -20,18 +20,18 @@ fn read_list(
     while i < end && is_whitespace(s[i]) {
       i += 1
     }
-    if !(opened && i < end && s[i] == 0x5D) {
-      if i < end && s[i] == 0x5B {
+    if !(opened && i < end && s[i] == ']') {
+      if i < end && s[i] == '[' {
         outer.push(items)
         items = []
         i += 1
         opened = true
         continue
       }
-      if i < end && s[i] == 0x22 {
+      if i < end && s[i] == '"' {
         let mut j = i + 1
-        while j < end && s[j] != 0x22 {
-          j += if s[j] == 0x5C { 2 } else { 1 }
+        while j < end && s[j] != '"' {
+          j += if s[j] == '\\' { 2 } else { 1 }
         }
         if j >= end {
           raise fail(
@@ -47,8 +47,8 @@ fn read_list(
         i = j + 1
       } else {
         let from = i
-        while i < end && s[i] != 0x2C && s[i] != 0x5D {
-          if s[i] == 0x5B {
+        while i < end && s[i] != ',' && s[i] != ']' {
+          if s[i] == '[' {
             raise fail(
               ListBracket,
               line,
@@ -92,14 +92,14 @@ fn read_list(
           help="add `]`, or quote the value if it is not a list",
         )
       }
-      if s[i] == 0x2C {
+      if s[i] == ',' {
         i += 1
         opened = false
         break
       }
-      if s[i] != 0x5D {
+      if s[i] != ']' {
         let mut after = i
-        while after < end && s[after] != 0x2C && s[after] != 0x5D {
+        while after < end && s[after] != ',' && s[after] != ']' {
           after += 1
         }
         while after > i + 1 && is_whitespace(s[after - 1]) {
