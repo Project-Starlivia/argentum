@@ -31,15 +31,15 @@ fn random_name(rng : Rng) -> String {
 }
 
 ///|
-/// Children that can be written under a node or an item: none, or one to four
+/// What can be written under a node or an item: none, or one to four
 /// of them. `budget` bounds how deep the tree below can go.
-fn random_children(rng : Rng, budget : Int32) -> @argentum.Children? {
+fn random_children(rng : Rng, budget : Int32) -> @argentum.Nodes? {
   if budget <= 0 || rng.below(3) == 0 {
     None
   } else if rng.below(2) == 0 {
     Some(Named(random_nodes(rng, budget - 1)))
   } else {
-    Some(List(random_items(rng, budget - 1)))
+    Some(Items(random_items(rng, budget - 1)))
   }
 }
 
@@ -53,7 +53,7 @@ fn random_nodes(rng : Rng, budget : Int32) -> Array[@argentum.Node] {
       { name, value: Some(random_value(rng)), children, line: 0, }
     } else if rng.below(6) == 0 {
       // `name: []`
-      { name, value: None, children: Some(List([])), line: 0, }
+      { name, value: None, children: Some(Items([])), line: 0, }
     } else {
       { name, value: None, children, line: 0, }
     }
@@ -95,9 +95,9 @@ test "round trip: random trees" {
   let rng = Rng::new(20261201)
   let failures : Array[String] = []
   for i = 0; i < 3000 && failures.length() < 5; i = i + 1 {
-    let tree : @argentum.Children = match rng.below(8) {
+    let tree : @argentum.Nodes = match rng.below(8) {
       0 => Named([])
-      1 | 2 | 3 => List(random_items(rng, 3))
+      1 | 2 | 3 => Items(random_items(rng, 3))
       _ => Named(random_nodes(rng, 3))
     }
     if round_trip(tree) is Some(problem) {
@@ -111,19 +111,19 @@ test "round trip: random trees" {
 fn node(
   name : String,
   value : String?,
-  children : @argentum.Children?,
+  children : @argentum.Nodes?,
 ) -> @argentum.Node {
   { name, value, children, line: 0, }
 }
 
 ///|
-fn item(value : String, children : @argentum.Children?) -> @argentum.Item {
+fn item(value : String, children : @argentum.Nodes?) -> @argentum.Item {
   Value(value, children~, line=0)
 }
 
 ///|
 test "write: the forms that are chosen" {
-  let tree : @argentum.Children = Named([
+  let tree : @argentum.Nodes = Named([
     node("a", Some("x # y"), None),
     node("b", Some(""), None),
     node("c", Some(" x"), None),
@@ -133,7 +133,7 @@ test "write: the forms that are chosen" {
     node("g", Some("C:\\Users"), None),
     node("h", Some("a\tb\u{1}"), None),
     node("i", None, None),
-    node("j", None, Some(List([]))),
+    node("j", None, Some(Items([]))),
     node(
       "k",
       Some("l1\nl2 \n\n\tz\"\\"),
@@ -143,9 +143,9 @@ test "write: the forms that are chosen" {
       "l",
       None,
       Some(
-        List([
+        Items([
           item("x", None),
-          item("a\nb", Some(List([item("- y", None)]))),
+          item("a\nb", Some(Items([item("- y", None)]))),
           Nested([Value("1"), Value("a,b"), Value(""), Nested([])], line=0),
         ]),
       ),
@@ -187,7 +187,7 @@ test "write: the forms that are chosen" {
 }
 
 ///|
-fn cannot_write(tree : @argentum.Children) -> Bool {
+fn cannot_write(tree : @argentum.Nodes) -> Bool {
   try @argentum.write(tree) catch {
     _ => true
   } noraise {
@@ -204,12 +204,12 @@ test "write: what the types allow but no text reads back as is an error" {
   assert_true(cannot_write(Named([node("a b", None, None)])))
   assert_true(cannot_write(Named([node("a:", None, None)])))
   // Empty children
-  assert_true(cannot_write(List([])))
+  assert_true(cannot_write(Items([])))
   assert_true(cannot_write(Named([node("a", None, Some(Named([])))])))
   assert_true(cannot_write(Named([node("a", Some("x"), Some(Named([])))])))
-  assert_true(cannot_write(Named([node("a", Some("x"), Some(List([])))])))
-  assert_true(cannot_write(List([item("x", Some(List([])))])))
-  assert_true(cannot_write(List([item("x", Some(Named([])))])))
+  assert_true(cannot_write(Named([node("a", Some("x"), Some(Items([])))])))
+  assert_true(cannot_write(Items([item("x", Some(Items([])))])))
+  assert_true(cannot_write(Items([item("x", Some(Named([])))])))
   // A lone surrogate
   let lone = StringBuilder()
   lone.write_string("a")

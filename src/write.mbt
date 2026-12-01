@@ -7,14 +7,14 @@
 /// - an empty list at the top level, or under a node or an item that has a value
 /// - `Named([])` anywhere but the top level
 /// - a value with a lone surrogate
-pub fn write(root : Children) -> String raise WriteError {
+pub fn write(root : Nodes) -> String raise WriteError {
   let out = StringBuilder()
   match root {
     Named(nodes) =>
       for node in nodes {
         write_node(out, node, 0)
       }
-    List(items) => {
+    Items(items) => {
       if items.is_empty() {
         raise WriteError("the top level cannot be an empty list")
       }
@@ -42,7 +42,7 @@ fn write_node(
       out.write_char('\n')
       write_children(out, children, depth + 1)
     }
-    (None, Some(List([]))) => out.write_string(": []\n")
+    (None, Some(Items([]))) => out.write_string(": []\n")
     (None, Some(_) as children) => {
       out.write_string(":\n")
       write_children(out, children, depth + 1)
@@ -76,14 +76,14 @@ fn write_item(
 /// Writes what is under a node or an item, on lines of their own.
 fn write_children(
   out : StringBuilder,
-  children : Children?,
+  children : Nodes?,
   depth : Int32,
 ) -> Unit raise WriteError {
   match children {
     None => ()
     Some(Named([])) =>
       raise WriteError("named children cannot be empty; use `None`")
-    Some(List([])) =>
+    Some(Items([])) =>
       raise WriteError(
         "an empty list can only be under a named node without a value",
       )
@@ -91,7 +91,7 @@ fn write_children(
       for node in nodes {
         write_node(out, node, depth)
       }
-    Some(List(items)) =>
+    Some(Items(items)) =>
       for item in items {
         write_item(out, item, depth)
       }

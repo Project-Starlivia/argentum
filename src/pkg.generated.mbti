@@ -2,11 +2,11 @@
 package "starlivia/argentum"
 
 // Values
-pub fn parse(Bytes) -> Children raise ParseError
+pub fn parse(Bytes) -> Nodes raise ParseError
 
-pub fn parse_string(String) -> Children raise ParseError
+pub fn parse_string(String) -> Nodes raise ParseError
 
-pub fn write(Children) -> String raise WriteError
+pub fn write(Nodes) -> String raise WriteError
 
 // Errors
 pub(all) suberror ParseError {
@@ -20,12 +20,6 @@ pub(all) suberror WriteError {
 pub impl Show for WriteError
 
 // Types and methods
-#derive(Eq)
-pub(all) enum Children {
-  Named(Array[Node])
-  List(Array[Item])
-}
-
 #derive(Eq)
 pub(all) enum ErrorCode {
   BadUtf8
@@ -57,7 +51,7 @@ pub(all) enum Inline {
 
 #derive(Eq)
 pub(all) enum Item {
-  Value(String, children~ : Children?, line~ : Int32)
+  Value(String, children~ : Nodes?, line~ : Int32)
   Nested(Array[Inline], line~ : Int32)
 }
 
@@ -65,8 +59,14 @@ pub(all) enum Item {
 pub(all) struct Node {
   name : String
   value : String?
-  children : Children?
+  children : Nodes?
   line : Int32
+}
+
+#derive(Eq)
+pub(all) enum Nodes {
+  Named(Array[Node])
+  Items(Array[Item])
 }
 
 // Type aliases

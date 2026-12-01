@@ -35,7 +35,7 @@ fn[T] Rng::pick(self : Rng, from : Array[T]) -> T {
 
 ///|
 /// Whether two trees are the same, line numbers aside.
-fn same_tree(a : @argentum.Children, b : @argentum.Children) -> Bool {
+fn same_tree(a : @argentum.Nodes, b : @argentum.Nodes) -> Bool {
   match (a, b) {
     (Named(x), Named(y)) => {
       if x.length() != y.length() {
@@ -50,7 +50,7 @@ fn same_tree(a : @argentum.Children, b : @argentum.Children) -> Bool {
       }
       true
     }
-    (List(x), List(y)) => {
+    (Items(x), Items(y)) => {
       if x.length() != y.length() {
         return false
       }
@@ -72,7 +72,7 @@ fn same_tree(a : @argentum.Children, b : @argentum.Children) -> Bool {
 }
 
 ///|
-fn same_children(a : @argentum.Children?, b : @argentum.Children?) -> Bool {
+fn same_children(a : @argentum.Nodes?, b : @argentum.Nodes?) -> Bool {
   match (a, b) {
     (None, None) => true
     (Some(x), Some(y)) => same_tree(x, y)
@@ -108,7 +108,7 @@ fn utf8(text : String) -> Bytes {
 ///|
 /// Writes the tree and reads it back, as a string and as bytes.
 /// Returns what went wrong, if anything.
-fn round_trip(tree : @argentum.Children) -> String? {
+fn round_trip(tree : @argentum.Nodes) -> String? {
   let text = try @argentum.write(tree) catch {
     error => return Some("cannot be written: \{error}")
   } noraise {
@@ -140,7 +140,7 @@ fn round_trip(tree : @argentum.Children) -> String? {
 ///|
 /// The tree as JSON, in the shape of the .json files in tests/: every node is
 /// an object with `name`, `value`, `children` or `list`, and `line`.
-fn tree_json(root : @argentum.Children) -> Json {
+fn tree_json(root : @argentum.Nodes) -> Json {
   let object : Map[String, Json] = Map([])
   put_children(object, Some(root))
   Json::object(object)
@@ -149,12 +149,12 @@ fn tree_json(root : @argentum.Children) -> Json {
 ///|
 fn put_children(
   object : Map[String, Json],
-  children : @argentum.Children?,
+  children : @argentum.Nodes?,
 ) -> Unit {
   match children {
     None => ()
     Some(Named(nodes)) => object["children"] = Json::array(nodes.map(node_json))
-    Some(List(items)) => object["list"] = Json::array(items.map(item_json))
+    Some(Items(items)) => object["list"] = Json::array(items.map(item_json))
   }
 }
 

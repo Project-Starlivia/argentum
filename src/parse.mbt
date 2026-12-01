@@ -7,7 +7,7 @@ priv struct Frame {
   line : Int32
   depth : Int32
   mut value : String?
-  mut children : Children?
+  mut children : Nodes?
   /// The value list of an item, `- [a, b]`.
   mut nested : Array[Inline]?
   needs_children : Bool
@@ -39,18 +39,18 @@ fn error(code : ErrorCode, line : Int32, message : String) -> ParseError {
 
 ///|
 /// Reads a file given as UTF-8 bytes.
-pub fn parse(input : Bytes) -> Children raise ParseError {
+pub fn parse(input : Bytes) -> Nodes raise ParseError {
   parse_lines(decode_bytes(input))
 }
 
 ///|
 /// Reads a file given as a string.
-pub fn parse_string(input : String) -> Children raise ParseError {
+pub fn parse_string(input : String) -> Nodes raise ParseError {
   parse_lines(decode_string(input))
 }
 
 ///|
-fn parse_lines(lines : Array[Array[Int32]]) -> Children raise ParseError {
+fn parse_lines(lines : Array[Array[Int32]]) -> Nodes raise ParseError {
   let root : Frame = {
     name: None,
     line: 0,
@@ -142,9 +142,9 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Children raise ParseError {
     // The parent learns which kind of children it has. The node itself joins
     // them when it is closed.
     match (parent.children, form.name) {
-      (None, None) => parent.children = Some(List([]))
+      (None, None) => parent.children = Some(Items([]))
       (None, Some(_)) => parent.children = Some(Named([]))
-      (Some(List(_)), None) | (Some(Named(_)), Some(_)) => ()
+      (Some(Items(_)), None) | (Some(Named(_)), Some(_)) => ()
       _ =>
         raise error(Mixed, line, "list items and named nodes cannot be mixed")
     }
@@ -192,7 +192,7 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Children raise ParseError {
             },
           )
         }
-        frame.children = Some(List(items))
+        frame.children = Some(Items(items))
       }
     } else {
       frame.value = Some(text_of(s, start, end))
@@ -232,9 +232,9 @@ fn close(stack : Array[Frame]) -> Unit raise ParseError {
   match (stack[stack.length() - 1].children, frame.name, frame.nested, value) {
     (Some(Named(nodes)), Some(name), _, _) =>
       nodes.push({ name, value, children, line, })
-    (Some(List(items)), None, Some(list), _) =>
+    (Some(Items(items)), None, Some(list), _) =>
       items.push(Item::Nested(list, line~))
-    (Some(List(items)), None, None, Some(value)) =>
+    (Some(Items(items)), None, None, Some(value)) =>
       items.push(Item::Value(value, children~, line~))
     _ => abort("a frame that does not fit its parent")
   }

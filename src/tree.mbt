@@ -1,11 +1,12 @@
 ///|
-/// What is under a node, and the top level of a file.
+/// A sequence of nodes: the top level of a file, or the children of a node.
+/// They are all named, or all items of a list.
 #derive(Eq)
-pub(all) enum Children {
+pub(all) enum Nodes {
   /// Named nodes. Empty only for the top level of a file without nodes.
   Named(Array[Node])
-  /// A list. `name: []` gives an empty one.
-  List(Array[Item])
+  /// The items of a list. `name: []` gives an empty one.
+  Items(Array[Item])
 }
 
 ///|
@@ -15,7 +16,7 @@ pub(all) enum Children {
 pub(all) struct Node {
   name : String
   value : String?
-  children : Children?
+  children : Nodes?
   /// The line the node starts on, counted from 1.
   line : Int32
 }
@@ -25,7 +26,7 @@ pub(all) struct Node {
 #derive(Eq)
 pub(all) enum Item {
   /// `- value`. It can have children, like `name: value`.
-  Value(String, children~ : Children?, line~ : Int32)
+  Value(String, children~ : Nodes?, line~ : Int32)
   /// `- [a, b]`: an item that is itself a list, written as a value list.
   Nested(Array[Inline], line~ : Int32)
 }
