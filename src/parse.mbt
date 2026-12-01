@@ -69,8 +69,8 @@ fn read_block(
   depth : Int32,
   below : Below,
 ) -> Block? raise ParseError {
-  let named : Array[Named] = []
-  let items : Array[ListItem] = []
+  // What has been read so far. It is named lines or a list, never both.
+  let mut block : Block? = None
   while true {
     guard lines.peek() is Some(l) else { break }
     let s = l.text
@@ -137,43 +137,62 @@ fn read_block(
           help="a line written with a value list has nothing below it",
         )
     }
-    let list_item = !(kind is Named(_))
-    if list_item && !named.is_empty() {
-      raise fail(
-        Mixed,
-        l.number,
-        depth,
-        l.end,
-        "a list item among lines without `- `",
-        help="the lines of one block all start with `- `, or none does",
-      )
-    }
-    if !list_item && !items.is_empty() {
-      raise fail(
-        Mixed,
-        l.number,
-        depth,
-        l.end,
-        "a line without `- ` among list items",
-        help="the lines of one block all start with `- `, or none does",
-      )
+    // The first line decides which kind of block this is. The others agree.
+    match (block, kind) {
+      (Some(Named(_)), NamedListItem(_) | UnnamedListItem(_)) =>
+        raise fail(
+          Mixed,
+          l.number,
+          depth,
+          l.end,
+          "a list item among lines without `- `",
+          help="the lines of one block all start with `- `, or none does",
+        )
+      (Some(List(_)), Named(_)) =>
+        raise fail(
+          Mixed,
+          l.number,
+          depth,
+          l.end,
+          "a line without `- ` among list items",
+          help="the lines of one block all start with `- `, or none does",
+        )
+      _ => ()
     }
     // The line is this block's. Take it, and read it with what is below it.
     lines.at += 1
     lines.last_depth = depth
-    match kind {
-      Named(form) => named.push(read_named(lines, l, form))
+    block = match kind {
+      Named(form) => with_named(block, read_named(lines, l, form))
       NamedListItem(form) =>
-        items.push(ListItem::Named(read_named(lines, l, form)))
-      UnnamedListItem(start) => items.push(read_unnamed(lines, l, start))
+        with_item(block, ListItem::Named(read_named(lines, l, form)))
+      UnnamedListItem(start) => with_item(block, read_unnamed(lines, l, start))
     }
   }
-  if !named.is_empty() {
-    Some(Named(named))
-  } else if !items.is_empty() {
-    Some(List(items))
-  } else {
-    None
+  block
+}
+
+///|
+/// The block with one more named line. It starts the block if there is none.
+fn with_named(block : Block?, named : Named) -> Block? {
+  match block {
+    Some(Named(all)) => {
+      all.push(named)
+      block
+    }
+    _ => Some(Named([named]))
+  }
+}
+
+///|
+/// The block with one more list item. It starts the block if there is none.
+fn with_item(block : Block?, item : ListItem) -> Block? {
+  match block {
+    Some(List(all)) => {
+      all.push(item)
+      block
+    }
+    _ => Some(List([item]))
   }
 }
 
