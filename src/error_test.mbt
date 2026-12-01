@@ -100,8 +100,7 @@ test "error: the place of each kind of error" {
   assert_eq(place(lone.to_string()), "bad-char 2:4+1")
   // The same at the start of a line, which once stopped the parser.
   let first = StringBuilder()
-  first.write_string("a: 1
-")
+  first.write_string("a: 1\n")
   first.write_char((0xDC00).unsafe_to_char())
   first.write_string("b: 2")
   assert_eq(place(first.to_string()), "bad-char 2:1+1")
