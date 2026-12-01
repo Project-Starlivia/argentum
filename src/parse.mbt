@@ -62,15 +62,9 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Block raise ParseError {
 
   for i, s in lines {
     let line = i + 1
-    let mut end = s.length()
-    check_chars(s, end, line)
-    while end > 0 && is_whitespace(s[end - 1]) {
-      end -= 1
-    }
-    let mut depth = 0
-    while depth < end && s[depth] == 0x09 {
-      depth += 1
-    }
+    check_chars(s, line)
+    let end = content_end(s)
+    let depth = leading_tabs(s, end)
 
     if open is Some(quote) {
       if end == 0 {
