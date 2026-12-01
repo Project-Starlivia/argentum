@@ -6,9 +6,9 @@ import {
 }
 
 // Values
-pub fn parse(String) -> Block raise ParseError
+pub fn parse(String) -> Array[Block] raise ParseError
 
-pub fn write(Block) -> String raise WriteError
+pub fn write(Array[Block]) -> String raise WriteError
 
 // Errors
 #derive(Eq, @debug.Debug)

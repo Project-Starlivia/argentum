@@ -1,27 +1,27 @@
 ///|
-/// Writes a tree as `.ag` text. Reading the text back gives the same tree,
-/// except for the line numbers. What the types still allow but no text reads
-/// back as is an error:
+/// Writes the blocks of a file as `.ag` text, with a blank line between
+/// them. Reading the text back gives the same blocks, except for the line
+/// numbers. What the types still allow but no text reads back as is an error:
 ///
 /// - a name that is not a name
-/// - `List([])`: an empty list is written as the inline list `[]`
-/// - `Named([])` anywhere but the top level
+/// - an empty block: `Named([])` or `List([])`. An empty list is the value
+///   list `[]`, and a file without lines has no blocks
+/// - two blocks of the same kind in a row at the top level: they would be
+///   read back as one
 /// - a value with half of a surrogate pair
-pub fn write(root : Block) -> String raise WriteError {
+pub fn write(file : Array[Block]) -> String raise WriteError {
   let out = StringBuilder()
-  match root {
-    Named(lines) =>
-      for named in lines {
-        write_named(out, named, 0)
-      }
-    List(items) => {
-      if items.is_empty() {
-        raise WriteError("the top level cannot be an empty list")
-      }
-      for item in items {
-        write_list_item(out, item, 0)
+  for i, block in file {
+    if i > 0 {
+      match (file[i - 1], block) {
+        (Named(_), Named(_)) | (List(_), List(_)) =>
+          raise WriteError(
+            "two blocks of the same kind in a row would be read back as one",
+          )
+        _ => out.write_char('\n')
       }
     }
+    write_below(out, Some(block), 0)
   }
   out.to_string()
 }

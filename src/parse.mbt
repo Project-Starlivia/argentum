@@ -48,36 +48,35 @@ priv enum Right {
 }
 
 ///|
-/// Reads the text of a file.
+/// Reads the text of a file: its blocks, in order.
+///
+/// At the top level, lines with a name and list items can follow each other.
+/// Each run of one kind is a block, so two blocks next to each other are
+/// never of the same kind. A file without lines has no blocks.
 ///
 /// Turning the bytes of a file into text is left to the caller: decode them as
 /// UTF-8, and reject bytes that are not UTF-8 instead of replacing them.
 /// A U+FEFF at the very start, the BOM, is ignored.
-pub fn parse(input : String) -> Block raise ParseError {
+pub fn parse(input : String) -> Array[Block] raise ParseError {
   let lines : Lines = { all: split_lines(input), at: 0, last_depth: -1, }
-  match read_block(lines, 0, Anything) {
-    Some(block) => block
-    None => Named([])
+  let blocks : Array[Block] = []
+  while true {
+    guard read_run(lines, 0, Anything) is Some(block) else { break }
+    blocks.push(block)
   }
+  blocks
 }
 
 ///|
-/// Reads the block that is `depth` tabs deep: a run of lines with a name, or
-/// a list. `None` if no line is that deep.
+/// Reads what is below a line: the one block that is `depth` tabs deep.
+/// `None` if no line is that deep. Its lines are all of one kind.
 fn read_block(
   lines : Lines,
   depth : Int32,
   below : Below,
 ) -> Block? raise ParseError {
-  // The first line says which kind of block this is.
-  guard next_in_block(lines, depth, below) is Some((_, first)) else {
-    return None
-  }
-  let block : Block = match first {
-    Named(_) => Named(read_named_lines(lines, depth))
-    NamedListItem(_) | UnnamedListItem(_) => List(read_list_items(lines, depth))
-  }
-  // The run has ended. A line that is still in this block is of the other kind.
+  guard read_run(lines, depth, below) is Some(block) else { return None }
+  // The run has ended. A line that is still this deep is of the other kind.
   if next_in_block(lines, depth, Anything) is Some((l, kind)) {
     raise fail(
       Mixed,
@@ -89,10 +88,32 @@ fn read_block(
       } else {
         "a list item among lines without `- `"
       },
-      help="the lines of one block all start with `- `, or none does",
+      help="below a line, the lines all start with `- `, or none does",
     )
   }
   Some(block)
+}
+
+///|
+/// Reads a run of lines of one kind that are `depth` tabs deep: lines with a
+/// name, or list items. It stops where the kind changes. `None` if no line
+/// is that deep.
+fn read_run(
+  lines : Lines,
+  depth : Int32,
+  below : Below,
+) -> Block? raise ParseError {
+  // The first line says which kind of run this is.
+  guard next_in_block(lines, depth, below) is Some((_, first)) else {
+    return None
+  }
+  Some(
+    match first {
+      Named(_) => Named(read_named_lines(lines, depth))
+      NamedListItem(_) | UnnamedListItem(_) =>
+        List(read_list_items(lines, depth))
+    },
+  )
 }
 
 ///|
