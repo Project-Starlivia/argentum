@@ -1,31 +1,27 @@
 ///|
 /// Writes a tree as `.ag` text. Reading the text back gives the same tree,
-/// except for the line numbers. A tree that no text reads back as is an error:
+/// except for the line numbers. What the types still allow but no text reads
+/// back as is an error:
 ///
-/// - a name that is not a name, a list item with a name, a named node without one
-/// - `Named([])` anywhere but the top level; `Absent` or `List([])` at the top level
-/// - an empty list under a node or an item that has a value
-/// - a list item without a value, unless it is a list of plain values and such lists
+/// - a name that is not a name
+/// - an empty list at the top level, or under a node or an item that has a value
+/// - `Named([])` anywhere but the top level
 /// - a value with a lone surrogate
 pub fn write(root : Children) -> String raise WriteError {
   let out = StringBuilder()
   match root {
     Named(nodes) =>
       for node in nodes {
-        write_node(out, node, 0, true)
+        write_node(out, node, 0)
       }
     List(items) => {
       if items.is_empty() {
         raise WriteError("the top level cannot be an empty list")
       }
       for item in items {
-        write_node(out, item, 0, false)
+        write_item(out, item, 0)
       }
     }
-    Absent =>
-      raise WriteError(
-        "the top level is named nodes or a list; an empty file is `Named([])`",
-      )
   }
   out.to_string()
 }
@@ -35,71 +31,70 @@ fn write_node(
   out : StringBuilder,
   node : Node,
   depth : Int32,
-  named : Bool,
 ) -> Unit raise WriteError {
   indent(out, depth)
-  match (node.name, named) {
-    (Some(name), true) => {
-      check_name(name)
-      out.write_string(name)
-    }
-    (None, false) => out.write_char('-')
-    (Some(name), false) => raise WriteError("list item with a name: `\{name}`")
-    (None, true) => raise WriteError("named node without a name")
-  }
+  check_name(node.name)
+  out.write_string(node.name)
   match (node.value, node.children) {
     (Some(value), children) => {
-      out.write_string(if named { ": " } else { " " })
+      out.write_string(": ")
       write_value(out, value, depth)
       out.write_char('\n')
-      match children {
-        Absent => ()
-        Named(nodes) => write_children(out, nodes, depth + 1, true)
-        List(items) => write_children(out, items, depth + 1, false)
-      }
+      write_children(out, children, depth + 1)
     }
-    (None, List(items)) =>
-      if named && !items.is_empty() {
-        out.write_string(":\n")
-        write_children(out, items, depth + 1, false)
-      } else {
-        // `name: []`, and `- [a, b]`: an item has to have something after `- `.
-        out.write_string(if named { ": " } else { " " })
-        write_value_list(out, items)
-        out.write_char('\n')
-      }
-    (None, Named(nodes)) => {
-      if !named {
-        raise WriteError(
-          "a list item without a value cannot have named children",
-        )
-      }
+    (None, Some(List([]))) => out.write_string(": []\n")
+    (None, Some(_) as children) => {
       out.write_string(":\n")
-      write_children(out, nodes, depth + 1, true)
+      write_children(out, children, depth + 1)
     }
-    (None, Absent) => {
-      if !named {
-        raise WriteError("a list item needs a value")
-      }
-      out.write_string("!\n")
+    (None, None) => out.write_string("!\n")
+  }
+}
+
+///|
+fn write_item(
+  out : StringBuilder,
+  item : Item,
+  depth : Int32,
+) -> Unit raise WriteError {
+  indent(out, depth)
+  out.write_string("- ")
+  match item {
+    Value(value, children~, ..) => {
+      write_value(out, value, depth)
+      out.write_char('\n')
+      write_children(out, children, depth + 1)
+    }
+    Nested(list, ..) => {
+      write_value_list(out, list)
+      out.write_char('\n')
     }
   }
 }
 
 ///|
+/// Writes what is under a node or an item, on lines of their own.
 fn write_children(
   out : StringBuilder,
-  nodes : Array[Node],
+  children : Children?,
   depth : Int32,
-  named : Bool,
 ) -> Unit raise WriteError {
-  if nodes.is_empty() {
-    raise WriteError(
-      "children cannot be empty here; use `Absent`, or `List([])` under a named node without a value",
-    )
-  }
-  for node in nodes {
-    write_node(out, node, depth, named)
+  match children {
+    None => ()
+    Some(Named([])) =>
+      raise WriteError("named children cannot be empty; use `None`")
+    Some(List([])) =>
+      raise WriteError(
+        "an empty list can only be under a named node without a value",
+      )
+    Some(Named(nodes)) =>
+      for node in nodes {
+        write_node(out, node, depth)
+      }
+    Some(List(items)) =>
+      for item in items {
+        write_item(out, item, depth)
+      }
   }
 }
 
@@ -229,22 +224,18 @@ fn write_escaped(
 }
 
 ///|
-/// Writes items as a value list, `[a, "b c", [d]]`.
+/// Writes a value list, `[a, "b c", [d]]`.
 fn write_value_list(
   out : StringBuilder,
-  items : Array[Node],
+  list : Array[Inline],
 ) -> Unit raise WriteError {
   out.write_char('[')
-  for i = 0; i < items.length(); i = i + 1 {
+  for i = 0; i < list.length(); i = i + 1 {
     if i > 0 {
       out.write_string(", ")
     }
-    let item = items[i]
-    if item.name is Some(name) {
-      raise WriteError("list item with a name: `\{name}`")
-    }
-    match (item.value, item.children) {
-      (Some(value), Absent) => {
+    match list[i] {
+      Value(value) => {
         let s = value_scalars(value)
         if is_plain_item(s) {
           out.write_string(value)
@@ -254,12 +245,7 @@ fn write_value_list(
           out.write_char('"')
         }
       }
-      (None, List(inner)) => write_value_list(out, inner)
-      (None, _) => raise WriteError("a list item needs a value")
-      (Some(_), _) =>
-        raise WriteError(
-          "a list item without a value can only hold items that have no children",
-        )
+      Nested(inner) => write_value_list(out, inner)
     }
   }
   out.write_char(']')

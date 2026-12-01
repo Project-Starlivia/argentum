@@ -1,22 +1,39 @@
 ///|
-/// What is under a node, or at the top level of a file.
+/// What is under a node, and the top level of a file.
 #derive(Eq)
 pub(all) enum Children {
-  /// Nothing.
-  Absent
   /// Named nodes. Empty only for the top level of a file without nodes.
   Named(Array[Node])
-  /// List items: nodes without a name. `[]` gives an empty list.
-  List(Array[Node])
+  /// A list. `name: []` gives an empty one.
+  List(Array[Item])
 }
 
 ///|
-/// A node of the tree. A list item is a node without a name.
+/// A node with a name: `name: value`, `name:`, or `name!`.
 #derive(Eq)
 pub(all) struct Node {
-  name : String?
+  name : String
   value : String?
-  children : Children
+  children : Children?
   /// The line the node starts on, counted from 1.
   line : Int32
+}
+
+///|
+/// An item of a list: a node without a name.
+#derive(Eq)
+pub(all) enum Item {
+  /// `- value`. It can have children, like `name: value`.
+  Value(String, children~ : Children?, line~ : Int32)
+  /// `- [a, b]`: an item that is itself a list, written as a value list.
+  Nested(Array[Inline], line~ : Int32)
+}
+
+///|
+/// What a value list holds below its first level: values, and such lists.
+/// Everything in it is on the line of the item it belongs to.
+#derive(Eq)
+pub(all) enum Inline {
+  Value(String)
+  Nested(Array[Inline])
 }

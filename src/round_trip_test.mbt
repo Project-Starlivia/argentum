@@ -31,73 +31,63 @@ fn random_name(rng : Rng) -> String {
 }
 
 ///|
-/// One to four nodes. `budget` bounds how deep the tree below them can go.
-fn random_nodes(
-  rng : Rng,
-  budget : Int32,
-  named : Bool,
-) -> Array[@argentum.Node] {
+/// Children that can be written under a node or an item: none, or one to four
+/// of them. `budget` bounds how deep the tree below can go.
+fn random_children(rng : Rng, budget : Int32) -> @argentum.Children? {
+  if budget <= 0 || rng.below(3) == 0 {
+    None
+  } else if rng.below(2) == 0 {
+    Some(Named(random_nodes(rng, budget - 1)))
+  } else {
+    Some(List(random_items(rng, budget - 1)))
+  }
+}
+
+///|
+fn random_nodes(rng : Rng, budget : Int32) -> Array[@argentum.Node] {
   let nodes : Array[@argentum.Node] = []
   for i = 1 + rng.below(4); i > 0; i = i - 1 {
-    nodes.push(random_node(rng, budget, named))
+    let name = random_name(rng)
+    let children = random_children(rng, budget)
+    let node : @argentum.Node = if rng.below(3) > 0 {
+      { name, value: Some(random_value(rng)), children, line: 0, }
+    } else if rng.below(6) == 0 {
+      // `name: []`
+      { name, value: None, children: Some(List([])), line: 0, }
+    } else {
+      { name, value: None, children, line: 0, }
+    }
+    nodes.push(node)
   }
   nodes
 }
 
 ///|
-/// A node that can be written: see the list at `@argentum.write`.
-fn random_node(rng : Rng, budget : Int32, named : Bool) -> @argentum.Node {
-  let name = if named { Some(random_name(rng)) } else { None }
-  let leaf = budget <= 0 || rng.below(3) == 0
-  let below : @argentum.Children = if leaf {
-    Absent
-  } else if rng.below(2) == 0 {
-    Named(random_nodes(rng, budget - 1, true))
-  } else {
-    List(random_nodes(rng, budget - 1, false))
-  }
-  if rng.below(3) > 0 {
-    return { name, value: Some(random_value(rng)), children: below, line: 0, }
-  }
-  // Without a value.
-  if named {
-    let children : @argentum.Children = if rng.below(6) == 0 {
-      List([])
+fn random_items(rng : Rng, budget : Int32) -> Array[@argentum.Item] {
+  let items : Array[@argentum.Item] = []
+  for i = 1 + rng.below(4); i > 0; i = i - 1 {
+    if rng.below(4) == 0 {
+      items.push(Nested(random_value_list(rng, budget), line=0))
     } else {
-      below
-    }
-    return { name, value: None, children, line: 0, }
-  }
-  {
-    name,
-    value: None,
-    children: List(random_value_list(rng, budget)),
-    line: 0,
-  }
-}
-
-///|
-/// Items that a value list can hold: values, and such lists.
-fn random_value_list(rng : Rng, budget : Int32) -> Array[@argentum.Node] {
-  let items : Array[@argentum.Node] = []
-  for i = rng.below(4); i > 0; i = i - 1 {
-    if budget > 0 && rng.below(4) == 0 {
-      items.push({
-        name: None,
-        value: None,
-        children: List(random_value_list(rng, budget - 1)),
-        line: 0,
-      })
-    } else {
-      items.push({
-        name: None,
-        value: Some(random_value(rng)),
-        children: Absent,
-        line: 0,
-      })
+      items.push(
+        Value(random_value(rng), children=random_children(rng, budget), line=0),
+      )
     }
   }
   items
+}
+
+///|
+fn random_value_list(rng : Rng, budget : Int32) -> Array[@argentum.Inline] {
+  let list : Array[@argentum.Inline] = []
+  for i = rng.below(4); i > 0; i = i - 1 {
+    if budget > 0 && rng.below(4) == 0 {
+      list.push(Nested(random_value_list(rng, budget - 1)))
+    } else {
+      list.push(Value(random_value(rng)))
+    }
+  }
+  list
 }
 
 ///|
@@ -107,8 +97,8 @@ test "round trip: random trees" {
   for i = 0; i < 3000 && failures.length() < 5; i = i + 1 {
     let tree : @argentum.Children = match rng.below(8) {
       0 => Named([])
-      1 | 2 | 3 => List(random_nodes(rng, 3, false))
-      _ => Named(random_nodes(rng, 3, true))
+      1 | 2 | 3 => List(random_items(rng, 3))
+      _ => Named(random_nodes(rng, 3))
     }
     if round_trip(tree) is Some(problem) {
       failures.push("tree \{i} \{tree_json(tree).stringify()}: \{problem}")
@@ -118,53 +108,47 @@ test "round trip: random trees" {
 }
 
 ///|
-fn named(
+fn node(
   name : String,
   value : String?,
-  children : @argentum.Children,
+  children : @argentum.Children?,
 ) -> @argentum.Node {
-  { name: Some(name), value, children, line: 0, }
+  { name, value, children, line: 0, }
 }
 
 ///|
-fn item(value : String?, children : @argentum.Children) -> @argentum.Node {
-  { name: None, value, children, line: 0, }
+fn item(value : String, children : @argentum.Children?) -> @argentum.Item {
+  Value(value, children~, line=0)
 }
 
 ///|
 test "write: the forms that are chosen" {
   let tree : @argentum.Children = Named([
-    named("a", Some("x # y"), Absent),
-    named("b", Some(""), Absent),
-    named("c", Some(" x"), Absent),
-    named("d", Some("\"x\""), Absent),
-    named("e", Some("[x]"), Absent),
-    named("f", Some("\"x\" y [z"), Absent),
-    named("g", Some("C:\\Users"), Absent),
-    named("h", Some("a\tb\u{1}"), Absent),
-    named("i", None, Absent),
-    named("j", None, List([])),
-    named(
+    node("a", Some("x # y"), None),
+    node("b", Some(""), None),
+    node("c", Some(" x"), None),
+    node("d", Some("\"x\""), None),
+    node("e", Some("[x]"), None),
+    node("f", Some("\"x\" y [z"), None),
+    node("g", Some("C:\\Users"), None),
+    node("h", Some("a\tb\u{1}"), None),
+    node("i", None, None),
+    node("j", None, Some(List([]))),
+    node(
       "k",
       Some("l1\nl2 \n\n\tz\"\\"),
-      Named([named("n", Some("\n"), Absent)]),
+      Some(Named([node("n", Some("\n"), None)])),
     ),
-    named(
+    node(
       "l",
       None,
-      List([
-        item(Some("x"), Absent),
-        item(Some("a\nb"), List([item(Some("- y"), Absent)])),
-        item(
-          None,
-          List([
-            item(Some("1"), Absent),
-            item(Some("a,b"), Absent),
-            item(Some(""), Absent),
-            item(None, List([])),
-          ]),
-        ),
-      ]),
+      Some(
+        List([
+          item("x", None),
+          item("a\nb", Some(List([item("- y", None)]))),
+          Nested([Value("1"), Value("a,b"), Value(""), Nested([])], line=0),
+        ]),
+      ),
     ),
   ])
   let expected =
@@ -212,38 +196,23 @@ fn cannot_write(tree : @argentum.Children) -> Bool {
 }
 
 ///|
-test "write: a tree that no text reads back as is an error" {
-  let leaf = item(Some("x"), Absent)
-  // The top level
-  assert_true(cannot_write(Absent))
-  assert_true(cannot_write(List([])))
+test "write: what the types allow but no text reads back as is an error" {
   // Names
-  assert_true(cannot_write(Named([named("", None, Absent)])))
-  assert_true(cannot_write(Named([named("A", None, Absent)])))
-  assert_true(cannot_write(Named([named("1a", None, Absent)])))
-  assert_true(cannot_write(Named([named("a b", None, Absent)])))
-  assert_true(cannot_write(Named([named("a:", None, Absent)])))
-  assert_true(cannot_write(Named([leaf])))
-  assert_true(cannot_write(List([named("a", Some("x"), Absent)])))
-  assert_true(
-    cannot_write(Named([named("a", None, List([named("b", None, Absent)]))])),
-  )
+  assert_true(cannot_write(Named([node("", None, None)])))
+  assert_true(cannot_write(Named([node("A", None, None)])))
+  assert_true(cannot_write(Named([node("1a", None, None)])))
+  assert_true(cannot_write(Named([node("a b", None, None)])))
+  assert_true(cannot_write(Named([node("a:", None, None)])))
   // Empty children
-  assert_true(cannot_write(Named([named("a", None, Named([]))])))
-  assert_true(cannot_write(Named([named("a", Some("x"), Named([]))])))
-  assert_true(cannot_write(Named([named("a", Some("x"), List([]))])))
-  assert_true(cannot_write(List([item(Some("x"), List([]))])))
-  // Items without a value
-  assert_true(cannot_write(List([item(None, Absent)])))
-  assert_true(
-    cannot_write(List([item(None, Named([named("a", None, Absent)]))])),
-  )
-  assert_true(
-    cannot_write(List([item(None, List([item(Some("x"), List([leaf]))]))])),
-  )
+  assert_true(cannot_write(List([])))
+  assert_true(cannot_write(Named([node("a", None, Some(Named([])))])))
+  assert_true(cannot_write(Named([node("a", Some("x"), Some(Named([])))])))
+  assert_true(cannot_write(Named([node("a", Some("x"), Some(List([])))])))
+  assert_true(cannot_write(List([item("x", Some(List([])))])))
+  assert_true(cannot_write(List([item("x", Some(Named([])))])))
   // A lone surrogate
   let lone = StringBuilder()
   lone.write_string("a")
   lone.write_char((0xD800).unsafe_to_char())
-  assert_true(cannot_write(Named([named("a", Some(lone.to_string()), Absent)])))
+  assert_true(cannot_write(Named([node("a", Some(lone.to_string()), None)])))
 }

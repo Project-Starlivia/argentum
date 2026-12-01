@@ -1,14 +1,18 @@
 ///|
-/// A node that is still being read. It becomes a `Node` once a line shows
-/// that nothing more belongs to it.
+/// A node or an item that is still being read. It becomes a `Node` or an
+/// `Item` once a line shows that nothing more belongs to it.
 priv struct Frame {
+  /// `None` for an item.
   name : String?
   line : Int32
   depth : Int32
   mut value : String?
-  mut children : Children
+  mut children : Children?
+  /// The value list of an item, `- [a, b]`.
+  mut nested : Array[Inline]?
   needs_children : Bool
   bang : Bool
+  /// Written with a value list, so it cannot have other children.
   mut value_list : Bool
 }
 
@@ -52,7 +56,8 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Children raise ParseError {
     line: 0,
     depth: -1,
     value: None,
-    children: Absent,
+    children: None,
+    nested: None,
     needs_children: false,
     bang: false,
     value_list: false,
@@ -137,9 +142,9 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Children raise ParseError {
     // The parent learns which kind of children it has. The node itself joins
     // them when it is closed.
     match (parent.children, form.name) {
-      (Absent, None) => parent.children = List([])
-      (Absent, Some(_)) => parent.children = Named([])
-      (List(_), None) | (Named(_), Some(_)) => ()
+      (None, None) => parent.children = Some(List([]))
+      (None, Some(_)) => parent.children = Some(Named([]))
+      (Some(List(_)), None) | (Some(Named(_)), Some(_)) => ()
       _ =>
         raise error(Mixed, line, "list items and named nodes cannot be mixed")
     }
@@ -148,7 +153,8 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Children raise ParseError {
       line,
       depth,
       value: None,
-      children: Absent,
+      children: None,
+      nested: None,
       needs_children: form.value is None && !form.bang,
       bang: form.bang,
       value_list: false,
@@ -163,7 +169,7 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Children raise ParseError {
     } else if first == 0x22 && last == 0x22 {
       frame.value = Some(unescape(s, start + 1, end - 1, line, true))
     } else if first == 0x5B && last == 0x5D {
-      let (after, items) = read_list(s, start, end, line)
+      let (after, list) = read_list(s, start, end, line)
       if after != end {
         raise error(
           ListBracket,
@@ -171,8 +177,23 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Children raise ParseError {
           "unquoted `[` or `]` in a value list; quote the text",
         )
       }
-      frame.children = List(items)
       frame.value_list = true
+      if form.name is None {
+        // `- [a, b]`: the item is the list.
+        frame.nested = Some(list)
+      } else {
+        // `name: [a, b]`: the same children as a list on separate lines.
+        let items : Array[Item] = []
+        for inline in list {
+          items.push(
+            match inline {
+              Value(value) => Item::Value(value, children=None, line~)
+              Nested(inner) => Item::Nested(inner, line~)
+            },
+          )
+        }
+        frame.children = Some(List(items))
+      }
     } else {
       frame.value = Some(text_of(s, start, end))
     }
@@ -189,31 +210,33 @@ fn parse_lines(lines : Array[Array[Int32]]) -> Children raise ParseError {
     close(stack)
   }
   match root.children {
-    Absent => Named([])
-    children => children
+    None => Named([])
+    Some(children) => children
   }
 }
 
 ///|
-/// Takes the last node off the stack and gives it to its parent, finished.
+/// Takes the last frame off the stack and gives it to its parent, finished.
 fn close(stack : Array[Frame]) -> Unit raise ParseError {
   let frame = stack.unsafe_pop()
-  if frame.needs_children && frame.children is Absent {
+  if frame.needs_children && frame.children is None {
     raise error(
       NoChildren,
       frame.line,
       "`name:` needs children; write `name!` if there is nothing",
     )
   }
-  let node : Node = {
-    name: frame.name,
-    value: frame.value,
-    children: frame.children,
-    line: frame.line,
-  }
-  match stack[stack.length() - 1].children {
-    Named(nodes) | List(nodes) => nodes.push(node)
-    Absent => abort("the parent learns its kind of children when a child opens")
+  let { value, children, line, .. } = frame
+  // The parent learned its kind of children when this frame was opened, and
+  // an item always has a value or a value list.
+  match (stack[stack.length() - 1].children, frame.name, frame.nested, value) {
+    (Some(Named(nodes)), Some(name), _, _) =>
+      nodes.push({ name, value, children, line, })
+    (Some(List(items)), None, Some(list), _) =>
+      items.push(Item::Nested(list, line~))
+    (Some(List(items)), None, None, Some(value)) =>
+      items.push(Item::Value(value, children~, line~))
+    _ => abort("a frame that does not fit its parent")
   }
 }
 
@@ -418,17 +441,17 @@ fn hex_value(c : Int32) -> Int32 {
 
 ///|
 /// Reads a value list starting at `s[start] == '['`. Returns the index after
-/// its `]` and its items. Nested lists are kept on a stack of their own, not
-/// on the call stack, so deep nesting cannot overflow it.
+/// its `]` and what it holds. Nested lists are kept on a stack of their own,
+/// not on the call stack, so deep nesting cannot overflow it.
 fn read_list(
   s : Array[Int32],
   start : Int32,
   end : Int32,
   line : Int32,
-) -> (Int32, Array[Node]) raise ParseError {
+) -> (Int32, Array[Inline]) raise ParseError {
   // The lists that are still open around the one being read.
-  let outer : Array[Array[Node]] = []
-  let mut items : Array[Node] = []
+  let outer : Array[Array[Inline]] = []
+  let mut items : Array[Inline] = []
   let mut i = start + 1
   // Right after a `[`, a `]` may come instead of an item.
   let mut opened = true
@@ -452,8 +475,7 @@ fn read_list(
         if j >= end {
           raise error(UnclosedQuote, line, "unclosed quote in a value list")
         }
-        let value = Some(unescape(s, i + 1, j, line, false))
-        items.push({ name: None, value, children: Absent, line, })
+        items.push(Inline::Value(unescape(s, i + 1, j, line, false)))
         i = j + 1
       } else {
         let from = i
@@ -478,8 +500,7 @@ fn read_list(
             "empty item in a value list; write `\"\"` for an empty string",
           )
         }
-        let value = Some(text_of(s, from, to))
-        items.push({ name: None, value, children: Absent, line, })
+        items.push(Inline::Value(text_of(s, from, to)))
       }
     }
     // After an item or an empty list: `,`, or a `]` for each list that ends here.
@@ -505,7 +526,7 @@ fn read_list(
       i += 1
       match outer.pop() {
         Some(parent) => {
-          parent.push({ name: None, value: None, children: List(items), line, })
+          parent.push(Inline::Nested(items))
           items = parent
         }
         None => return (i, items)

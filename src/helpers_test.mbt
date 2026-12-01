@@ -37,20 +37,45 @@ fn[T] Rng::pick(self : Rng, from : Array[T]) -> T {
 /// Whether two trees are the same, line numbers aside.
 fn same_tree(a : @argentum.Children, b : @argentum.Children) -> Bool {
   match (a, b) {
-    (Absent, Absent) => true
-    (Named(x), Named(y)) | (List(x), List(y)) => {
+    (Named(x), Named(y)) => {
       if x.length() != y.length() {
         return false
       }
       for i = 0; i < x.length(); i = i + 1 {
         if x[i].name != y[i].name ||
           x[i].value != y[i].value ||
-          !same_tree(x[i].children, y[i].children) {
+          !same_children(x[i].children, y[i].children) {
           return false
         }
       }
       true
     }
+    (List(x), List(y)) => {
+      if x.length() != y.length() {
+        return false
+      }
+      for i = 0; i < x.length(); i = i + 1 {
+        let same = match (x[i], y[i]) {
+          (Value(v, children=c, ..), Value(w, children=d, ..)) =>
+            v == w && same_children(c, d)
+          (Nested(v, ..), Nested(w, ..)) => v == w
+          _ => false
+        }
+        if !same {
+          return false
+        }
+      }
+      true
+    }
+    _ => false
+  }
+}
+
+///|
+fn same_children(a : @argentum.Children?, b : @argentum.Children?) -> Bool {
+  match (a, b) {
+    (None, None) => true
+    (Some(x), Some(y)) => same_tree(x, y)
     _ => false
   }
 }
@@ -113,36 +138,61 @@ fn round_trip(tree : @argentum.Children) -> String? {
 }
 
 ///|
-/// The tree as JSON, to show it when a test fails.
+/// The tree as JSON, in the shape of the .json files in tests/: every node is
+/// an object with `name`, `value`, `children` or `list`, and `line`.
 fn tree_json(root : @argentum.Children) -> Json {
   let object : Map[String, Json] = Map([])
-  put_children(object, root)
+  put_children(object, Some(root))
   Json::object(object)
 }
 
 ///|
 fn put_children(
   object : Map[String, Json],
-  children : @argentum.Children,
+  children : @argentum.Children?,
 ) -> Unit {
   match children {
-    Absent => ()
-    Named(nodes) => object["children"] = Json::array(nodes.map(node_json))
-    List(items) => object["list"] = Json::array(items.map(node_json))
+    None => ()
+    Some(Named(nodes)) => object["children"] = Json::array(nodes.map(node_json))
+    Some(List(items)) => object["list"] = Json::array(items.map(item_json))
   }
 }
 
 ///|
 fn node_json(node : @argentum.Node) -> Json {
   let object : Map[String, Json] = Map([])
-  if node.name is Some(name) {
-    object["name"] = Json::string(name)
-  }
+  object["name"] = Json::string(node.name)
   if node.value is Some(value) {
     object["value"] = Json::string(value)
   }
   put_children(object, node.children)
   object["line"] = Json::number(node.line.to_double())
+  Json::object(object)
+}
+
+///|
+fn item_json(item : @argentum.Item) -> Json {
+  match item {
+    Value(value, children~, line~) => {
+      let object : Map[String, Json] = Map([])
+      object["value"] = Json::string(value)
+      put_children(object, children)
+      object["line"] = Json::number(line.to_double())
+      Json::object(object)
+    }
+    Nested(list, line~) => inline_json(Nested(list), line)
+  }
+}
+
+///|
+fn inline_json(inline : @argentum.Inline, line : Int32) -> Json {
+  let object : Map[String, Json] = Map([])
+  match inline {
+    Value(value) => object["value"] = Json::string(value)
+    Nested(list) =>
+      object["list"] = Json::array(list.map(inner => inline_json(inner, line)))
+  }
+  object["line"] = Json::number(line.to_double())
   Json::object(object)
 }
 
