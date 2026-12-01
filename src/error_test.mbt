@@ -1,6 +1,6 @@
 // Where an error points, and how it is shown. The expected places are counted
-// by hand from the input: `column` and `length` are in characters, from 1, and
-// a tab is one character.
+// by hand from the input: `column` and `length` are in UTF-16 code units, from
+// 1. A tab is one unit.
 
 ///|
 /// "code line:column+length". Every span is inside one line.
@@ -85,6 +85,9 @@ test "error: the place of each kind of error" {
   assert_eq(place("a: [\"x\" yz, w]"), "list-junk 1:9+2")
   // child-of-list: the line below
   assert_eq(place("a: [x]\n\tb: 1"), "child-of-list 2:2+4")
+  // A column counts UTF-16 code units: an emoji is two.
+  assert_eq(place("a: 😀\u{1}"), "bad-char 1:6+1")
+  assert_eq(place("a: \"\\😀\""), "bad-escape 1:5+3")
   // bad-char: half of a surrogate pair, which is not a character
   let lone = StringBuilder()
   lone.write_string("a: 1\nb: ")
