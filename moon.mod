@@ -1,4 +1,4 @@
-name = "henohenon/argentum"
+name = "starlivia/argentum"
 
 version = "0.1.0"
 

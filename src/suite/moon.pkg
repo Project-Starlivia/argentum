@@ -1,5 +1,5 @@
 import {
-  "henohenon/argentum",
+  "starlivia/argentum",
   "moonbitlang/core/json",
   "moonbitlang/x/fs",
 } for "test"
