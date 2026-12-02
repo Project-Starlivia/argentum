@@ -12,7 +12,11 @@
           { "name": "a", "value": "1", "line": 7 }
         ],
         "line": 6
-      }
+      },
+      { "name": "a-b", "value": "1", "line": 8 },
+      { "name": "$ref", "value": "x", "line": 9 },
+      { "name": "-x", "value": "1", "line": 10 },
+      { "name": "closed", "line": 11 }
     ]
   }
 ]

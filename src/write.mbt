@@ -8,10 +8,8 @@
 /// - two blocks of the same kind in a row at the top level are read back
 ///   as one
 ///
-/// What cannot be written at all is an error:
-///
-/// - an empty name
-/// - a name or a value with half of a surrogate pair
+/// What cannot be written at all is an error: a name or a value with half
+/// of a surrogate pair.
 pub fn write(file : Array[Block]) -> String raise WriteError {
   let out = StringBuilder()
   let mut first = true
@@ -124,19 +122,36 @@ fn indent(out : StringBuilder, depth : Int32) -> Unit {
 }
 
 ///|
-/// Writes a name: as it is if it is only letters, digits, and characters
-/// above ASCII, and in quotes otherwise.
+/// Writes a name: as it is if it reads back as itself, and in quotes
+/// otherwise.
 fn write_name(out : StringBuilder, name : String) -> Unit raise WriteError {
-  if name.is_empty() {
-    raise WriteError("an empty name")
-  }
   check_pairs(name, "name")
-  let n = name.length()
-  if name_end(name[:], 0, n) == n {
+  if is_plain_name(name) {
     out.write_string(name)
   } else {
     out.write_char('"')
-    write_escaped(out, name, 0, n, false)
+    write_escaped(out, name, 0, name.length(), false)
     out.write_char('"')
   }
+}
+
+///|
+/// Whether a name reads back as itself without quotes: it is not empty, has
+/// no whitespace and nothing that cannot be written directly, and does not
+/// start like something else, a quoted name, a comment, `[`, or `{`.
+fn is_plain_name(name : String) -> Bool {
+  let n = name.length()
+  if n == 0 {
+    return false
+  }
+  let first = name.at(0)
+  if first == '"' || first == '#' || first == '[' || first == '{' {
+    return false
+  }
+  for i in 0..<n {
+    if name.at(i) <= ' ' || name.at(i) == '\u{7F}' {
+      return false
+    }
+  }
+  true
 }

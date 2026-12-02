@@ -86,26 +86,14 @@ fn is_plain(s : String) -> Bool {
 /// else: `name: value`, `name:`, `name!`, `- a`, or `-`. It is not empty.
 fn is_read_as_line(s : String) -> Bool {
   let n = s.length()
-  if s.at(0) == '-' {
-    return n == 1 || s.at(1) == ' '
+  if s.at(0) == '-' && (n == 1 || is_whitespace(s.at(1))) {
+    return true
   }
-  // Where the name ends, if the value starts with one. Quotes that are not
-  // a name are quoted too, which does no harm.
-  let after = if s.at(0) == '"' {
-    match closing_quote(s[:], 0, n) {
-      Some(close) => close + 1
-      None => return false
-    }
-  } else {
-    name_end(s[:], 0, n)
+  try read_name(s[:], 0, n, 0) catch {
+    _ => false
+  } noraise {
+    _ => true
   }
-  if after == 0 || after == n {
-    return false
-  }
-  if after + 1 == n {
-    return s.at(after) == '!' || s.at(after) == ':'
-  }
-  s.at(after) == ':' && s.at(after + 1) == ' '
 }
 
 ///|

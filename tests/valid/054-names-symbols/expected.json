@@ -1,0 +1,12 @@
+[
+  {
+    "children": [
+      { "name": "runs-on", "value": "1", "line": 1 },
+      { "name": "depends_on", "value": "2", "line": 2 },
+      { "name": "$ref", "value": "3", "line": 3 },
+      { "name": "a.b", "value": "4", "line": 4 },
+      { "name": "-x", "value": "5", "line": 5 },
+      { "name": "a\"b", "value": "6", "line": 6 }
+    ]
+  }
+]

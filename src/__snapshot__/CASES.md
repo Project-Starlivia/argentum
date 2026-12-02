@@ -330,7 +330,6 @@ l:
 - http://example.com
 - 9:00
 - done!x
-- a-b: 1
 - a b: c
 - "a b":c
 - -5
@@ -338,6 +337,8 @@ l:
 - !
 - "todo: buy milk"
 - "- a"
+- Hello world!
+- [a]: 1
 
 ```
 
@@ -527,6 +528,82 @@ agenda:
 - "stop it"!
 - "group 1":
 	a: 1
+- a-b: 1
+- $ref: x
+- -x: 1
+- closed !
+
+```
+
+## 054-names-symbols
+
+```text
+runs-on: 1
+depends_on: 2
+$ref: 3
+a.b: 4
+-x: 5
+a"b: 6
+
+```
+
+## 055-names-colon-inside
+
+```text
+a:b: 1
+a:b:c: 2
+a:b!
+
+```
+
+## 056-names-bang-inside
+
+```text
+a!b!
+a!: 1
+a!!
+
+```
+
+## 057-names-then-whitespace
+
+```text
+name  : value
+closed !
+"a b" : 1
+"flag" !
+
+```
+
+## 058-names-dash
+
+```text
+-: 1
+-!
+
+```
+
+## 059-quoted-names-empty
+
+```text
+"": 1
+""!
+
+```
+
+## 060-tab-after-colon
+
+```text
+a:	b
+c:	 	d
+
+```
+
+## 061-list-tab-after-dash
+
+```text
+-	a
+- k:	v
 
 ```
 
@@ -610,20 +687,6 @@ title
 
 ```
 
-## 011-not-a-node-dash
-
-```text
-a-b: 1
-
-```
-
-## 012-not-a-node-underscore
-
-```text
-a_b: 1
-
-```
-
 ## 013-not-a-node-quoted-name-no-colon
 
 ```text
@@ -649,13 +712,6 @@ a b: c
 
 ```text
 a:1
-
-```
-
-## 017-tab-after-colon
-
-```text
-a:	b
 
 ```
 
@@ -717,13 +773,6 @@ a!
 
 ```text
 -
-
-```
-
-## 026-empty-item-bang
-
-```text
--!
 
 ```
 
@@ -1129,13 +1178,6 @@ a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
 
 ```
 
-## 061-not-a-node-quoted-name-empty
-
-```text
-"": 1
-
-```
-
 ## 062-unclosed-quote-name
 
 ```text
@@ -1154,6 +1196,62 @@ a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
 
 ```text
 "a b":1
+
+```
+
+## 065-not-a-node-bracket-name
+
+```text
+[a]: 1
+
+```
+
+## 066-not-a-node-brace-name
+
+```text
+{a}: 1
+
+```
+
+## 067-not-a-node-empty-name
+
+```text
+: 1
+
+```
+
+## 068-not-a-node-space-before-bang
+
+```text
+a b!
+
+```
+
+## 069-not-a-node-text-after-quoted-name
+
+```text
+"a" x: 1
+
+```
+
+## 070-empty-item-tab
+
+```text
+-	
+
+```
+
+## 071-no-space-colon-inside
+
+```text
+http://example.com
+
+```
+
+## 072-after-bang-words
+
+```text
+Hello world! again
 
 ```
 

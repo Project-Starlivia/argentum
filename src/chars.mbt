@@ -6,13 +6,6 @@ fn is_whitespace(c : UInt16) -> Bool {
 }
 
 ///|
-/// Whether a unit can be in a name without quotes: an ASCII letter, a digit,
-/// or anything above ASCII.
-fn is_name_unit(c : UInt16) -> Bool {
-  (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || is_digit(c) || c >= 0x80
-}
-
-///|
 fn is_digit(c : UInt16) -> Bool {
   c >= '0' && c <= '9'
 }
@@ -30,17 +23,6 @@ fn is_scalar_value(code : Int32) -> Bool {
 fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
   let mut i = from
   while i < end && is_whitespace(s[i]) {
-    i += 1
-  }
-  i
-}
-
-///|
-/// Where the name without quotes that starts at `s[from]` ends. `from` itself
-/// if no name starts there.
-fn name_end(s : StringView, from : Int32, end : Int32) -> Int32 {
-  let mut i = from
-  while i < end && is_name_unit(s[i]) {
     i += 1
   }
   i

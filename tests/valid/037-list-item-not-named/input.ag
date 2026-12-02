@@ -1,7 +1,6 @@
 - http://example.com
 - 9:00
 - done!x
-- a-b: 1
 - a b: c
 - "a b":c
 - -5
@@ -9,3 +8,5 @@
 - !
 - "todo: buy milk"
 - "- a"
+- Hello world!
+- [a]: 1
