@@ -34,20 +34,34 @@ agenda:
 
 ## `{name}: {value}`
 
-A name and a value, separated by `:` and a space.
+A name and a value, separated by `:` and a space (a tab will do). Whitespace before the `:`, and more of it after, is ignored: `name  :  value`.
 
 ### name
 
-Starts with a lowercase letter, followed by lowercase letters, digits, or `-`.
-Names do not have to be unique.
+Any characters without whitespace, symbols included: `title`, `Title`, `2024`, `名前`, `runs-on`, `$ref`.
+A name with whitespace in it, or one that starts with `"`, `#`, `[`, or `{`, is quoted: `"a b": 1`. The escapes are those of a quoted value.
+Names do not have to be unique. A name is always a string.
 
 ### value
 
-Everything after `: ` up to the end of the line. Leading and trailing whitespace is removed. There are no types; a value is always a string.
+Everything after `: ` up to the end of the line. Leading and trailing whitespace is removed.
 
-- **Plain**: written as is. `#`, `\`, and a `"` or `[` in the middle are ordinary characters.
+- **Plain**: written as is. `#`, `\`, `*`, and a `"`, `[`, or `{` in the middle are ordinary characters.
 - **Quoted**: one line that starts with `"` and ends with `"`. Use it for leading or trailing whitespace, an empty string, or multiple lines.
   - **Escapes**: `\\`, `\"`, `\n`, `\t`, `\u{…}`
+
+#### Types
+
+```
+host: example.com
+port: 8080
+debug: false
+owner: null
+```
+
+- A plain value is a string, except these: `true` and `false` are booleans, `null` is null, and a value in the form of a JSON number (`1`, `-1.5`, `1e3`) is a number.
+- Nothing else is read as a type: `yes`, `NO`, `010`, and `1.2.3` are strings.
+- A quoted value is always a string: `"true"`, `"1"`.
 
 #### Multi-line value
 
@@ -84,7 +98,19 @@ matrix: [[1, 2], [3, 4]]
 ```
 
 - One line that starts with `[` and ends with `]`. Items are separated by `,`.
-- Quote an item that contains `,`, `[`, or `]`.
+- Quote an item that contains `,`, `[`, `]`, `{`, or `}`.
+
+##### inline nodes
+
+```
+pos: {x: 1, y: 2}
+steps:
+	- {name: build, run: make}
+```
+
+- One line that starts with `{` and ends with `}`. Items are `name: value` or `name!`, separated by `,`.
+- The same as writing the nodes as children, one on each line.
+- Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
 
 ## Indent
 
@@ -104,7 +130,7 @@ shop:
 closed!
 ```
 
-No value and no children. Use it as a flag.
+No value and no children. Use it as a flag. Having no value is the same as `null`.
 A line that ends with `name:` and has no children is an error, treated as unfinished. When there is nothing, write `!`.
 
 ## `# {comment}`
@@ -121,7 +147,8 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 |---|---|
 | The same name can appear any number of times | `item: a`, then `item: b` on the next line |
 | A node can have both a value and children | `count: 3` under `item: apple` |
-| No types | the value of `count: 3` is the string `3` |
+| Only `true`, `false`, `null`, and numbers are not strings | `yes`, `NO`, `010`, and `1.2.3` are strings |
+| Symbols are ordinary characters in a name | `runs-on: x`, `$ref: x`, `-x: 1` |
 | A space is required after `:` | `name:value` is an error |
 | Write `!` when there is nothing | ending with `title:` is an error; write `title!` |
 | No comments in the middle of a line | in `name: value # x`, the `# x` is part of the value |
