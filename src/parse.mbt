@@ -324,7 +324,7 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
     }
     List(list)
   } else {
-    Text(substring(s, start, l.end))
+    Text(s[start:l.end].to_owned())
   }
 }
 

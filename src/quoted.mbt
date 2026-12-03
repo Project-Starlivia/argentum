@@ -80,7 +80,7 @@ fn unescape(
           line,
           slash,
           after,
-          "unknown escape `\{substring(s, slash, after)}`",
+          "unknown escape `\{s[slash:after]}`",
           help="the escapes are `\\\\`, `\\\"`, `\\n`, `\\t`, and `\\u{…}`",
         )
       }

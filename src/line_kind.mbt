@@ -78,7 +78,7 @@ fn read_kind(
     // `name: value`, `name:`, or `name!`. Anything else is a value.
     let after = name_end(s, at, end)
     if after > at && after < end {
-      let text = substring(s, at, after)
+      let text = s[at:after].to_owned()
       let (from, to) = (at, after + 1)
       if s[after] == '!' && after + 1 == end {
         return NamedListItem({ text, from, to, ending: Bang, })
@@ -104,7 +104,7 @@ fn read_kind(
     )
   }
   let after = name_end(s, start, end)
-  let text = substring(s, start, after)
+  let text = s[start:after].to_owned()
   let (from, to) = (start, after + 1)
   if after == end || (s[after] != '!' && s[after] != ':') {
     // Point at what follows the name, or at the name when nothing does.

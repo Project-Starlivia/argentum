@@ -128,5 +128,5 @@ fn read_list_item(
       help="write `\"\"` for an empty string",
     )
   }
-  (Value(substring(s, at, to)), after)
+  (Value(s[at:to].to_owned()), after)
 }
