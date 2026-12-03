@@ -35,8 +35,8 @@ fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32? {
   while i < end {
     match s[i] {
       '"' => return Some(i)
-      // With the next character, so that `\"` does not close the quotes
-      // and `\\` is one `\`.
+      // Only `\"` and `\\` need the two steps. Any other character can be
+      // taken with the `\` too: it changes nothing, and this is shorter.
       '\\' => i += 2
       _ => i += 1
     }
