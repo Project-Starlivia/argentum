@@ -23,8 +23,8 @@ fn check_pairs(value : String, what : String) -> Unit raise WriteError {
 
 ///|
 /// Writes the value of a line at `depth`, without the final line break.
-/// `after_dash` says it comes right after `- `, where a value that looks like
-/// a line with a name, or like another `- `, has to be quoted.
+/// `after_dash` says it comes right after `- `, where a value that is like
+/// another list item, or a named form, has to be quoted.
 fn write_value(
   out : StringBuilder,
   value : String,
@@ -34,7 +34,12 @@ fn write_value(
   check_pairs(value, "value")
   let n = value.length()
   if !value.contains("\n") {
-    if is_plain(value) && !(after_dash && is_misread_after_dash(value)) {
+    let plain = if after_dash {
+      is_plain_after_dash(value)
+    } else {
+      is_plain(value)
+    }
+    if plain {
       out.write_string(value)
     } else {
       out.write_char('"')
@@ -82,11 +87,14 @@ fn is_plain(s : String) -> Bool {
 }
 
 ///|
-/// Whether a one-line value, written after `- `, would not be read as a
-/// value: as another list item, or as a named form. It is not empty.
-fn is_misread_after_dash(s : String) -> Bool {
+/// Whether a one-line value reads back as itself without quotes after `- `.
+/// There, a value is not read as a value if it is like another list item,
+/// or a named form.
+fn is_plain_after_dash(s : String) -> Bool {
   let n = s.length()
-  !(read_dash(s[:], 0, n) is NoDash) || named_form(s[:], 0, n) is Some(_)
+  is_plain(s) &&
+  read_dash(s[:], 0, n) is NoDash &&
+  named_form(s[:], 0, n) is None
 }
 
 ///|
