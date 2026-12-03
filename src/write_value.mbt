@@ -34,12 +34,7 @@ fn write_value(
   check_pairs(value, "value")
   let n = value.length()
   if !value.contains("\n") {
-    let plain = if after_dash {
-      is_plain_after_dash(value)
-    } else {
-      is_plain(value)
-    }
-    if plain {
+    if is_plain(value, after_dash) {
       out.write_string(value)
     } else {
       out.write_char('"')
@@ -68,7 +63,9 @@ fn write_value(
 
 ///|
 /// Whether a one-line value reads back as itself without quotes.
-fn is_plain(s : String) -> Bool {
+/// `after_dash` says it comes right after `- `, where a value that is like
+/// another list item, or a named form, is not read as a value.
+fn is_plain(s : String, after_dash : Bool) -> Bool {
   let n = s.length()
   if n == 0 || s.at(0) == ' ' || s.at(n - 1) == ' ' {
     return false
@@ -83,24 +80,14 @@ fn is_plain(s : String) -> Bool {
       return false
     }
   }
-  true
-}
-
-///|
-/// Whether a one-line value reads back as itself without quotes after `- `.
-/// There, a value is not read as a value if it is like another list item,
-/// or a named form.
-fn is_plain_after_dash(s : String) -> Bool {
-  let n = s.length()
-  is_plain(s) &&
-  read_dash(s[:], 0, n) is NoDash &&
-  named_form(s[:], 0, n) is None
+  !after_dash ||
+  (read_dash(s[:], 0, n) is NoDash && named_form(s[:], 0, n) is None)
 }
 
 ///|
 /// Whether a value in a value list reads back as itself without quotes.
 fn is_plain_item(s : String) -> Bool {
-  if !is_plain(s) || s.at(0) == '"' {
+  if !is_plain(s, false) || s.at(0) == '"' {
     return false
   }
   for i in 0..<s.length() {
