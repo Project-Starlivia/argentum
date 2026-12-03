@@ -33,6 +33,32 @@ priv enum Ending {
 }
 
 ///|
+/// What a `-` is, by what follows it.
+priv enum Dash {
+  /// Not the `-` of a list item: another character, or a `-` that something
+  /// other than whitespace follows, as in `-x`.
+  NoDash
+  /// A `-` and nothing more on the line.
+  Alone
+  /// `- ` and an item: where the item starts in the line.
+  Item(Int32)
+}
+
+///|
+/// Says what the `-` at `s[at]` is, if one is there.
+fn read_dash(s : StringView, at : Int32, end : Int32) -> Dash {
+  if s[at] != '-' {
+    NoDash
+  } else if at + 1 == end {
+    Alone
+  } else if is_whitespace(s[at + 1]) {
+    Item(skip_whitespace(s, at + 1, end))
+  } else {
+    NoDash
+  }
+}
+
+///|
 /// Reads the part of a line before its value.
 /// `s[start:end]` is not empty and does not end with whitespace.
 fn read_kind(
@@ -41,21 +67,20 @@ fn read_kind(
   end : Int32,
   line : Int32,
 ) -> LineKind raise ParseError {
-  if !starts_item(s, start, end) {
-    return Named(read_name(s, start, end, line))
+  let at = match read_dash(s, start, end) {
+    NoDash => return Named(read_name(s, start, end, line))
+    Alone =>
+      raise fail(
+        EmptyItem,
+        line,
+        start,
+        end,
+        "nothing after `-`",
+        help="write `- value`; the empty string is `- \"\"`",
+      )
+    Item(at) => at
   }
-  if start + 1 == end {
-    raise fail(
-      EmptyItem,
-      line,
-      start,
-      end,
-      "nothing after `-`",
-      help="write `- value`; the empty string is `- \"\"`",
-    )
-  }
-  let at = skip_whitespace(s, start + 1, end)
-  if starts_item(s, at, end) {
+  if !(read_dash(s, at, end) is NoDash) {
     raise fail(
       ItemInItem,
       line,

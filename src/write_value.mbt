@@ -86,7 +86,7 @@ fn is_plain(s : String) -> Bool {
 /// value: as another list item, or as a named form. It is not empty.
 fn is_misread_after_dash(s : String) -> Bool {
   let n = s.length()
-  starts_item(s[:], 0, n) || named_form(s[:], 0, n) is Some(_)
+  !(read_dash(s[:], 0, n) is NoDash) || named_form(s[:], 0, n) is Some(_)
 }
 
 ///|

@@ -29,13 +29,6 @@ fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
 }
 
 ///|
-/// Whether a list item starts at `s[at]`: a `-` that whitespace or the end
-/// of the line follows.
-fn starts_item(s : StringView, at : Int32, end : Int32) -> Bool {
-  s[at] == '-' && (at + 1 == end || is_whitespace(s[at + 1]))
-}
-
-///|
 /// The index of the `"` that closes the quotes opened at `s[from]`, if any.
 /// A `\` takes the next character with it.
 fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32? {
