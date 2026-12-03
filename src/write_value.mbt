@@ -124,24 +124,33 @@ fn write_escaped(
   end : Int32,
   value_line : Bool,
 ) -> Unit {
+  // Where the characters that are not copied yet start. They are copied as
+  // they are, up to the next character that is written as an escape.
+  let mut run = start
   for i in start..<end {
     let c = s.at(i)
     // The last space of a line of a multi-line value would be ignored as
     // trailing whitespace.
     let trailing_space = c == ' ' && value_line && i == end - 1
-    match c {
-      '\\' => out.write_string("\\\\")
-      '"' => out.write_string("\\\"")
-      '\n' => out.write_string("\\n")
-      '\t' => out.write_string("\\t")
+    let escape : String? = match c {
+      '\\' => Some("\\\\")
+      '"' => Some("\\\"")
+      '\n' => Some("\\n")
+      '\t' => Some("\\t")
       _ =>
         if c < ' ' || c == '\u{7F}' || trailing_space {
-          out.write_string("\\u{\{hex(c.to_int(), 1)}}")
+          Some("\\u{\{hex(c.to_int(), 1)}}")
         } else {
-          write_unit(out, c)
+          None
         }
     }
+    if escape is Some(text) {
+      out.write_view(s[run:i])
+      out.write_string(text)
+      run = i + 1
+    }
   }
+  out.write_view(s[run:end])
 }
 
 ///|

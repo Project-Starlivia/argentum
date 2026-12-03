@@ -11,6 +11,9 @@ fn unescape(
 ) -> String raise ParseError {
   let out = StringBuilder()
   let mut i = start
+  // Where the characters that are not copied yet start. They are copied as
+  // they are, up to the next escape.
+  let mut run = start
   while i < end {
     let c = s[i]
     i += 1
@@ -25,10 +28,10 @@ fn unescape(
       )
     }
     if c != '\\' {
-      write_unit(out, c)
       continue
     }
     let slash = i - 1
+    out.write_view(s[run:slash])
     if i == end {
       if closing {
         raise fail(
@@ -85,7 +88,9 @@ fn unescape(
         )
       }
     }
+    run = i
   }
+  out.write_view(s[run:end])
   out.to_string()
 }
 
