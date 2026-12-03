@@ -110,9 +110,29 @@ fn read_braced_code(
     i += 1
   }
   guard i < end && s[i] == '}' else { return Err(i) }
-  if digits >= 1 && digits <= 6 && is_scalar_value(code) {
-    Ok((code.unsafe_to_char(), i + 1))
+  if digits >= 1 && digits <= 6 && code.to_char() is Some(char) {
+    Ok((char, i + 1))
   } else {
     Err(i + 1)
   }
+}
+
+///|
+/// The value of a hex digit, or -1.
+fn hex_value(c : UInt16) -> Int32 {
+  if c >= '0' && c <= '9' {
+    c.to_int() - '0'
+  } else if c >= 'a' && c <= 'f' {
+    c.to_int() - 'a' + 10
+  } else if c >= 'A' && c <= 'F' {
+    c.to_int() - 'A' + 10
+  } else {
+    -1
+  }
+}
+
+///|
+/// Upper-case hex, at least `width` digits.
+fn hex(value : Int32, width : Int32) -> String {
+  value.to_string(radix=16).to_upper().pad_start(width, '0')
 }
