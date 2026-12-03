@@ -1,8 +1,9 @@
 // Writing a value: plain, quoted, on several lines, or as a value list.
 
 ///|
-/// Fails on a value that no text can hold: one with half of a surrogate pair.
-fn check_value(value : String) -> Unit raise WriteError {
+/// Fails on a name or a value that no text can hold: one with half of a
+/// surrogate pair. `what` is `name` or `value`.
+fn check_pairs(value : String, what : String) -> Unit raise WriteError {
   let n = value.length()
   let mut i = 0
   while i < n {
@@ -14,7 +15,7 @@ fn check_value(value : String) -> Unit raise WriteError {
       continue
     }
     if c.is_surrogate() {
-      raise WriteError("a value has half of a surrogate pair")
+      raise WriteError("a \{what} has half of a surrogate pair")
     }
     i += 1
   }
@@ -30,7 +31,7 @@ fn write_value(
   depth : Int32,
   after_dash : Bool,
 ) -> Unit raise WriteError {
-  check_value(value)
+  check_pairs(value, "value")
   let n = value.length()
   if !value.contains("\n") {
     if is_plain(value) && !(after_dash && is_read_as_line(value)) {
@@ -85,18 +86,14 @@ fn is_plain(s : String) -> Bool {
 /// else: `name: value`, `name:`, `name!`, `- a`, or `-`. It is not empty.
 fn is_read_as_line(s : String) -> Bool {
   let n = s.length()
-  if s.at(0) == '-' {
-    return n == 1 || s.at(1) == ' '
+  if s.at(0) == '-' && (n == 1 || is_whitespace(s.at(1))) {
+    return true
   }
-  // Where the name ends, if the value starts with one.
-  let after = name_end(s[:], 0, n)
-  if after == 0 || after == n {
-    return false
+  try read_name(s[:], 0, n, 0) catch {
+    _ => false
+  } noraise {
+    _ => true
   }
-  if after + 1 == n {
-    return s.at(after) == '!' || s.at(after) == ':'
-  }
-  s.at(after) == ':' && s.at(after + 1) == ' '
 }
 
 ///|
@@ -157,7 +154,7 @@ fn write_inline_list(
     }
     match item {
       Value(value) => {
-        check_value(value)
+        check_pairs(value, "value")
         if is_plain_item(value) {
           out.write_string(value)
         } else {

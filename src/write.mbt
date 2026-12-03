@@ -8,10 +8,8 @@
 /// - two blocks of the same kind in a row at the top level are read back
 ///   as one
 ///
-/// What cannot be written at all is an error:
-///
-/// - a name that is not a name
-/// - a value with half of a surrogate pair
+/// What cannot be written at all is an error: a name or a value with half
+/// of a surrogate pair.
 pub fn write(file : Array[Block]) -> String raise WriteError {
   let out = StringBuilder()
   let mut first = true
@@ -67,8 +65,7 @@ fn write_named_line(
   named : Named,
   depth : Int32,
 ) -> Unit raise WriteError {
-  check_name(named.name())
-  out.write_string(named.name())
+  write_name(out, named.name())
   match named {
     Value(value~, ..) => {
       out.write_string(": ")
@@ -125,13 +122,36 @@ fn indent(out : StringBuilder, depth : Int32) -> Unit {
 }
 
 ///|
-fn check_name(name : String) -> Unit raise WriteError {
-  let mut ok = !name.is_empty()
-  for i in 0..<name.length() {
-    let c = name.at(i)
-    ok = ok && (is_lower(c) || (i > 0 && (is_digit(c) || c == '-')))
+/// Writes a name: as it is if it reads back as itself, and in quotes
+/// otherwise.
+fn write_name(out : StringBuilder, name : String) -> Unit raise WriteError {
+  check_pairs(name, "name")
+  if is_plain_name(name) {
+    out.write_string(name)
+  } else {
+    out.write_char('"')
+    write_escaped(out, name, 0, name.length(), false)
+    out.write_char('"')
   }
-  if !ok {
-    raise WriteError("not a name: `\{name.escape()}`")
+}
+
+///|
+/// Whether a name reads back as itself without quotes: it is not empty, has
+/// no whitespace and nothing that cannot be written directly, and does not
+/// start like something else, a quoted name, a comment, `[`, or `{`.
+fn is_plain_name(name : String) -> Bool {
+  let n = name.length()
+  if n == 0 {
+    return false
   }
+  let first = name.at(0)
+  if first == '"' || first == '#' || first == '[' || first == '{' {
+    return false
+  }
+  for i in 0..<n {
+    if name.at(i) <= ' ' || name.at(i) == '\u{7F}' {
+      return false
+    }
+  }
+  true
 }

@@ -6,11 +6,6 @@ fn is_whitespace(c : UInt16) -> Bool {
 }
 
 ///|
-fn is_lower(c : UInt16) -> Bool {
-  c >= 'a' && c <= 'z'
-}
-
-///|
 fn is_digit(c : UInt16) -> Bool {
   c >= '0' && c <= '9'
 }
@@ -34,15 +29,18 @@ fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
 }
 
 ///|
-/// Where the name that starts at `s[from]` ends: a lowercase letter, then
-/// lowercase letters, digits, or `-`. `from` itself if no name starts there.
-fn name_end(s : StringView, from : Int32, end : Int32) -> Int32 {
-  guard from < end && is_lower(s[from]) else { return from }
+/// The index of the `"` that closes the quotes opened at `s[from]`, if any.
+/// A `\` takes the next character with it.
+fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32? {
   let mut i = from + 1
-  while i < end && (is_lower(s[i]) || is_digit(s[i]) || s[i] == '-') {
-    i += 1
+  while i < end {
+    match s[i] {
+      '"' => return Some(i)
+      '\\' => i += 2
+      _ => i += 1
+    }
   }
-  i
+  None
 }
 
 ///|
