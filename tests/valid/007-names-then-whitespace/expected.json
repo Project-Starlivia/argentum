@@ -1,0 +1,10 @@
+[
+  {
+    "children": [
+      { "name": "name", "value": "value", "line": 1 },
+      { "name": "closed", "line": 2 },
+      { "name": "a b", "value": "1", "line": 3 },
+      { "name": "flag", "line": 4 }
+    ]
+  }
+]

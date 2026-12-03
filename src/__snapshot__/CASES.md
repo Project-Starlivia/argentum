@@ -17,12 +17,65 @@ b: two words
 ## 003-names
 
 ```text
-a-b2: 1
-x: 2
+abc: 1
+Title: 2
+aB3: 3
+2024: 4
+1a: 5
+名前: 6
+é: 7
 
 ```
 
-## 004-same-name
+## 004-names-symbols
+
+```text
+runs-on: 1
+depends_on: 2
+$ref: 3
+a.b: 4
+-x: 5
+a"b: 6
+
+```
+
+## 005-names-colon-inside
+
+```text
+a:b: 1
+a:b:c: 2
+a:b!
+
+```
+
+## 006-names-bang-inside
+
+```text
+a!b!
+a!: 1
+a!!
+
+```
+
+## 007-names-then-whitespace
+
+```text
+name  : value
+closed !
+"a b" : 1
+"flag" !
+
+```
+
+## 008-names-dash
+
+```text
+-: 1
+-!
+
+```
+
+## 009-same-name
 
 ```text
 item: a
@@ -30,21 +83,29 @@ item: b
 
 ```
 
-## 005-value-trim
+## 010-value-trim
 
 ```text
 a:   b  
 
 ```
 
-## 006-plain-symbols
+## 011-tab-after-colon
+
+```text
+a:	b
+c:	 	d
+
+```
+
+## 012-plain-symbols
 
 ```text
 a: x # y "q" [z] \n
 
 ```
 
-## 007-plain-starts-with-quote-or-bracket
+## 013-plain-starts-with-quote-or-bracket
 
 ```text
 say: "yes" he said
@@ -52,14 +113,14 @@ link: [text](https://example.com)
 
 ```
 
-## 008-empty-node
+## 014-empty-node
 
 ```text
 closed!
 
 ```
 
-## 009-container
+## 015-container
 
 ```text
 shop:
@@ -67,7 +128,7 @@ shop:
 
 ```
 
-## 010-value-and-children
+## 016-value-and-children
 
 ```text
 item: apple
@@ -75,7 +136,7 @@ item: apple
 
 ```
 
-## 011-colon-space-container
+## 017-colon-space-container
 
 ```text
 a: 
@@ -83,7 +144,7 @@ a:
 
 ```
 
-## 012-dedent
+## 018-dedent
 
 ```text
 a:
@@ -93,7 +154,7 @@ d: 2
 
 ```
 
-## 013-comment-only
+## 019-comment-only
 
 ```text
 # a
@@ -102,7 +163,7 @@ d: 2
 
 ```
 
-## 014-comment-before-child
+## 020-comment-before-child
 
 ```text
 a: x
@@ -111,7 +172,7 @@ a: x
 
 ```
 
-## 015-comment-any-depth
+## 021-comment-any-depth
 
 ```text
 a:
@@ -121,7 +182,7 @@ a:
 
 ```
 
-## 016-trailing-whitespace
+## 022-trailing-whitespace
 
 ```text
 a: x  
@@ -130,13 +191,13 @@ c: y
 
 ```
 
-## 017-no-final-newline
+## 023-no-final-newline
 
 ```text
 a: 1
 ```
 
-## 018-crlf
+## 024-crlf
 
 ```text
 a: 1[U+000D]
@@ -144,14 +205,14 @@ b: x[U+000D]
 
 ```
 
-## 019-bom
+## 025-bom
 
 ```text
 [U+FEFF]a: 1
 
 ```
 
-## 020-quoted
+## 026-quoted
 
 ```text
 sep: ", "
@@ -161,7 +222,7 @@ t: "\t\\\u{41}\u{1F600}"
 
 ```
 
-## 021-multiline
+## 027-multiline
 
 ```text
 text: "
@@ -171,7 +232,7 @@ text: "
 
 ```
 
-## 022-multiline-empty
+## 028-multiline-empty
 
 ```text
 t: "
@@ -179,7 +240,7 @@ t: "
 
 ```
 
-## 023-multiline-blank
+## 029-multiline-blank
 
 ```text
 t: "
@@ -190,7 +251,7 @@ t: "
 
 ```
 
-## 024-multiline-indent-kept
+## 030-multiline-indent-kept
 
 ```text
 a: "
@@ -201,7 +262,7 @@ a: "
 
 ```
 
-## 025-multiline-trailing-whitespace
+## 031-multiline-trailing-whitespace
 
 ```text
 a: "  
@@ -211,7 +272,7 @@ a: "
 
 ```
 
-## 026-multiline-escapes
+## 032-multiline-escapes
 
 ```text
 a: "
@@ -222,7 +283,7 @@ a: "
 
 ```
 
-## 027-multiline-not-interpreted
+## 033-multiline-not-interpreted
 
 ```text
 a: "
@@ -235,7 +296,7 @@ a: "
 
 ```
 
-## 028-multiline-then-sibling
+## 034-multiline-then-sibling
 
 ```text
 a: "
@@ -245,7 +306,7 @@ b: y
 
 ```
 
-## 029-multiline-children
+## 035-multiline-children
 
 ```text
 item: "
@@ -256,7 +317,7 @@ item: "
 
 ```
 
-## 030-multiline-nested
+## 036-multiline-nested
 
 ```text
 shop:
@@ -268,7 +329,7 @@ shop:
 
 ```
 
-## 031-multiline-crlf
+## 037-multiline-crlf
 
 ```text
 a: "[U+000D]
@@ -279,7 +340,7 @@ a: "[U+000D]
 
 ```
 
-## 032-list
+## 038-list
 
 ```text
 tags:
@@ -288,7 +349,7 @@ tags:
 
 ```
 
-## 033-list-top-level
+## 039-list-top-level
 
 ```text
 - a
@@ -296,7 +357,7 @@ tags:
 
 ```
 
-## 034-list-under-value
+## 040-list-under-value
 
 ```text
 shop: x
@@ -304,14 +365,22 @@ shop: x
 
 ```
 
-## 035-list-item-extra-spaces
+## 041-list-item-extra-spaces
 
 ```text
 -   a
 
 ```
 
-## 036-list-item-quoted
+## 042-list-tab-after-dash
+
+```text
+-	a
+- k:	v
+
+```
+
+## 043-list-item-quoted
 
 ```text
 l:
@@ -319,23 +388,25 @@ l:
 
 ```
 
-## 037-list-item-not-named
+## 044-list-item-not-named
 
 ```text
 - http://example.com
 - 9:00
 - done!x
-- Key: v
 - a b: c
+- "a b":c
 - -5
 - : x
 - !
 - "todo: buy milk"
 - "- a"
+- Hello world!
+- [a]: 1
 
 ```
 
-## 038-list-item-named
+## 045-list-item-named
 
 ```text
 l:
@@ -349,7 +420,7 @@ l:
 
 ```
 
-## 039-list-item-named-values
+## 046-list-item-named-values
 
 ```text
 - text: "
@@ -364,7 +435,7 @@ l:
 
 ```
 
-## 040-multiline-list-item
+## 047-multiline-list-item
 
 ```text
 - "
@@ -376,14 +447,14 @@ l:
 
 ```
 
-## 041-value-list
+## 048-value-list
 
 ```text
 tags: [red, blue]
 
 ```
 
-## 042-value-list-empty
+## 049-value-list-empty
 
 ```text
 none: []
@@ -391,21 +462,21 @@ x: [ ]
 
 ```
 
-## 043-value-list-items
+## 050-value-list-items
 
 ```text
 mix: [New York, "Tokyo, Japan", "", say "hi"]
 
 ```
 
-## 044-value-list-nested
+## 051-value-list-nested
 
 ```text
 m: [[1, 2], [3, 4], []]
 
 ```
 
-## 045-value-list-in-item
+## 052-value-list-in-item
 
 ```text
 m:
@@ -414,7 +485,7 @@ m:
 
 ```
 
-## 046-value-list-not-named
+## 053-value-list-not-named
 
 ```text
 a: [color: blue, stop!, k:]
@@ -423,7 +494,7 @@ b:
 
 ```
 
-## 047-top-level-blocks
+## 054-top-level-blocks
 
 ```text
 abc: d
@@ -434,7 +505,7 @@ def: g
 
 ```
 
-## 048-top-level-blocks-list-first
+## 055-top-level-blocks-list-first
 
 ```text
 - a
@@ -443,7 +514,7 @@ x: 1
 
 ```
 
-## 049-top-level-blocks-with-children
+## 056-top-level-blocks-with-children
 
 ```text
 - a
@@ -454,7 +525,7 @@ x:
 
 ```
 
-## 050-top-level-blocks-blank-and-comment
+## 057-top-level-blocks-blank-and-comment
 
 ```text
 a: 1
@@ -470,7 +541,7 @@ c: 3
 
 ```
 
-## 051-sample
+## 058-sample
 
 ```text
 # Aequo animo audi.
@@ -492,6 +563,47 @@ factum: Glans argentea non exstat.
 agenda:
 	- A luna veniam petere
 	- Lac emere
+
+```
+
+## 059-quoted-names
+
+```text
+"a-b": 1
+"a b": 2
+"-x": 3
+"c++": 4
+"abc": 5
+"a\"b\\c\n\t\u{41}": 6
+"k: v": 7
+"flag"!
+"box":
+	"in side": 8
+
+```
+
+## 060-quoted-names-empty
+
+```text
+"": 1
+""!
+
+```
+
+## 061-list-item-names
+
+```text
+- Key: v
+- 2024: x
+- 名前: y
+- "a b": 1
+- "stop it"!
+- "group 1":
+	a: 1
+- a-b: 1
+- $ref: x
+- -x: 1
+- closed !
 
 ```
 
@@ -575,63 +687,84 @@ title
 
 ```
 
-## 011-not-a-node-uppercase
+## 011-not-a-node-quoted-name-no-colon
 
 ```text
-Title: x
+"a"b: 1
 
 ```
 
-## 012-not-a-node-digit
-
-```text
-1a: x
-
-```
-
-## 013-not-a-node-non-ascii
-
-```text
-名前: x
-
-```
-
-## 014-not-a-node-space-in-name
+## 012-not-a-node-space-in-name
 
 ```text
 a b: c
 
 ```
 
-## 015-not-a-node-star
+## 013-not-a-node-star
 
 ```text
 * item
 
 ```
 
-## 016-no-space-after-colon
+## 014-not-a-node-bracket-name
+
+```text
+[a]: 1
+
+```
+
+## 015-not-a-node-brace-name
+
+```text
+{a}: 1
+
+```
+
+## 016-not-a-node-empty-name
+
+```text
+: 1
+
+```
+
+## 017-not-a-node-space-before-bang
+
+```text
+a b!
+
+```
+
+## 018-not-a-node-text-after-quoted-name
+
+```text
+"a" x: 1
+
+```
+
+## 019-no-space-after-colon
 
 ```text
 a:1
 
 ```
 
-## 017-tab-after-colon
+## 020-no-space-colon-inside
 
 ```text
-a:	b
+http://example.com
 
 ```
 
-## 018-no-space-after-dash
+## 021-no-space-after-dash
 
 ```text
 -a
 
 ```
 
-## 019-no-children
+## 022-no-children
 
 ```text
 title:
@@ -639,7 +772,7 @@ b: 1
 
 ```
 
-## 020-no-children-eof
+## 023-no-children-eof
 
 ```text
 a: 1
@@ -647,7 +780,7 @@ title:
 
 ```
 
-## 021-item-named-no-children
+## 024-item-named-no-children
 
 ```text
 - group:
@@ -655,14 +788,21 @@ title:
 
 ```
 
-## 022-text-after-bang
+## 025-text-after-bang
 
 ```text
 a! x
 
 ```
 
-## 023-child-of-bang
+## 026-after-bang-words
+
+```text
+Hello world! again
+
+```
+
+## 027-child-of-bang
 
 ```text
 a!
@@ -670,7 +810,7 @@ a!
 
 ```
 
-## 024-item-named-child-of-bang
+## 028-item-named-child-of-bang
 
 ```text
 - stop!
@@ -678,21 +818,21 @@ a!
 
 ```
 
-## 025-empty-item
+## 029-empty-item
 
 ```text
 -
 
 ```
 
-## 026-empty-item-bang
+## 030-empty-item-tab
 
 ```text
--!
+-	
 
 ```
 
-## 027-item-in-item
+## 031-item-in-item
 
 ```text
 l:
@@ -701,14 +841,14 @@ l:
 
 ```
 
-## 028-item-in-item-bare
+## 032-item-in-item-bare
 
 ```text
 - -
 
 ```
 
-## 029-mixed-name-then-item
+## 033-mixed-name-then-item
 
 ```text
 a: x
@@ -717,7 +857,7 @@ a: x
 
 ```
 
-## 030-mixed-item-then-name
+## 034-mixed-item-then-name
 
 ```text
 a:
@@ -726,21 +866,21 @@ a:
 
 ```
 
-## 031-unclosed-quote-escaped
+## 035-unclosed-quote-escaped
 
 ```text
 a: "abc\"
 
 ```
 
-## 032-unclosed-quote-eof
+## 036-unclosed-quote-eof
 
 ```text
 a: "
 
 ```
 
-## 033-unclosed-quote-eof-after-lines
+## 037-unclosed-quote-eof-after-lines
 
 ```text
 x: 1
@@ -750,7 +890,7 @@ a: "
 
 ```
 
-## 034-unclosed-quote-shallow-close
+## 038-unclosed-quote-shallow-close
 
 ```text
 a: "
@@ -759,7 +899,7 @@ a: "
 
 ```
 
-## 035-unclosed-quote-shallow-node
+## 039-unclosed-quote-shallow-node
 
 ```text
 a: "
@@ -768,7 +908,7 @@ b: 1
 
 ```
 
-## 036-unclosed-quote-shallow-comment
+## 040-unclosed-quote-shallow-comment
 
 ```text
 a: "
@@ -778,7 +918,7 @@ a: "
 
 ```
 
-## 037-unclosed-quote-aligned-with-spaces
+## 041-unclosed-quote-aligned-with-spaces
 
 ```text
 a: "
@@ -787,7 +927,7 @@ a: "
 
 ```
 
-## 038-unclosed-quote-nested
+## 042-unclosed-quote-nested
 
 ```text
 s:
@@ -797,7 +937,7 @@ s:
 
 ```
 
-## 039-item-named-unclosed-quote
+## 043-item-named-unclosed-quote
 
 ```text
 - text: "
@@ -806,14 +946,14 @@ s:
 
 ```
 
-## 040-bare-quote
+## 044-bare-quote
 
 ```text
 a: "yes" and "no"
 
 ```
 
-## 041-bare-quote-multiline
+## 045-bare-quote-multiline
 
 ```text
 a: "
@@ -822,7 +962,7 @@ a: "
 
 ```
 
-## 042-bare-quote-deeper-close
+## 046-bare-quote-deeper-close
 
 ```text
 a: "
@@ -832,42 +972,42 @@ a: "
 
 ```
 
-## 043-bad-escape
+## 047-bad-escape
 
 ```text
 a: "C:\Users"
 
 ```
 
-## 044-bad-escape-empty
+## 048-bad-escape-empty
 
 ```text
 a: "\u{}"
 
 ```
 
-## 045-bad-escape-too-long
+## 049-bad-escape-too-long
 
 ```text
 a: "\u{0000041}"
 
 ```
 
-## 046-bad-escape-too-large
+## 050-bad-escape-too-large
 
 ```text
 a: "\u{110000}"
 
 ```
 
-## 047-bad-escape-surrogate
+## 051-bad-escape-surrogate
 
 ```text
 a: "\u{D800}"
 
 ```
 
-## 048-bad-escape-multiline
+## 052-bad-escape-multiline
 
 ```text
 a: "
@@ -877,7 +1017,7 @@ a: "
 
 ```
 
-## 049-bad-escape-multiline-line-end
+## 053-bad-escape-multiline-line-end
 
 ```text
 a: "
@@ -886,56 +1026,56 @@ a: "
 
 ```
 
-## 050-list-empty-item
+## 054-list-empty-item
 
 ```text
 a: [x, , y]
 
 ```
 
-## 051-list-trailing-comma
+## 055-list-trailing-comma
 
 ```text
 a: [x, y,]
 
 ```
 
-## 052-list-bracket-in-item
+## 056-list-bracket-in-item
 
 ```text
 a: [x[y, z]
 
 ```
 
-## 053-list-bracket-unclosed
+## 057-list-bracket-unclosed
 
 ```text
 a: [[x]
 
 ```
 
-## 054-list-bracket
+## 058-list-bracket
 
 ```text
 a: [todo] later [done]
 
 ```
 
-## 055-list-junk-after-quoted
+## 059-list-junk-after-quoted
 
 ```text
 a: ["a" b]
 
 ```
 
-## 056-list-junk-after-nested
+## 060-list-junk-after-nested
 
 ```text
 a: [[1] 2]
 
 ```
 
-## 057-child-of-value-list
+## 061-child-of-value-list
 
 ```text
 a: [x]
@@ -943,7 +1083,7 @@ a: [x]
 
 ```
 
-## 058-item-named-child-of-value-list
+## 062-item-named-child-of-value-list
 
 ```text
 - tags: [a]
@@ -951,7 +1091,7 @@ a: [x]
 
 ```
 
-## 059-too-nested-tabs
+## 063-too-nested-tabs
 
 ```text
 a:
@@ -1087,10 +1227,31 @@ a:
 
 ```
 
-## 060-too-nested-value-list
+## 064-too-nested-value-list
 
 ```text
 a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+```
+
+## 065-unclosed-quote-name
+
+```text
+"abc: 1
+
+```
+
+## 066-bad-escape-name
+
+```text
+"a\q": 1
+
+```
+
+## 067-no-space-after-quoted-name
+
+```text
+"a b":1
 
 ```
 

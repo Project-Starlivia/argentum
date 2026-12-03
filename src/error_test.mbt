@@ -88,30 +88,6 @@ test "error: too-deep" {
 ///|
 test "error: not-a-node" {
   inspect(
-    rendered("Abc: 1"),
-    content=(
-      #|error[not-a-node]: a line starts with a name or `- `
-      #| --> 1:1
-      #|  |
-      #|1 | Abc: 1
-      #|  | ^
-      #|  = help: a name is a lowercase letter, then lowercase letters, digits, or `-`
-      #|
-    ),
-  )
-  inspect(
-    rendered("ab c: 1"),
-    content=(
-      #|error[not-a-node]: no `:` or `!` after the name
-      #| --> 1:3
-      #|  |
-      #|1 | ab c: 1
-      #|  |   ^
-      #|  = help: write `name: value`, `name:`, or `name!`
-      #|
-    ),
-  )
-  inspect(
     rendered("abc"),
     content=(
       #|error[not-a-node]: no `:` or `!` after the name
@@ -123,6 +99,150 @@ test "error: not-a-node" {
       #|
     ),
   )
+  inspect(
+    rendered("* x"),
+    content=(
+      #|error[not-a-node]: no `:` or `!` after the name
+      #| --> 1:1
+      #|  |
+      #|1 | * x
+      #|  | ^^^
+      #|  = help: write `name: value`, `name:`, or `name!`
+      #|
+    ),
+  )
+  inspect(
+    rendered("ab c: 1"),
+    content=(
+      #|error[not-a-node]: whitespace in the name
+      #| --> 1:3
+      #|  |
+      #|1 | ab c: 1
+      #|  |   ^
+      #|  = help: quote the name, as in `"a b": 1`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a b!"),
+    content=(
+      #|error[not-a-node]: whitespace in the name
+      #| --> 1:2
+      #|  |
+      #|1 | a b!
+      #|  |  ^
+      #|  = help: quote the name, as in `"a b": 1`
+      #|
+    ),
+  )
+  inspect(
+    rendered("[a]: 1"),
+    content=(
+      #|error[not-a-node]: a name cannot start with `[`
+      #| --> 1:1
+      #|  |
+      #|1 | [a]: 1
+      #|  | ^
+      #|  = help: quote the name, as in `"[x]": 1`
+      #|
+    ),
+  )
+  inspect(
+    rendered("{a}: 1"),
+    content=(
+      #|error[not-a-node]: a name cannot start with `{`
+      #| --> 1:1
+      #|  |
+      #|1 | {a}: 1
+      #|  | ^
+      #|  = help: quote the name, as in `"[x]": 1`
+      #|
+    ),
+  )
+  inspect(
+    rendered(": 1"),
+    content=(
+      #|error[not-a-node]: no name before `:`
+      #| --> 1:1
+      #|  |
+      #|1 | : 1
+      #|  | ^
+      #|  = help: the empty name is written `""`
+      #|
+    ),
+  )
+  inspect(
+    rendered("!"),
+    content=(
+      #|error[not-a-node]: no name before `!`
+      #| --> 1:1
+      #|  |
+      #|1 | !
+      #|  | ^
+      #|  = help: the empty name is written `""`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"a b\""),
+    content=(
+      #|error[not-a-node]: no `:` or `!` after the name
+      #| --> 1:1
+      #|  |
+      #|1 | "a b"
+      #|  | ^^^^^
+      #|  = help: write `name: value`, `name:`, or `name!`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"a b\" c"),
+    content=(
+      #|error[not-a-node]: no `:` or `!` after the name
+      #| --> 1:7
+      #|  |
+      #|1 | "a b" c
+      #|  |       ^
+      #|  = help: only whitespace can be between the closing `"` and the `:` or `!`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"a\" x: 1"),
+    content=(
+      #|error[not-a-node]: no `:` or `!` after the name
+      #| --> 1:5
+      #|  |
+      #|1 | "a" x: 1
+      #|  |     ^
+      #|  = help: only whitespace can be between the closing `"` and the `:` or `!`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"abc: 1"),
+    content=(
+      #|error[unclosed-quote]: the name has no closing `"`
+      #| --> 1:1
+      #|  |
+      #|1 | "abc: 1
+      #|  | ^^^^^^^
+      #|  = help: write `"name": value`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"a\\q\": 1"),
+    content=(
+      #|error[bad-escape]: unknown escape `\q`
+      #| --> 1:3
+      #|  |
+      #|1 | "a\q": 1
+      #|  |   ^^
+      #|  = help: the escapes are `\\`, `\"`, `\n`, `\t`, and `\u{…}`
+      #|
+    ),
+  )
 }
 
 ///|
@@ -130,7 +250,7 @@ test "error: no-space" {
   inspect(
     rendered("a:1"),
     content=(
-      #|error[no-space]: no space after `:`
+      #|error[no-space]: no whitespace after `:`
       #| --> 1:3
       #|  |
       #|1 | a:1
@@ -142,12 +262,36 @@ test "error: no-space" {
   inspect(
     rendered("-red"),
     content=(
-      #|error[no-space]: no space after `-`
+      #|error[no-space]: no whitespace after `-`
       #| --> 1:2
       #|  |
       #|1 | -red
       #|  |  ^
       #|  = help: write `- value`
+      #|
+    ),
+  )
+  inspect(
+    rendered("http://example.com"),
+    content=(
+      #|error[no-space]: no whitespace after `:`
+      #| --> 1:6
+      #|  |
+      #|1 | http://example.com
+      #|  |      ^
+      #|  = help: write `name: value`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"a b\":1"),
+    content=(
+      #|error[no-space]: no whitespace after `:`
+      #| --> 1:7
+      #|  |
+      #|1 | "a b":1
+      #|  |       ^
+      #|  = help: write `name: value`
       #|
     ),
   )
@@ -208,13 +352,25 @@ test "error: after-bang" {
     ),
   )
   inspect(
-    rendered("a!xy"),
+    rendered("Hello world! again"),
     content=(
       #|error[after-bang]: text after `name!`
-      #| --> 1:3
+      #| --> 1:14
       #|  |
-      #|1 | a!xy
-      #|  |   ^^
+      #|1 | Hello world! again
+      #|  |              ^^^^^
+      #|  = help: `name!` has no value; write `name: value` to give one
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"a\"! x"),
+    content=(
+      #|error[after-bang]: text after `name!`
+      #| --> 1:6
+      #|  |
+      #|1 | "a"! x
+      #|  |      ^
       #|  = help: `name!` has no value; write `name: value` to give one
       #|
     ),
@@ -248,13 +404,13 @@ test "error: empty-item" {
     ),
   )
   inspect(
-    rendered("-!"),
+    rendered("-\t"),
     content=(
       #|error[empty-item]: nothing after `-`
       #| --> 1:1
       #|  |
-      #|1 | -!
-      #|  | ^^
+      #|1 | -	
+      #|  | ^
       #|  = help: write `- value`; the empty string is `- ""`
       #|
     ),

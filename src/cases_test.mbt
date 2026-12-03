@@ -59,6 +59,49 @@ test "cases: tests/invalid is an error on the expected line, with the expected c
 }
 
 ///|
+test "cases: tests/valid, written and read again, is the same tree" {
+  let failures : Array[String] = []
+  for name in case_names("valid") {
+    let first = @argentum.parse(read("tests/valid/\{name}/input.ag"))
+    let written = @argentum.write(first)
+    try @argentum.parse(written) catch {
+      error => failures.push("valid/\{name}: \{error}\n\{written}")
+    } noraise {
+      second => {
+        let (before, after) = (
+          without_lines(file_json(first)),
+          without_lines(file_json(second)),
+        )
+        if before != after {
+          failures.push(
+            "valid/\{name}:\n  read    \{before.stringify()}\n  reread  \{after.stringify()}",
+          )
+        }
+      }
+    }
+  }
+  report(failures)
+}
+
+///|
+/// The same tree without its line numbers, which writing does not keep.
+fn without_lines(json : Json) -> Json {
+  match json {
+    Array(items) => Json::array(items.map(without_lines))
+    Object(fields) => {
+      let kept : Map[String, Json] = Map([])
+      for key, value in fields {
+        if key != "line" {
+          kept[key] = without_lines(value)
+        }
+      }
+      Json::object(kept)
+    }
+    other => other
+  }
+}
+
+///|
 /// The names of the cases in tests/<dir>, in the order of their numbers.
 fn case_names(dir : String) -> Array[String] raise {
   let names = @fs.read_dir("tests/\{dir}").to_owned()

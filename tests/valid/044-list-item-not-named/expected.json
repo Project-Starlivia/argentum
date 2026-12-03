@@ -1,0 +1,18 @@
+[
+  {
+    "list": [
+      { "value": "http://example.com", "line": 1 },
+      { "value": "9:00", "line": 2 },
+      { "value": "done!x", "line": 3 },
+      { "value": "a b: c", "line": 4 },
+      { "value": "\"a b\":c", "line": 5 },
+      { "value": "-5", "line": 6 },
+      { "value": ": x", "line": 7 },
+      { "value": "!", "line": 8 },
+      { "value": "todo: buy milk", "line": 9 },
+      { "value": "- a", "line": 10 },
+      { "value": "Hello world!", "line": 11 },
+      { "value": "[a]: 1", "line": 12 }
+    ]
+  }
+]

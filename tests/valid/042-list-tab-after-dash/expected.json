@@ -1,0 +1,8 @@
+[
+  {
+    "list": [
+      { "value": "a", "line": 1 },
+      { "name": "k", "value": "v", "line": 2 }
+    ]
+  }
+]
