@@ -30,13 +30,13 @@ fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
 
 ///|
 /// The index of the `"` that closes the quotes opened at `s[from]`, if any.
-/// A `\` takes the next character with it, so that `\"` does not close the
-/// quotes and `\\` is one `\`.
 fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32? {
   let mut i = from + 1
   while i < end {
     match s[i] {
       '"' => return Some(i)
+      // With the next character, so that `\"` does not close the quotes
+      // and `\\` is one `\`.
       '\\' => i += 2
       _ => i += 1
     }
