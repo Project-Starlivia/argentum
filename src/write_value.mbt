@@ -85,18 +85,8 @@ fn is_plain(s : String) -> Bool {
 /// Whether a one-line value, written after `- `, would not be read as a
 /// value: as another list item, or as a named form. It is not empty.
 fn is_misread_after_dash(s : String) -> Bool {
-  starts_item(s[:], 0, s.length()) || is_named_form(s)
-}
-
-///|
-/// Whether the whole text is a named form: `name: value`, `name:`, or
-/// `name!`.
-fn is_named_form(s : String) -> Bool {
-  try read_name(s[:], 0, s.length(), 0) catch {
-    _ => false
-  } noraise {
-    _ => true
-  }
+  let n = s.length()
+  starts_item(s[:], 0, n) || named_form(s[:], 0, n) is Some(_)
 }
 
 ///|

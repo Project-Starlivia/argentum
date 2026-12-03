@@ -65,13 +65,22 @@ fn read_kind(
       help="write a list in a list as `- [a, b]`, and the text as `- \"- a\"`",
     )
   }
-  // A line with a name, if what follows has exactly that kind:
-  // `name: value`, `name:`, or `name!`. Anything else is a value.
-  // A quoted name that is not well formed is a value too.
-  try read_name(s, at, end, line) catch {
-    _ => UnnamedListItem(at)
+  match named_form(s, at, end) {
+    Some(name) => NamedListItem(name)
+    None => UnnamedListItem(at)
+  }
+}
+
+///|
+/// Reads `s[at:end]` as a named form, if it is exactly one: `name: value`,
+/// `name:`, or `name!`. `None` for anything else, which after `- ` is a
+/// value. A quoted name that is not well formed is not a name either.
+fn named_form(s : StringView, at : Int32, end : Int32) -> Name? {
+  // The line number is only for the error, which is dropped.
+  try read_name(s, at, end, 0) catch {
+    _ => None
   } noraise {
-    name => NamedListItem(name)
+    name => Some(name)
   }
 }
 
