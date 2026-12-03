@@ -34,7 +34,7 @@ fn write_value(
   check_pairs(value, "value")
   let n = value.length()
   if !value.contains("\n") {
-    if is_plain(value) && !(after_dash && is_read_as_line(value)) {
+    if is_plain(value) && !(after_dash && is_misread_after_dash(value)) {
       out.write_string(value)
     } else {
       out.write_char('"')
@@ -82,14 +82,17 @@ fn is_plain(s : String) -> Bool {
 }
 
 ///|
-/// Whether a one-line value, written after `- `, would be read as something
-/// else: `name: value`, `name:`, `name!`, `- a`, or `-`. It is not empty.
-fn is_read_as_line(s : String) -> Bool {
-  let n = s.length()
-  if s.at(0) == '-' && (n == 1 || is_whitespace(s.at(1))) {
-    return true
-  }
-  try read_name(s[:], 0, n, 0) catch {
+/// Whether a one-line value, written after `- `, would not be read as a
+/// value: as another list item, or as a named form. It is not empty.
+fn is_misread_after_dash(s : String) -> Bool {
+  starts_item(s[:], 0, s.length()) || is_named_form(s)
+}
+
+///|
+/// Whether the whole text is a named form: `name: value`, `name:`, or
+/// `name!`.
+fn is_named_form(s : String) -> Bool {
+  try read_name(s[:], 0, s.length(), 0) catch {
     _ => false
   } noraise {
     _ => true

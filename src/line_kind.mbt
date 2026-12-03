@@ -41,7 +41,7 @@ fn read_kind(
   end : Int32,
   line : Int32,
 ) -> LineKind raise ParseError {
-  if s[start] != '-' || (start + 1 < end && !is_whitespace(s[start + 1])) {
+  if !starts_item(s, start, end) {
     return Named(read_name(s, start, end, line))
   }
   if start + 1 == end {
@@ -54,8 +54,8 @@ fn read_kind(
       help="write `- value`; the empty string is `- \"\"`",
     )
   }
-  let at = skip_whitespace(s, start + 2, end)
-  if s[at] == '-' && (at + 1 == end || is_whitespace(s[at + 1])) {
+  let at = skip_whitespace(s, start + 1, end)
+  if starts_item(s, at, end) {
     raise fail(
       ItemInItem,
       line,
