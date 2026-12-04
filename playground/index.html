@@ -17,18 +17,16 @@
     <main>
       <section id="source">
         <div id="editor"></div>
-        <div id="changed" hidden>
-          The editor cannot hold this example as it is (a CR without LF, or a U+FEFF at the start).
-          What is shown is for the file, and the mark in the editor may be off. It is read again from the editor when you type.
-        </div>
         <div id="error" aria-live="polite"></div>
       </section>
       <section id="result">
         <nav role="tablist">
           <button role="tab" id="tab-tree" aria-controls="tree" aria-selected="true">Tree</button>
+          <button role="tab" id="tab-json" aria-controls="json" aria-selected="false">JSON</button>
           <button role="tab" id="tab-written" aria-controls="written" aria-selected="false">Written</button>
         </nav>
         <div id="tree" role="tabpanel" aria-labelledby="tab-tree"></div>
+        <div id="json" role="tabpanel" aria-labelledby="tab-json" hidden></div>
         <div id="written" role="tabpanel" aria-labelledby="tab-written" hidden></div>
       </section>
     </main>

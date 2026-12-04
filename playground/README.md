@@ -12,4 +12,4 @@ pnpm build    # builds the parser and the page into dist/
 
 It needs [MoonBit](https://www.moonbitlang.com/download/) and [pnpm](https://pnpm.io/).
 
-The editor is [Monaco](https://github.com/microsoft/monaco-editor). It has no colours yet: they will come from the TextMate grammar.
+The editor is [CodeMirror](https://codemirror.net/). It has no colours yet: they will come from the tree-sitter grammar, run in the page by `web-tree-sitter`.

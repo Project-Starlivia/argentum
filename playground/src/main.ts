@@ -21,15 +21,13 @@ examples.forEach((example, index) => {
 });
 select.addEventListener("change", () => load(examples[Number(select.value)].source));
 
-/** Loads an example. What is shown is for the text of the file. */
 function load(source: string) {
-  const kept = editor.setSource(source);
+  editor.setSource(source);
   update(source);
-  $("changed").hidden = kept;
 }
 
 // The tabs.
-const tabs = ["tree", "written"];
+const tabs = ["tree", "json", "written"];
 for (const name of tabs) {
   $(`tab-${name}`).addEventListener("click", () => {
     for (const other of tabs) {
@@ -68,23 +66,26 @@ function showError(error: Diagnostic | null) {
 }
 
 function update(source: string) {
-  $("changed").hidden = true;
   const result = read(source);
-  const tree = $("tree");
-  const written = $("written");
+  const panels = tabs.map($);
+  const [tree, json, written] = panels;
   if ("error" in result) {
     editor.mark(result.error);
     showError(result.error);
     // What was shown before stays, greyed: the document is not read.
-    tree.classList.add("stale");
-    written.classList.add("stale");
+    for (const panel of panels) panel.classList.add("stale");
     return;
   }
   editor.mark(null);
   showError(null);
-  tree.classList.remove("stale");
-  written.classList.remove("stale");
+  for (const panel of panels) panel.classList.remove("stale");
   tree.replaceChildren(renderTree(result.document));
+  const data = document.createElement("pre");
+  data.textContent = JSON.stringify(result.document, null, 2);
+  json.replaceChildren(
+    note("The tree, as JSON. It is not Argentum turned into JSON: every thing has its kind next to it."),
+    data,
+  );
   const text = document.createElement("pre");
   if ("written" in result) {
     text.textContent = result.written;
@@ -92,11 +93,15 @@ function update(source: string) {
     text.className = "error";
     text.textContent = result.writeError;
   }
-  const note = document.createElement("p");
-  note.className = "note";
-  note.textContent = "What stringify writes for the tree.";
-  written.replaceChildren(note, text);
+  written.replaceChildren(note("What stringify writes for the tree."), text);
 }
 
-const editor = createEditor($("editor"), "", update);
+function note(text: string): HTMLElement {
+  const p = document.createElement("p");
+  p.className = "note";
+  p.textContent = text;
+  return p;
+}
+
+const editor = createEditor($("editor"), update);
 load(examples[0].source);

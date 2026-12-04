@@ -102,12 +102,22 @@ section {
 #editor {
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
 
-#changed {
-  padding: 8px 16px;
-  border-top: 1px solid var(--line);
+#editor .cm-editor {
+  height: 100%;
+}
+
+#editor .cm-gutters {
+  border-right-color: var(--line);
+  background: var(--panel);
   color: var(--dim);
+}
+
+#editor .cm-scroller {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 14px;
 }
 
 #error {
