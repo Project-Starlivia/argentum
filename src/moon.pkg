@@ -8,3 +8,10 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/x/fs",
 } for "test"
+
+options(
+  targets: {
+    "flat_nodes_js.mbt": [ "js" ],
+    "flat_nodes_nonjs.mbt": [ "not", "js" ],
+  },
+)

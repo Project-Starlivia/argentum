@@ -84,7 +84,7 @@ pub struct FlatDocument {
   /// The text that was read. Names and strings are places in it.
   priv text : String
   /// The nodes, one after the other.
-  priv mut nodes : FixedArray[Int32]
+  priv mut nodes : Nodes
   /// How many numbers of `nodes` are used.
   priv mut used : Int32
   /// How far the text had been read when the last line was taken: it says
@@ -324,7 +324,7 @@ fn FlatObjects::to_array(self : FlatObjects) -> Array[Object] {
 fn FlatDocument::new(text : String) -> FlatDocument {
   {
     text,
-    nodes: FixedArray::make(text.length() / 4 + NODE * 4, 0),
+    nodes: nodes_make(text.length() / 4 + NODE * 4),
     used: 0,
     read_to: 0,
     strings: [],
@@ -344,9 +344,7 @@ fn FlatDocument::add(
 ) -> Int32 {
   let at = self.used
   if at + NODE > self.nodes.length() {
-    let larger = FixedArray::make(self.room_needed(), 0)
-    FixedArray::unsafe_blit(larger, 0, self.nodes, 0, at)
-    self.nodes = larger
+    self.nodes = nodes_grow(self.nodes, self.room_needed(), at)
   }
   let nodes = self.nodes
   nodes[at + TAG] = tag | name.marks
