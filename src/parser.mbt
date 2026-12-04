@@ -86,7 +86,7 @@ fn next_at(lines : Lines, depth : Int32) -> LineKind? raise ParseError {
 fn check_line(l : Line, kind : LineKind) -> Unit raise ParseError {
   // After `- `, anything is a value.
   if kind is Object {
-    ignore(read_name(l.text, l.depth, l.end, l.number))
+    ignore(read_name(l.text, l.depth, l.end, l.number, true))
   }
 }
 
@@ -95,7 +95,7 @@ fn check_line(l : Line, kind : LineKind) -> Unit raise ParseError {
 /// with what is nested in it.
 fn read_object(lines : Lines) -> Object raise ParseError {
   let l = lines.line
-  read_named(lines, l, read_name(l.text, l.depth, l.end, l.number))
+  read_named(lines, l, read_name(l.text, l.depth, l.end, l.number, true))
 }
 
 ///|
@@ -118,7 +118,7 @@ fn read_after_dash(
   // What follows `- ` is an object only if all of it reads as one.
   if may_be_object(l.text, at, l.end) {
     // The line number is only for the error, which is dropped.
-    try read_name(l.text, at, l.end, 0) catch {
+    try read_name(l.text, at, l.end, 0, true) catch {
       _ => ()
     } noraise {
       name => return read_named(lines, l, name)

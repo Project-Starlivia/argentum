@@ -5,6 +5,7 @@
 /// around as it is, without being kept anywhere else.
 #valtype
 priv struct Name {
+  /// Empty for a plain name that was not asked for as a string of its own.
   text : String
   /// Where the name and its `:` or `!` are in the line, to point at them.
   from : Int32
@@ -30,17 +31,28 @@ priv enum Ending {
 /// Reads `name: value`, `name:`, or `name!`, which starts at `s[at]`, up to
 /// where the value starts. The name is plain or quoted. Fails if
 /// `s[at:end]` is not one of the three.
+///
+/// `copy` says whether a plain name is wanted as a string of its own. If
+/// not, `text` is empty for it, and `Name::plain_end` says where it ends.
 fn read_name(
   s : StringView,
   at : Int32,
   end : Int32,
   line : Int32,
+  copy : Bool,
 ) -> Name raise ParseError {
   if s[at] == '"' {
     read_quoted_name(s, at, end, line)
   } else {
-    read_plain_name(s, at, end, line)
+    read_plain_name(s, at, end, line, copy)
   }
+}
+
+///|
+/// Where the plain name of the line `s` ends: before its `:` or `!`, and
+/// the whitespace before that.
+fn Name::plain_end(self : Name, s : StringView) -> Int32 {
+  trim_end_at(s, self.from, self.to - 1)
 }
 
 ///|
@@ -92,6 +104,7 @@ fn read_plain_name(
   at : Int32,
   end : Int32,
   line : Int32,
+  copy : Bool,
 ) -> Name raise ParseError {
   let mark = plain_name_mark(s, at, end)
   if mark == end {
@@ -111,7 +124,11 @@ fn read_plain_name(
     Value
   }
   {
-    text: substring(s, at, name_to),
+    text: if copy {
+      substring(s, at, name_to)
+    } else {
+      ""
+    },
     from: at,
     to: mark + 1,
     ending,
@@ -202,7 +219,7 @@ fn no_ending(
 /// well formed is not a name either.
 fn is_object(s : StringView, at : Int32, end : Int32) -> Bool {
   // The line number is only for the error, which is dropped.
-  try read_name(s, at, end, 0) catch {
+  try read_name(s, at, end, 0, false) catch {
     _ => false
   } noraise {
     _ => true

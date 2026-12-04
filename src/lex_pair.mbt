@@ -5,6 +5,7 @@
 /// without being kept anywhere else.
 #valtype
 priv struct PairName {
+  /// Empty for a plain name that was not asked for as a string of its own.
   text : String
   ending : PairEnding
   /// After `name!`, the index after it, where `,` or `}` comes. After
@@ -27,11 +28,15 @@ priv enum PairEnding {
 ///
 /// A name is written as on a line. A plain one ends at the first `:` that
 /// whitespace follows; without such a `:`, the pair is `name!`.
+///
+/// `copy` says whether a plain name is wanted as a string of its own. If
+/// not, `text` is empty for it, and `plain_name_before` says where it ends.
 fn read_pair_name(
   s : StringView,
   at : Int32,
   end : Int32,
   line : Int32,
+  copy : Bool,
 ) -> PairName raise ParseError {
   if s[at] is (',' | '}') {
     raise fail(EmptyPair, line, at, at + 1)
@@ -56,13 +61,29 @@ fn read_pair_name(
     let name_to = name_end(s, at, stop, line)
     check_no_whitespace(s, at, name_to, line)
     let start = pair_value_start(s, at, stop, end, line)
-    return { text: substring(s, at, name_to), ending: Value, at: start, }
+    return {
+      text: if copy {
+        substring(s, at, name_to)
+      } else {
+        ""
+      },
+      ending: Value,
+      at: start,
+    }
   }
   let to = trim_end_at(s, at, stop)
   if s[to - 1] == '!' {
     let name_to = name_end(s, at, to - 1, line)
     check_no_whitespace(s, at, name_to, line)
-    return { text: substring(s, at, name_to), ending: Bang, at: stop, }
+    return {
+      text: if copy {
+        substring(s, at, name_to)
+      } else {
+        ""
+      },
+      ending: Bang,
+      at: stop,
+    }
   }
   // Neither `name: value` nor `name!`. What it is closest to says which
   // error it is.
@@ -80,6 +101,14 @@ fn read_pair_name(
     }
   }
   raise fail(NoColonOrBangInPair, line, at, to)
+}
+
+///|
+/// Where the plain name that starts at `s[from]` inside brackets ends, when
+/// `s[after]` is where its value starts, or what follows its `!`: before the
+/// `:` or `!`, and the whitespace before that.
+fn plain_name_before(s : StringView, from : Int32, after : Int32) -> Int32 {
+  trim_end_at(s, from, trim_end_at(s, from, after) - 1)
 }
 
 ///|

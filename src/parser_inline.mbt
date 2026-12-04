@@ -66,7 +66,7 @@ fn read_inline_list_object(
   depth : Int32,
 ) -> Object raise ParseError {
   let { s, end, line, at, } = inside
-  let head = read_inline_list_head(s, at, end, line)
+  let head = read_inline_list_head(s, at, end, line, true)
   match head.form {
     Named => {
       inside.at = head.at
@@ -112,7 +112,13 @@ fn read_inline_objects(
     return pairs
   }
   while true {
-    let { text: name, ending, at, } = read_pair_name(s, inside.at, end, line)
+    let { text: name, ending, at, } = read_pair_name(
+      s,
+      inside.at,
+      end,
+      line,
+      true,
+    )
     inside.at = at
     let value = match ending {
       Bang => null_value

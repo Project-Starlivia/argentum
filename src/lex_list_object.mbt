@@ -98,7 +98,8 @@ priv enum ListObjectForm {
 #valtype
 priv struct ListObjectHead {
   form : ListObjectForm
-  /// The name of `name: value` and `name!`. Empty for a value.
+  /// The name of `name: value` and `name!`. Empty for a value, and for a
+  /// plain name that was not asked for as a string of its own.
   name : String
   /// Where a plain value ends, or the index of the closing `"` of a quoted
   /// one.
@@ -127,11 +128,15 @@ let unread_list_object : ListObjectHead = {
 ///
 /// A `name:` that no value follows is an error: nothing can be nested in it
 /// here.
+///
+/// `copy` says whether a plain name is wanted as a string of its own. If
+/// not, `name` is empty for it, and `plain_name_before` says where it ends.
 fn read_inline_list_head(
   s : StringView,
   at : Int32,
   end : Int32,
   line : Int32,
+  copy : Bool,
 ) -> ListObjectHead raise ParseError {
   if at >= end {
     return unread_list_object
@@ -170,7 +175,16 @@ fn read_inline_list_head(
     if start >= end || s.unsafe_get(start) == ',' || s.unsafe_get(start) == ']' {
       raise no_pair_value(at, stop + 1, line)
     }
-    return { form: Named, name: substring(s, at, name_to), to: 0, at: start, }
+    return {
+      form: Named,
+      name: if copy {
+        substring(s, at, name_to)
+      } else {
+        ""
+      },
+      to: 0,
+      at: start,
+    }
   }
   // The list object ends at `stop`, and no bracket is in it.
   let to = trim_end_at(s, at, stop)
@@ -186,7 +200,11 @@ fn read_inline_list_head(
       }
       return {
         form: NamedNull,
-        name: substring(s, at, name_to),
+        name: if copy {
+          substring(s, at, name_to)
+        } else {
+          ""
+        },
         to: 0,
         at: stop,
       }
@@ -271,7 +289,7 @@ fn read_quoted_inline_list_head(
 fn is_plain_inline_list_value(s : String) -> Bool {
   guard is_plain_inline_value(s) else { return false }
   // The line number is only for the error, which is dropped.
-  try read_inline_list_head(s[:], 0, s.length(), 0) catch {
+  try read_inline_list_head(s[:], 0, s.length(), 0, false) catch {
     _ => false
   } noraise {
     head => !(head.form is (Named | NamedNull))
