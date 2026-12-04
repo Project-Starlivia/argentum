@@ -32,8 +32,6 @@ priv enum ErrorKind {
   // inline-junk
   JunkInInlineList
   JunkInInlineObjects
-  // list-object-in-list-object
-  DashAfterDash
   // mixed
   ListObjectAmongObjects
   ObjectAmongListObjects
@@ -180,14 +178,6 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
         InlineJunk,
         "text after a quoted value, an inline list, or inline objects",
         Some("only `,` or `}` can follow it"),
-      )
-    DashAfterDash =>
-      (
-        ListObjectInListObject,
-        "`- ` after `- `",
-        Some(
-          "write a list in a list as `- [a, b]`, and the text as `- \"- a\"`",
-        ),
       )
     ListObjectAmongObjects =>
       (

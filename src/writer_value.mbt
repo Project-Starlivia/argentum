@@ -2,8 +2,8 @@
 
 ///|
 /// Writes the value of a line at `depth`, without the final line break.
-/// `after_dash` says it comes right after `- `, where a string that is like
-/// another list object, or an object, has to be quoted.
+/// `after_dash` says it comes right after `- `, where a string that is exactly
+/// an object has to be quoted.
 fn write_value(
   out : StringBuilder,
   value : Value,

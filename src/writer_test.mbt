@@ -117,7 +117,7 @@ test "stringify: any other name is quoted" {
 test "stringify: a string after `- ` that looks like an object is quoted" {
   let values = [
     "Key: v", "\"a b\": 1", "a-b: 1", "closed !", "done!", "a:", "Hello world!",
-    "a b: c", "9:00", "-x",
+    "a b: c", "9:00", "-x", "- a", "-", "- b: c",
   ]
   inspect(
     @argentum.stringify(values.map(value => value_object(text(value)))),
@@ -132,6 +132,9 @@ test "stringify: a string after `- ` that looks like an object is quoted" {
       #|- a b: c
       #|- 9:00
       #|- -x
+      #|- - a
+      #|- -
+      #|- - b: c
       #|
     ),
   )

@@ -32,9 +32,7 @@ fn read_kind(
     Alone => raise fail(NothingAfterDash, line, start, end)
     ListObject(at) => at
   }
-  if !(read_dash(s, at, end) is NoDash) {
-    raise fail(DashAfterDash, line, at, at + 1)
-  }
+  // Only the first `- ` makes a list object: another one is in the value.
   match object_form(s, at, end) {
     Some(name) => ListObject(Object(name))
     None => ListObject(ValueObject(at))
@@ -69,11 +67,8 @@ fn read_dash(s : StringView, at : Int32, end : Int32) -> Dash {
 
 ///|
 /// Whether a one-line string reads back as itself without quotes after
-/// `- `. There, a string is not read as a value if it is like another list
-/// object, or an object.
+/// `- `. There, a string that is exactly an object is not read as a value.
 fn is_plain_after_dash(s : String) -> Bool {
   let n = s.length()
-  is_plain(s) &&
-  read_dash(s[:], 0, n) is NoDash &&
-  object_form(s[:], 0, n) is None
+  is_plain(s) && object_form(s[:], 0, n) is None
 }

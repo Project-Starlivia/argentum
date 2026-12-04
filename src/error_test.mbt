@@ -422,35 +422,6 @@ test "error: inline-junk" {
 }
 
 ///|
-test "error: list-object-in-list-object" {
-  // DashAfterDash
-  inspect(
-    rendered("- - a"),
-    content=(
-      #|error[list-object-in-list-object]: `- ` after `- `
-      #| --> 1:3
-      #|  |
-      #|1 | - - a
-      #|  |   ^
-      #|  = help: write a list in a list as `- [a, b]`, and the text as `- "- a"`
-      #|
-    ),
-  )
-  inspect(
-    rendered("x:\n\t- -"),
-    content=(
-      #|error[list-object-in-list-object]: `- ` after `- `
-      #| --> 2:4
-      #|  |
-      #|2 | 	- -
-      #|  | 	  ^
-      #|  = help: write a list in a list as `- [a, b]`, and the text as `- "- a"`
-      #|
-    ),
-  )
-}
-
-///|
 test "error: mixed" {
   // ListObjectAmongObjects
   inspect(

@@ -10,7 +10,6 @@ pub enum ErrorCode {
   InlineBracket
   InlineEmpty
   InlineJunk
-  ListObjectInListObject
   Mixed
   NoNested
   NoSpace
@@ -33,7 +32,6 @@ pub fn ErrorCode::to_string(self : ErrorCode) -> String {
     InlineBracket => "inline-bracket"
     InlineEmpty => "inline-empty"
     InlineJunk => "inline-junk"
-    ListObjectInListObject => "list-object-in-list-object"
     Mixed => "mixed"
     NoNested => "no-nested"
     NoSpace => "no-space"
