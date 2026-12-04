@@ -1,6 +1,7 @@
 import "./style.css";
 import { read, type Diagnostic } from "./argentum";
 import { createEditor } from "./editor";
+import { showJson } from "./json";
 import { sample } from "./sample";
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -46,7 +47,7 @@ function update(source: string) {
   editor.mark(null);
   showError(null);
   json.classList.remove("stale");
-  json.textContent = JSON.stringify(result.document, null, 2);
+  showJson(json, result.document);
 }
 
 const editor = createEditor($("editor"), sample, update);
