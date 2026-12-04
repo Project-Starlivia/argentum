@@ -1,6 +1,6 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "say",
         "value": "\"yes\" he said"

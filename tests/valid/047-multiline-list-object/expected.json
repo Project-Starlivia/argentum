@@ -1,0 +1,20 @@
+[
+  {
+    "list": [
+      {
+        "value": "line 1\nline 2",
+        "children": {
+          "objects": [
+            {
+              "name": "note",
+              "value": "x"
+            }
+          ]
+        }
+      },
+      {
+        "value": "b"
+      }
+    ]
+  }
+]

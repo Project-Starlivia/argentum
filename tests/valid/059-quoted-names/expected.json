@@ -1,6 +1,6 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "a-b",
         "value": 1
@@ -36,7 +36,7 @@
       {
         "name": "box",
         "value": {
-          "nodes": [
+          "objects": [
             {
               "name": "in side",
               "value": 8

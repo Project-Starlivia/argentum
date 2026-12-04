@@ -1,10 +1,10 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "a",
         "value": {
-          "nodes": [
+          "objects": [
             {
               "name": "b",
               "value": 1

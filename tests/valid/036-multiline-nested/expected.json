@@ -1,15 +1,15 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "shop",
         "value": {
-          "nodes": [
+          "objects": [
             {
               "name": "item",
               "value": "a\nb",
               "children": {
-                "nodes": [
+                "objects": [
                   {
                     "name": "count",
                     "value": 3

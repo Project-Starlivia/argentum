@@ -113,7 +113,7 @@ link: [text](https://example.com)
 
 ```
 
-## 014-empty-node
+## 014-empty-object
 
 ```text
 closed!
@@ -365,7 +365,7 @@ shop: x
 
 ```
 
-## 041-list-item-extra-spaces
+## 041-list-object-extra-spaces
 
 ```text
 -   a
@@ -380,7 +380,7 @@ shop: x
 
 ```
 
-## 043-list-item-quoted
+## 043-list-object-quoted
 
 ```text
 l:
@@ -388,7 +388,7 @@ l:
 
 ```
 
-## 044-list-item-not-named
+## 044-list-object-not-named
 
 ```text
 - http://example.com
@@ -406,7 +406,7 @@ l:
 
 ```
 
-## 045-list-item-named
+## 045-list-object-named
 
 ```text
 l:
@@ -420,7 +420,7 @@ l:
 
 ```
 
-## 046-list-item-named-values
+## 046-list-object-named-values
 
 ```text
 - text: "
@@ -435,7 +435,7 @@ l:
 
 ```
 
-## 047-multiline-list-item
+## 047-multiline-list-object
 
 ```text
 - "
@@ -447,14 +447,14 @@ l:
 
 ```
 
-## 048-value-list
+## 048-inline-list
 
 ```text
 tags: [red, blue]
 
 ```
 
-## 049-value-list-empty
+## 049-inline-list-empty
 
 ```text
 none: []
@@ -462,21 +462,21 @@ x: [ ]
 
 ```
 
-## 050-value-list-items
+## 050-inline-list-values
 
 ```text
 mix: [New York, "Tokyo, Japan", "", say "hi"]
 
 ```
 
-## 051-value-list-nested
+## 051-inline-list-nested
 
 ```text
 m: [[1, 2], [3, 4], []]
 
 ```
 
-## 052-value-list-in-item
+## 052-inline-list-in-list-object
 
 ```text
 m:
@@ -485,7 +485,7 @@ m:
 
 ```
 
-## 053-value-list-not-named
+## 053-inline-list-not-named
 
 ```text
 a: [color: blue, stop!, k:]
@@ -590,7 +590,7 @@ agenda:
 
 ```
 
-## 061-list-item-names
+## 061-list-object-names
 
 ```text
 - Key: v
@@ -650,7 +650,7 @@ t: 1.e3
 
 ```
 
-## 064-types-list-items
+## 064-types-value-objects
 
 ```text
 - 1
@@ -710,7 +710,7 @@ e: "null"
 
 ```
 
-## 069-inline-nodes
+## 069-inline-objects
 
 ```text
 pos: {x: 1, y: 2}
@@ -721,14 +721,14 @@ spaces: {  a :   1  ,  b !  }
 
 ```
 
-## 070-inline-nodes-nested
+## 070-inline-objects-nested
 
 ```text
 a: {p: {x: 1}, l: [1, {y: 2}], q: "x, y", e: {}, n: []}
 
 ```
 
-## 071-inline-nodes-in-list
+## 071-inline-objects-in-list
 
 ```text
 steps:
@@ -738,7 +738,7 @@ all: [{a: 1}, {}]
 
 ```
 
-## 072-inline-nodes-names
+## 072-inline-objects-names
 
 ```text
 a: {a:b: 1, c!d!, -x: 2, 1: 3, e!: 4, f: g: h}
@@ -853,63 +853,63 @@ a: 1
 
 ```
 
-## 010-not-a-node-no-colon
+## 010-not-an-object-no-colon
 
 ```text
 title
 
 ```
 
-## 011-not-a-node-quoted-name-no-colon
+## 011-not-an-object-quoted-name-no-colon
 
 ```text
 "a"b: 1
 
 ```
 
-## 012-not-a-node-space-in-name
+## 012-not-an-object-space-in-name
 
 ```text
 a b: c
 
 ```
 
-## 013-not-a-node-star
+## 013-not-an-object-star
 
 ```text
 * item
 
 ```
 
-## 014-not-a-node-bracket-name
+## 014-not-an-object-bracket-name
 
 ```text
 [a]: 1
 
 ```
 
-## 015-not-a-node-brace-name
+## 015-not-an-object-brace-name
 
 ```text
 {a}: 1
 
 ```
 
-## 016-not-a-node-empty-name
+## 016-not-an-object-empty-name
 
 ```text
 : 1
 
 ```
 
-## 017-not-a-node-space-before-bang
+## 017-not-an-object-space-before-bang
 
 ```text
 a b!
 
 ```
 
-## 018-not-a-node-text-after-quoted-name
+## 018-not-an-object-text-after-quoted-name
 
 ```text
 "a" x: 1
@@ -937,7 +937,7 @@ http://example.com
 
 ```
 
-## 022-no-children
+## 022-no-nested
 
 ```text
 title:
@@ -945,7 +945,7 @@ b: 1
 
 ```
 
-## 023-no-children-eof
+## 023-no-nested-eof
 
 ```text
 a: 1
@@ -953,7 +953,7 @@ title:
 
 ```
 
-## 024-item-named-no-children
+## 024-list-object-named-no-nested
 
 ```text
 - group:
@@ -983,7 +983,7 @@ a!
 
 ```
 
-## 028-item-named-child-of-bang
+## 028-list-object-named-child-of-bang
 
 ```text
 - stop!
@@ -991,21 +991,21 @@ a!
 
 ```
 
-## 029-empty-item
+## 029-empty-list-object
 
 ```text
 -
 
 ```
 
-## 030-empty-item-tab
+## 030-empty-list-object-tab
 
 ```text
 -	
 
 ```
 
-## 031-item-in-item
+## 031-list-object-in-list-object
 
 ```text
 l:
@@ -1014,7 +1014,7 @@ l:
 
 ```
 
-## 032-item-in-item-bare
+## 032-list-object-in-list-object-bare
 
 ```text
 - -
@@ -1072,7 +1072,7 @@ a: "
 
 ```
 
-## 039-unclosed-quote-shallow-node
+## 039-unclosed-quote-shallow-object
 
 ```text
 a: "
@@ -1110,7 +1110,7 @@ s:
 
 ```
 
-## 043-item-named-unclosed-quote
+## 043-list-object-named-unclosed-quote
 
 ```text
 - text: "
@@ -1199,56 +1199,56 @@ a: "
 
 ```
 
-## 054-list-empty-item
+## 054-inline-empty
 
 ```text
 a: [x, , y]
 
 ```
 
-## 055-list-trailing-comma
+## 055-inline-list-trailing-comma
 
 ```text
 a: [x, y,]
 
 ```
 
-## 056-list-bracket-in-item
+## 056-inline-bracket-in-value
 
 ```text
 a: [x[y, z]
 
 ```
 
-## 057-list-bracket-unclosed
+## 057-inline-bracket-unclosed
 
 ```text
 a: [[x]
 
 ```
 
-## 058-list-bracket
+## 058-inline-bracket
 
 ```text
 a: [todo] later [done]
 
 ```
 
-## 059-list-junk-after-quoted
+## 059-inline-junk-after-quoted
 
 ```text
 a: ["a" b]
 
 ```
 
-## 060-list-junk-after-nested
+## 060-inline-junk-after-nested
 
 ```text
 a: [[1] 2]
 
 ```
 
-## 061-inline-empty-item
+## 061-inline-objects-empty-pair
 
 ```text
 a: {x: 1, , y: 2}
@@ -1398,7 +1398,7 @@ a:
 
 ```
 
-## 064-too-nested-value-list
+## 064-too-nested-inline-list
 
 ```text
 a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
@@ -1531,7 +1531,7 @@ a: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{
 
 ```
 
-## 083-mixed-under-value-list
+## 083-mixed-under-inline-list
 
 ```text
 a: [x]
@@ -1540,7 +1540,7 @@ a: [x]
 
 ```
 
-## 084-inline-brace-in-list-item
+## 084-inline-brace-in-inline-list
 
 ```text
 a: [x}y]
@@ -1596,7 +1596,7 @@ a: "\u{12"
 
 ```
 
-## 092-list-junk-then-whitespace
+## 092-inline-junk-then-whitespace
 
 ```text
 a: ["x" y ]
