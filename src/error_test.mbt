@@ -19,19 +19,6 @@ fn rendered(input : String) -> String raise {
 
 ///|
 test "error: after-bang" {
-  // LineBelowBang
-  inspect(
-    rendered("a!\n\tb: 1"),
-    content=(
-      #|error[after-bang]: a line below `name!`
-      #| --> 2:2
-      #|  |
-      #|2 | 	b: 1
-      #|  | 	^^^^
-      #|  = help: `name!` has nothing below it; write `name:` to put lines below
-      #|
-    ),
-  )
   // TextAfterBang
   inspect(
     rendered("a! x"),
@@ -118,114 +105,6 @@ test "error: bad-char" {
 }
 
 ///|
-test "error: bad-escape" {
-  // NothingAfterBackslash
-  inspect(
-    rendered("a: \"\n\tx\\\n\t\""),
-    content=(
-      #|error[bad-escape]: nothing after `\`
-      #| --> 2:3
-      #|  |
-      #|2 | 	x\
-      #|  | 	 ^
-      #|  = help: write `\\` for a `\`
-      #|
-    ),
-  )
-  // NotUnicodeEscape
-  inspect(
-    rendered("a: \"\\u{110000}\""),
-    content=(
-      #|error[bad-escape]: not a `\u{…}` escape
-      #| --> 1:5
-      #|  |
-      #|1 | a: "\u{110000}"
-      #|  |     ^^^^^^^^^^
-      #|  = help: write 1 to 6 hex digits of a Unicode scalar value, as in `\u{1F600}`
-      #|
-    ),
-  )
-  inspect(
-    rendered("a: \"\\u{}\""),
-    content=(
-      #|error[bad-escape]: not a `\u{…}` escape
-      #| --> 1:5
-      #|  |
-      #|1 | a: "\u{}"
-      #|  |     ^^^^
-      #|  = help: write 1 to 6 hex digits of a Unicode scalar value, as in `\u{1F600}`
-      #|
-    ),
-  )
-  inspect(
-    rendered("a: \"\\u12\""),
-    content=(
-      #|error[bad-escape]: not a `\u{…}` escape
-      #| --> 1:5
-      #|  |
-      #|1 | a: "\u12"
-      #|  |     ^^
-      #|  = help: write 1 to 6 hex digits of a Unicode scalar value, as in `\u{1F600}`
-      #|
-    ),
-  )
-  // UnknownEscape
-  inspect(
-    rendered("\"a\\q\": 1"),
-    content=(
-      #|error[bad-escape]: unknown escape `\q`
-      #| --> 1:3
-      #|  |
-      #|1 | "a\q": 1
-      #|  |   ^^
-      #|  = help: the escapes are `\\`, `\"`, `\n`, `\t`, and `\u{…}`
-      #|
-    ),
-  )
-  inspect(
-    rendered("a: \"C:\\Users\""),
-    content=(
-      #|error[bad-escape]: unknown escape `\U`
-      #| --> 1:7
-      #|  |
-      #|1 | a: "C:\Users"
-      #|  |       ^^
-      #|  = help: the escapes are `\\`, `\"`, `\n`, `\t`, and `\u{…}`
-      #|
-    ),
-  )
-}
-
-///|
-test "error: bare-quote" {
-  // QuoteInsideQuotes
-  inspect(
-    rendered("a: \"a\"b\""),
-    content=(
-      #|error[bare-quote]: `"` inside quotes
-      #| --> 1:6
-      #|  |
-      #|1 | a: "a"b"
-      #|  |      ^
-      #|  = help: write `\"`
-      #|
-    ),
-  )
-  inspect(
-    rendered("a: \"\n\tsay \"hi\"\n\t\""),
-    content=(
-      #|error[bare-quote]: `"` inside quotes
-      #| --> 2:6
-      #|  |
-      #|2 | 	say "hi"
-      #|  | 	    ^
-      #|  = help: write `\"`
-      #|
-    ),
-  )
-}
-
-///|
 test "error: empty-list-object" {
   // NothingAfterDash
   inspect(
@@ -255,6 +134,121 @@ test "error: empty-list-object" {
 }
 
 ///|
+test "error: indent-deep" {
+  // TabsTooDeep
+  inspect(
+    rendered("a:\n\t\t\tb: 1"),
+    content=(
+      #|error[indent-deep]: 2 tab(s) too deep
+      #| --> 2:2
+      #|  |
+      #|2 | 			b: 1
+      #|  | 	^^
+      #|  = help: a line can be at most one tab deeper than the line before it
+      #|
+    ),
+  )
+  inspect(
+    rendered("\ta: 1"),
+    content=(
+      #|error[indent-deep]: 1 tab(s) too deep
+      #| --> 1:1
+      #|  |
+      #|1 | 	a: 1
+      #|  | ^
+      #|  = help: a line can be at most one tab deeper than the line before it
+      #|
+    ),
+  )
+}
+
+///|
+test "error: a line has at most 128 tabs" {
+  assert_true(@argentum.parse(stairs(129)) is [Object(_)])
+  assert_true(is_too_many_tabs(diagnostic(stairs(130))))
+}
+
+///|
+test "error: an inline list is nested at most 128 deep" {
+  assert_true(@argentum.parse(brackets(128)) is [Object(_)])
+  assert_true(is_too_many_brackets(diagnostic(brackets(129))))
+}
+
+///|
+test "error: far past the limit, it is the same error and not a crash" {
+  assert_true(is_too_many_tabs(diagnostic(stairs(3000))))
+  assert_true(is_too_many_brackets(diagnostic(brackets(100000))))
+}
+
+///|
+test "error: tabs and inline lists are counted apart" {
+  let both = StringBuilder()
+  both.write_string(stairs(129))
+  both.write_string("\t".repeat(128))
+  both.write_string("b: ")
+  both.write_string("[".repeat(128) + "]".repeat(128))
+  assert_true(@argentum.parse(both.to_string()) is [Object(_)])
+}
+
+///|
+test "error: inline objects are nested at most 128 deep" {
+  assert_true(@argentum.parse(braces(128)) is [Object(_)])
+  // The 129th `{`: each `{x: ` is four columns, after the three of `a: `.
+  assert_true(
+    diagnostic(braces(129))
+    is {
+      code: InlineLimit,
+      span: {
+        start: { line: 1, column: 516, },
+        end: { line: 1, column: 517, },
+      },
+      ..
+    },
+  )
+}
+
+///|
+test "error: indent-space" {
+  // SpaceIndent
+  inspect(
+    rendered("a: 1\n  b: 2"),
+    content=(
+      #|error[indent-space]: a space in the indentation
+      #| --> 2:1
+      #|  |
+      #|2 |   b: 2
+      #|  | ^^
+      #|  = help: indent with tabs
+      #|
+    ),
+  )
+  inspect(
+    rendered("x:\n\t  y: 1"),
+    content=(
+      #|error[indent-space]: a space in the indentation
+      #| --> 2:2
+      #|  |
+      #|2 | 	  y: 1
+      #|  | 	^^
+      #|  = help: indent with tabs
+      #|
+    ),
+  )
+  inspect(
+    rendered("\u{FEFF}  a: 1"),
+    content=(
+      #|error[indent-space]: a space in the indentation
+      #| --> 1:1
+      #|  |
+      #|1 |   a: 1
+      #|  | ^^
+      #|  = help: indent with tabs
+      #|
+    ),
+  )
+}
+
+///|
 test "error: inline-bracket" {
   // BracketInInlineListValue
   inspect(
@@ -273,7 +267,7 @@ test "error: inline-bracket" {
   inspect(
     rendered("a: {x: y{z}"),
     content=(
-      #|error[inline-bracket]: `{` in a value inside `{…}`
+      #|error[inline-bracket]: `{` in a value of inline objects
       #| --> 1:9
       #|  |
       #|1 | a: {x: y{z}
@@ -286,7 +280,7 @@ test "error: inline-bracket" {
   inspect(
     rendered("a: {[x]: 1}"),
     content=(
-      #|error[inline-bracket]: `[` in a name inside `{…}`
+      #|error[inline-bracket]: `[` in a name of inline objects
       #| --> 1:5
       #|  |
       #|1 | a: {[x]: 1}
@@ -304,7 +298,7 @@ test "error: inline-bracket" {
       #|  |
       #|1 | a: [[x]
       #|  |    ^^^^
-      #|  = help: add `]`, or quote the value if it is not a list
+      #|  = help: add `]`, or quote the value if it is not an inline list
       #|
     ),
   )
@@ -330,7 +324,7 @@ test "error: inline-bracket" {
       #|  |
       #|1 | a: [todo] later [done]
       #|  |           ^^^^^^^^^^^^
-      #|  = help: quote the value if it is not a list
+      #|  = help: quote the value if it is not an inline list
       #|
     ),
   )
@@ -422,12 +416,29 @@ test "error: inline-junk" {
 }
 
 ///|
-test "error: mixed" {
+test "error: nested-after-bang" {
+  // LineBelowBang
+  inspect(
+    rendered("a!\n\tb: 1"),
+    content=(
+      #|error[nested-after-bang]: a line below `name!`
+      #| --> 2:2
+      #|  |
+      #|2 | 	b: 1
+      #|  | 	^^^^
+      #|  = help: `name!` has nothing below it; write `name:` to put lines below
+      #|
+    ),
+  )
+}
+
+///|
+test "error: nested-mixed" {
   // ListObjectAmongObjects
   inspect(
     rendered("x:\n\ta: 1\n\t- b"),
     content=(
-      #|error[mixed]: a list object among lines without `- `
+      #|error[nested-mixed]: a list object among lines without `- `
       #| --> 3:2
       #|  |
       #|3 | 	- b
@@ -440,7 +451,7 @@ test "error: mixed" {
   inspect(
     rendered("x:\n\t- b\n\ta: 1"),
     content=(
-      #|error[mixed]: a line without `- ` among list objects
+      #|error[nested-mixed]: a line without `- ` among list objects
       #| --> 3:2
       #|  |
       #|3 | 	a: 1
@@ -456,12 +467,12 @@ test "error: mixed" {
 }
 
 ///|
-test "error: no-nested" {
+test "error: nested-none" {
   // NothingNested
   inspect(
     rendered("x: 1\na:\nb: 2"),
     content=(
-      #|error[no-nested]: `a:` has nothing below it
+      #|error[nested-none]: `a:` has nothing below it
       #| --> 2:1
       #|  |
       #|2 | a:
@@ -473,7 +484,7 @@ test "error: no-nested" {
   inspect(
     rendered("x:\n\tab:"),
     content=(
-      #|error[no-nested]: `ab:` has nothing below it
+      #|error[nested-none]: `ab:` has nothing below it
       #| --> 2:2
       #|  |
       #|2 | 	ab:
@@ -485,7 +496,7 @@ test "error: no-nested" {
   inspect(
     rendered("- group:\n- b"),
     content=(
-      #|error[no-nested]: `group:` has nothing below it
+      #|error[nested-none]: `group:` has nothing below it
       #| --> 1:3
       #|  |
       #|1 | - group:
@@ -648,7 +659,7 @@ test "error: not-an-object" {
       #|  |
       #|1 | a: {x, y: 1}
       #|  |     ^
-      #|  = help: inside `{…}`, write `name: value` or `name!`
+      #|  = help: in inline objects, write `name: value` or `name!`
       #|
     ),
   )
@@ -686,7 +697,7 @@ test "error: not-an-object" {
       #|  |
       #|1 | a: {x: }
       #|  |     ^^
-      #|  = help: inside `{…}`, a name without a value is written `name!`
+      #|  = help: in inline objects, a name without a value is written `name!`
       #|
     ),
   )
@@ -718,133 +729,120 @@ test "error: not-an-object" {
 }
 
 ///|
-test "error: space" {
-  // SpaceIndent
+test "error: quote-bare" {
+  // QuoteInsideQuotes
   inspect(
-    rendered("a: 1\n  b: 2"),
+    rendered("a: \"a\"b\""),
     content=(
-      #|error[space]: a space in the indentation
-      #| --> 2:1
+      #|error[quote-bare]: `"` inside quotes
+      #| --> 1:6
       #|  |
-      #|2 |   b: 2
-      #|  | ^^
-      #|  = help: indent with tabs
+      #|1 | a: "a"b"
+      #|  |      ^
+      #|  = help: write `\"`
       #|
     ),
   )
   inspect(
-    rendered("x:\n\t  y: 1"),
+    rendered("a: \"\n\tsay \"hi\"\n\t\""),
     content=(
-      #|error[space]: a space in the indentation
-      #| --> 2:2
+      #|error[quote-bare]: `"` inside quotes
+      #| --> 2:6
       #|  |
-      #|2 | 	  y: 1
-      #|  | 	^^
-      #|  = help: indent with tabs
-      #|
-    ),
-  )
-  inspect(
-    rendered("\u{FEFF}  a: 1"),
-    content=(
-      #|error[space]: a space in the indentation
-      #| --> 1:1
-      #|  |
-      #|1 |   a: 1
-      #|  | ^^
-      #|  = help: indent with tabs
+      #|2 | 	say "hi"
+      #|  | 	    ^
+      #|  = help: write `\"`
       #|
     ),
   )
 }
 
 ///|
-test "error: too-deep" {
-  // TabsTooDeep
+test "error: quote-escape" {
+  // NothingAfterBackslash
   inspect(
-    rendered("a:\n\t\t\tb: 1"),
+    rendered("a: \"\n\tx\\\n\t\""),
     content=(
-      #|error[too-deep]: 2 tab(s) too deep
-      #| --> 2:2
+      #|error[quote-escape]: nothing after `\`
+      #| --> 2:3
       #|  |
-      #|2 | 			b: 1
-      #|  | 	^^
-      #|  = help: a line can be at most one tab deeper than the line before it
+      #|2 | 	x\
+      #|  | 	 ^
+      #|  = help: write `\\` for a `\`
+      #|
+    ),
+  )
+  // NotUnicodeEscape
+  inspect(
+    rendered("a: \"\\u{110000}\""),
+    content=(
+      #|error[quote-escape]: not a `\u{…}` escape
+      #| --> 1:5
+      #|  |
+      #|1 | a: "\u{110000}"
+      #|  |     ^^^^^^^^^^
+      #|  = help: write 1 to 6 hex digits of a Unicode scalar value, as in `\u{1F600}`
       #|
     ),
   )
   inspect(
-    rendered("\ta: 1"),
+    rendered("a: \"\\u{}\""),
     content=(
-      #|error[too-deep]: 1 tab(s) too deep
-      #| --> 1:1
+      #|error[quote-escape]: not a `\u{…}` escape
+      #| --> 1:5
       #|  |
-      #|1 | 	a: 1
-      #|  | ^
-      #|  = help: a line can be at most one tab deeper than the line before it
+      #|1 | a: "\u{}"
+      #|  |     ^^^^
+      #|  = help: write 1 to 6 hex digits of a Unicode scalar value, as in `\u{1F600}`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: \"\\u12\""),
+    content=(
+      #|error[quote-escape]: not a `\u{…}` escape
+      #| --> 1:5
+      #|  |
+      #|1 | a: "\u12"
+      #|  |     ^^
+      #|  = help: write 1 to 6 hex digits of a Unicode scalar value, as in `\u{1F600}`
+      #|
+    ),
+  )
+  // UnknownEscape
+  inspect(
+    rendered("\"a\\q\": 1"),
+    content=(
+      #|error[quote-escape]: unknown escape `\q`
+      #| --> 1:3
+      #|  |
+      #|1 | "a\q": 1
+      #|  |   ^^
+      #|  = help: the escapes are `\\`, `\"`, `\n`, `\t`, and `\u{…}`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: \"C:\\Users\""),
+    content=(
+      #|error[quote-escape]: unknown escape `\U`
+      #| --> 1:7
+      #|  |
+      #|1 | a: "C:\Users"
+      #|  |       ^^
+      #|  = help: the escapes are `\\`, `\"`, `\n`, `\t`, and `\u{…}`
       #|
     ),
   )
 }
 
 ///|
-test "error: a line has at most 128 tabs" {
-  assert_true(@argentum.parse(stairs(129)) is [Object(_)])
-  assert_true(is_too_many_tabs(diagnostic(stairs(130))))
-}
-
-///|
-test "error: an inline list is nested at most 128 deep" {
-  assert_true(@argentum.parse(brackets(128)) is [Object(_)])
-  assert_true(is_too_many_brackets(diagnostic(brackets(129))))
-}
-
-///|
-test "error: far past the limit, it is the same error and not a crash" {
-  assert_true(is_too_many_tabs(diagnostic(stairs(3000))))
-  assert_true(is_too_many_brackets(diagnostic(brackets(100000))))
-}
-
-///|
-test "error: tabs and inline lists are counted apart" {
-  let both = StringBuilder()
-  both.write_string(stairs(129))
-  both.write_string("\t".repeat(128))
-  both.write_string("b: ")
-  both.write_string("[".repeat(128) + "]".repeat(128))
-  assert_true(@argentum.parse(both.to_string()) is [Object(_)])
-}
-
-///|
-/// `a: {x: {x: … 1}}` with `depth` braces.
-fn braces(depth : Int32) -> String {
-  "a: " + "{x: ".repeat(depth) + "1" + "}".repeat(depth)
-}
-
-///|
-test "error: inline objects are nested at most 128 deep" {
-  assert_true(@argentum.parse(braces(128)) is [Object(_)])
-  // The 129th `{`: each `{x: ` is four columns, after the three of `a: `.
-  assert_true(
-    diagnostic(braces(129))
-    is {
-      code: TooNested,
-      span: {
-        start: { line: 1, column: 516, },
-        end: { line: 1, column: 517, },
-      },
-      ..
-    },
-  )
-}
-
-///|
-test "error: unclosed-quote" {
+test "error: quote-unclosed" {
   // ClosingQuoteEscaped
   inspect(
     rendered("a: \"x\\\""),
     content=(
-      #|error[unclosed-quote]: the closing `"` is escaped
+      #|error[quote-unclosed]: the closing `"` is escaped
       #| --> 1:6
       #|  |
       #|1 | a: "x\"
@@ -857,7 +855,7 @@ test "error: unclosed-quote" {
   inspect(
     rendered("x: 1\na: \"\n\tx"),
     content=(
-      #|error[unclosed-quote]: the multi-line value is not closed
+      #|error[quote-unclosed]: the multi-line value is not closed
       #| --> 2:4
       #|  |
       #|2 | a: "
@@ -870,7 +868,7 @@ test "error: unclosed-quote" {
   inspect(
     rendered("a: \"\n\tx\nb: 1"),
     content=(
-      #|error[unclosed-quote]: the multi-line value is not closed
+      #|error[quote-unclosed]: the multi-line value is not closed
       #| --> 3:1
       #|  |
       #|3 | b: 1
@@ -883,7 +881,7 @@ test "error: unclosed-quote" {
   inspect(
     rendered("\"abc: 1"),
     content=(
-      #|error[unclosed-quote]: the name has no closing `"`
+      #|error[quote-unclosed]: the name has no closing `"`
       #| --> 1:1
       #|  |
       #|1 | "abc: 1
@@ -896,7 +894,7 @@ test "error: unclosed-quote" {
   inspect(
     rendered("a: [\"x]"),
     content=(
-      #|error[unclosed-quote]: a quote in an inline list is not closed
+      #|error[quote-unclosed]: a quote in an inline list is not closed
       #| --> 1:5
       #|  |
       #|1 | a: ["x]
@@ -909,7 +907,7 @@ test "error: unclosed-quote" {
   inspect(
     rendered("a: {x: \"y}"),
     content=(
-      #|error[unclosed-quote]: a quote in inline objects is not closed
+      #|error[quote-unclosed]: a quote in inline objects is not closed
       #| --> 1:8
       #|  |
       #|1 | a: {x: "y}
@@ -937,7 +935,7 @@ test "error: the earlier line is reported" {
   inspect(
     rendered("a:\nB: 1"),
     content=(
-      #|error[no-nested]: `a:` has nothing below it
+      #|error[nested-none]: `a:` has nothing below it
       #| --> 1:1
       #|  |
       #|1 | a:
@@ -949,7 +947,7 @@ test "error: the earlier line is reported" {
   inspect(
     rendered("- a:\n- - b"),
     content=(
-      #|error[no-nested]: `a:` has nothing below it
+      #|error[nested-none]: `a:` has nothing below it
       #| --> 1:3
       #|  |
       #|1 | - a:
@@ -965,7 +963,7 @@ test "error: shown as one line" {
   inspect(
     diagnostic("a: 1\n  b: 2"),
     content=(
-      #|line 2, column 1: a space in the indentation (space)
+      #|line 2, column 1: a space in the indentation (indent-space)
     ),
   )
 }
@@ -987,7 +985,7 @@ test "error: an emoji is two columns" {
   assert_true(
     diagnostic("a: \"\\😀\"")
     is {
-      code: BadEscape,
+      code: QuoteEscape,
       span: { start: { line: 1, column: 5, }, end: { line: 1, column: 8, }, },
       ..
     },
@@ -995,11 +993,11 @@ test "error: an emoji is two columns" {
 }
 
 ///|
-test "error: a jump of more than one tab is too-deep, whatever the depth" {
+test "error: a jump of more than one tab is indent-deep, whatever the depth" {
   assert_true(
     diagnostic("a:\n" + "\t".repeat(200) + "b: 1")
     is {
-      code: TooDeep,
+      code: IndentDeep,
       span: { start: { line: 2, column: 2, }, end: { line: 2, column: 201, }, },
       ..
     },
@@ -1017,7 +1015,7 @@ test "error: shown with the path of the file, and as one line" {
       #|  |
       #|1 | a: {x: }
       #|  |     ^^
-      #|  = help: inside `{…}`, a name without a value is written `name!`
+      #|  = help: in inline objects, a name without a value is written `name!`
       #|
     ),
   )
@@ -1035,7 +1033,7 @@ test "error: shown with the path of the file, and as one line" {
           #|  |
           #|1 | a: {x: }
           #|  |     ^^
-          #|  = help: inside `{…}`, a name without a value is written `name!`
+          #|  = help: in inline objects, a name without a value is written `name!`
           #|
         ),
       )
@@ -1056,6 +1054,12 @@ test "error: a tree that cannot be written says why" {
   } noraise {
     _ => fail("expected an error")
   }
+}
+
+///|
+/// `a: {x: {x: … 1}}` with `depth` braces.
+fn braces(depth : Int32) -> String {
+  "a: " + "{x: ".repeat(depth) + "1" + "}".repeat(depth)
 }
 
 ///|
@@ -1083,7 +1087,7 @@ fn brackets(depth : Int32) -> String {
 fn is_too_many_tabs(found : @argentum.Diagnostic) -> Bool {
   found
   is {
-    code: TooNested,
+    code: IndentLimit,
     span: {
       start: { line: 130, column: 1, },
       end: { line: 130, column: 130, },
@@ -1097,8 +1101,48 @@ fn is_too_many_tabs(found : @argentum.Diagnostic) -> Bool {
 fn is_too_many_brackets(found : @argentum.Diagnostic) -> Bool {
   found
   is {
-    code: TooNested,
+    code: InlineLimit,
     span: { start: { line: 1, column: 132, }, end: { line: 1, column: 133, }, },
     ..
   }
+}
+
+///|
+/// `before`, the character with the code `code`, and `after`.
+fn with_code(before : String, code : Int32, after : String) -> String {
+  let out = StringBuilder()
+  out.write_string(before)
+  out.write_char(code.unsafe_to_char())
+  out.write_string(after)
+  out.to_string()
+}
+
+///|
+test "error: what cannot be written directly, shown as one line" {
+  // ControlChar
+  inspect(
+    diagnostic(with_code("a: x", 0x01, "y")),
+    content="line 1, column 5: control character U+0001 (bad-char)",
+  )
+  inspect(
+    diagnostic(with_code("a: x", 0x85, "y")),
+    content="line 1, column 5: control character U+0085 (bad-char)",
+  )
+  // HalfPair
+  inspect(
+    diagnostic(with_code("a: x", 0xDC00, "")),
+    content="line 1, column 5: half of a surrogate pair, U+DC00 (bad-char)",
+  )
+  // LateByteOrderMark
+  inspect(
+    diagnostic(with_code("a: 1\n", 0xFEFF, "b: 2")),
+    content="line 2, column 1: U+FEFF after the first character (bad-char)",
+  )
+  // NotACharacter
+  inspect(
+    diagnostic(with_code("a: x", 0xFFFE, "")),
+    content="line 1, column 5: U+FFFE is not a character (bad-char)",
+  )
+  // The first character of a text is not counted, and is not an error.
+  assert_true(@argentum.parse(with_code("", 0xFEFF, "a: 1")) is [Object(_)])
 }

@@ -41,8 +41,8 @@ fn leading_tabs(s : StringView, end : Int32) -> Int32 {
 }
 
 ///|
-/// Fails on a character that cannot be written directly: a control character,
-/// or half of a surrogate pair, which is not a character.
+/// Fails on a character that cannot be written directly, or on half of a
+/// surrogate pair, which is not a character.
 fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
   let n = s.length()
   for i = 0 {
@@ -50,8 +50,13 @@ fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
       break
     }
     let c = s[i]
-    if is_control(c) && c != '\t' {
-      raise fail(ControlChar(c.to_int()), line, i, i + 1)
+    if is_unwritable(c) && c != '\t' {
+      let kind = match c.to_int() {
+        0xFEFF => LateByteOrderMark
+        0xFFFE | 0xFFFF as code => NotACharacter(code)
+        code => ControlChar(code)
+      }
+      raise fail(kind, line, i, i + 1)
     }
     if c.is_leading_surrogate() && i + 1 < n && s[i + 1].is_trailing_surrogate() {
       continue i + 2

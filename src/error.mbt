@@ -4,20 +4,22 @@
 pub enum ErrorCode {
   AfterBang
   BadChar
-  BadEscape
-  BareQuote
   EmptyListObject
+  IndentDeep
+  IndentLimit
+  IndentSpace
   InlineBracket
   InlineEmpty
   InlineJunk
-  Mixed
-  NoNested
+  InlineLimit
+  NestedAfterBang
+  NestedMixed
+  NestedNone
   NoSpace
   NotAnObject
-  Space
-  TooDeep
-  TooNested
-  UnclosedQuote
+  QuoteBare
+  QuoteEscape
+  QuoteUnclosed
 }
 
 ///|
@@ -26,20 +28,22 @@ pub fn ErrorCode::to_string(self : ErrorCode) -> String {
   match self {
     AfterBang => "after-bang"
     BadChar => "bad-char"
-    BadEscape => "bad-escape"
-    BareQuote => "bare-quote"
     EmptyListObject => "empty-list-object"
+    IndentDeep => "indent-deep"
+    IndentLimit => "indent-limit"
+    IndentSpace => "indent-space"
     InlineBracket => "inline-bracket"
     InlineEmpty => "inline-empty"
     InlineJunk => "inline-junk"
-    Mixed => "mixed"
-    NoNested => "no-nested"
+    InlineLimit => "inline-limit"
+    NestedAfterBang => "nested-after-bang"
+    NestedMixed => "nested-mixed"
+    NestedNone => "nested-none"
     NoSpace => "no-space"
     NotAnObject => "not-an-object"
-    Space => "space"
-    TooDeep => "too-deep"
-    TooNested => "too-nested"
-    UnclosedQuote => "unclosed-quote"
+    QuoteBare => "quote-bare"
+    QuoteEscape => "quote-escape"
+    QuoteUnclosed => "quote-unclosed"
   }
 }
 
@@ -92,7 +96,7 @@ pub fn Diagnostic::line(self : Diagnostic) -> Int32 {
 }
 
 ///|
-/// One line: `line 2, column 1: a space in the indentation (space)`.
+/// One line: `line 2, column 1: a space in the indentation (indent-space)`.
 pub impl Show for Diagnostic with fn output(self, logger) {
   let { line, column, } = self.span.start
   logger.write_string(
