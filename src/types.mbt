@@ -29,16 +29,6 @@ pub(all) struct Object {
 }
 
 ///|
-/// The lines nested in a line that has its value on it, to look at one by
-/// one. Empty when there are none.
-pub fn Object::children(self : Object) -> Array[Object] {
-  match self.children {
-    Some(children) => children
-    None => []
-  }
-}
-
-///|
 /// The value of an object.
 #derive(Eq, Debug)
 pub(all) enum Value {
