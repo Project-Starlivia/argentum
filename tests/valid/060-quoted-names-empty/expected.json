@@ -1,14 +1,10 @@
 [
   {
-    "objects": [
-      {
-        "name": "",
-        "value": 1
-      },
-      {
-        "name": "",
-        "value": null
-      }
-    ]
+    "name": "",
+    "value": 1
+  },
+  {
+    "name": "",
+    "value": null
   }
 ]

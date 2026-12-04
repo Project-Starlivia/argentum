@@ -1,12 +1,10 @@
 [
   {
-    "list": [
-      {
-        "value": "a"
-      },
-      {
-        "value": "b"
-      }
-    ]
+    "dash": true,
+    "value": "a"
+  },
+  {
+    "dash": true,
+    "value": "b"
   }
 ]

@@ -1,16 +1,10 @@
 [
   {
-    "objects": [
+    "name": "shop",
+    "value": [
       {
-        "name": "shop",
-        "value": {
-          "objects": [
-            {
-              "name": "open",
-              "value": "9:00"
-            }
-          ]
-        }
+        "name": "open",
+        "value": "9:00"
       }
     ]
   }

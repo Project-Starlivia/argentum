@@ -1,9 +1,6 @@
 [
   {
-    "list": [
-      {
-        "value": "a"
-      }
-    ]
+    "dash": true,
+    "value": "a"
   }
 ]

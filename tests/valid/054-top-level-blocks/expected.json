@@ -1,32 +1,22 @@
 [
   {
-    "objects": [
-      {
-        "name": "abc",
-        "value": "d"
-      },
-      {
-        "name": "efg",
-        "value": "c"
-      }
-    ]
+    "name": "abc",
+    "value": "d"
   },
   {
-    "list": [
-      {
-        "value": "a"
-      },
-      {
-        "value": "b"
-      }
-    ]
+    "name": "efg",
+    "value": "c"
   },
   {
-    "objects": [
-      {
-        "name": "def",
-        "value": "g"
-      }
-    ]
+    "dash": true,
+    "value": "a"
+  },
+  {
+    "dash": true,
+    "value": "b"
+  },
+  {
+    "name": "def",
+    "value": "g"
   }
 ]

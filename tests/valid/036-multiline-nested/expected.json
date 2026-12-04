@@ -1,24 +1,16 @@
 [
   {
-    "objects": [
+    "name": "shop",
+    "value": [
       {
-        "name": "shop",
-        "value": {
-          "objects": [
-            {
-              "name": "item",
-              "value": "a\nb",
-              "children": {
-                "objects": [
-                  {
-                    "name": "count",
-                    "value": 3
-                  }
-                ]
-              }
-            }
-          ]
-        }
+        "name": "item",
+        "value": "a\nb",
+        "children": [
+          {
+            "name": "count",
+            "value": 3
+          }
+        ]
       }
     ]
   }

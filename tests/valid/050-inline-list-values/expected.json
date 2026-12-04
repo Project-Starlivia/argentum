@@ -1,24 +1,22 @@
 [
   {
-    "objects": [
+    "name": "mix",
+    "value": [
       {
-        "name": "mix",
-        "value": {
-          "list": [
-            {
-              "value": "New York"
-            },
-            {
-              "value": "Tokyo, Japan"
-            },
-            {
-              "value": ""
-            },
-            {
-              "value": "say \"hi\""
-            }
-          ]
-        }
+        "dash": true,
+        "value": "New York"
+      },
+      {
+        "dash": true,
+        "value": "Tokyo, Japan"
+      },
+      {
+        "dash": true,
+        "value": ""
+      },
+      {
+        "dash": true,
+        "value": "say \"hi\""
       }
     ]
   }

@@ -1,158 +1,144 @@
 [
   {
-    "objects": [
+    "name": "titulus",
+    "value": "Argentum me spectat"
+  },
+  {
+    "name": "auctoritas",
+    "value": null
+  },
+  {
+    "name": "notae",
+    "value": [
       {
-        "name": "titulus",
-        "value": "Argentum me spectat"
+        "dash": true,
+        "value": "argentum"
       },
       {
-        "name": "auctoritas",
-        "value": null
+        "dash": true,
+        "value": "argentum"
       },
       {
-        "name": "notae",
-        "value": {
-          "list": [
-            {
-              "value": "argentum"
-            },
-            {
-              "value": "argentum"
-            },
-            {
-              "value": {
-                "list": [
-                  {
-                    "value": "fortasse argentum"
-                  }
-                ]
-              }
-            }
-          ]
-        }
+        "dash": true,
+        "value": [
+          {
+            "dash": true,
+            "value": "fortasse argentum"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "cochlear",
+    "value": [
+      {
+        "name": "materia",
+        "value": "lignum"
       },
       {
+        "name": "numerus",
+        "value": 1
+      },
+      {
+        "name": "argenteum",
+        "value": false
+      }
+    ]
+  },
+  {
+    "name": "factum",
+    "value": "Cochlear meum non est argenteum,\nsed cochlear ipsum errat.",
+    "children": [
+      {
+        "name": "fons",
+        "value": "C:\\somnia\\heri.ag"
+      },
+      {
+        "name": "hora",
+        "value": "3:17"
+      }
+    ]
+  },
+  {
+    "name": "factum",
+    "value": "Glans argentea non exstat.",
+    "children": [
+      {
+        "name": "deinde",
+        "value": "Quid ergo erat illud heri?",
+        "children": [
+          {
+            "name": "responsum",
+            "value": null
+          }
+        ]
+      },
+      {
+        "name": "deinde",
+        "value": "Noli eam \"glandem\" vocare"
+      }
+    ]
+  },
+  {
+    "name": "testes",
+    "value": [
+      {
+        "dash": true,
+        "name": "luna",
+        "value": [
+          {
+            "name": "plena",
+            "value": true
+          },
+          {
+            "name": "irata",
+            "value": true
+          }
+        ]
+      },
+      {
+        "dash": true,
+        "name": "felis",
+        "value": "Nihil vidit",
+        "children": [
+          {
+            "name": "fides",
+            "value": 0
+          }
+        ]
+      },
+      {
+        "dash": true,
         "name": "cochlear",
-        "value": {
-          "objects": [
-            {
-              "name": "materia",
-              "value": "lignum"
-            },
-            {
-              "name": "numerus",
-              "value": 1
-            },
-            {
-              "name": "argenteum",
-              "value": false
-            }
-          ]
-        }
+        "value": null
+      }
+    ]
+  },
+  {
+    "name": "agenda",
+    "value": [
+      {
+        "dash": true,
+        "value": "A luna veniam petere"
       },
       {
-        "name": "factum",
-        "value": "Cochlear meum non est argenteum,\nsed cochlear ipsum errat.",
-        "children": {
-          "objects": [
-            {
-              "name": "fons",
-              "value": "C:\\somnia\\heri.ag"
-            },
-            {
-              "name": "hora",
-              "value": "3:17"
-            }
-          ]
-        }
+        "dash": true,
+        "value": "Lac emere"
       },
       {
-        "name": "factum",
-        "value": "Glans argentea non exstat.",
-        "children": {
-          "objects": [
-            {
-              "name": "deinde",
-              "value": "Quid ergo erat illud heri?",
-              "children": {
-                "objects": [
-                  {
-                    "name": "responsum",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            {
-              "name": "deinde",
-              "value": "Noli eam \"glandem\" vocare"
-            }
-          ]
-        }
-      },
-      {
-        "name": "testes",
-        "value": {
-          "list": [
-            {
-              "name": "luna",
-              "value": {
-                "objects": [
-                  {
-                    "name": "plena",
-                    "value": true
-                  },
-                  {
-                    "name": "irata",
-                    "value": true
-                  }
-                ]
-              }
-            },
-            {
-              "name": "felis",
-              "value": "Nihil vidit",
-              "children": {
-                "objects": [
-                  {
-                    "name": "fides",
-                    "value": 0
-                  }
-                ]
-              }
-            },
-            {
-              "name": "cochlear",
-              "value": null
-            }
-          ]
-        }
-      },
-      {
-        "name": "agenda",
-        "value": {
-          "list": [
-            {
-              "value": "A luna veniam petere"
-            },
-            {
-              "value": "Lac emere"
-            },
-            {
-              "name": "cras",
-              "value": {
-                "list": [
-                  {
-                    "value": "Cochleari ignoscere"
-                  },
-                  {
-                    "value": "Glandem reddere"
-                  }
-                ]
-              }
-            }
-          ]
-        }
+        "dash": true,
+        "name": "cras",
+        "value": [
+          {
+            "dash": true,
+            "value": "Cochleari ignoscere"
+          },
+          {
+            "dash": true,
+            "value": "Glandem reddere"
+          }
+        ]
       }
     ]
   }

@@ -1,10 +1,6 @@
 [
   {
-    "objects": [
-      {
-        "name": "a",
-        "value": "x # y \"q\" [z] \\n"
-      }
-    ]
+    "name": "a",
+    "value": "x # y \"q\" [z] \\n"
   }
 ]

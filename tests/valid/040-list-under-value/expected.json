@@ -1,16 +1,11 @@
 [
   {
-    "objects": [
+    "name": "shop",
+    "value": "x",
+    "children": [
       {
-        "name": "shop",
-        "value": "x",
-        "children": {
-          "list": [
-            {
-              "value": "a"
-            }
-          ]
-        }
+        "dash": true,
+        "value": "a"
       }
     ]
   }

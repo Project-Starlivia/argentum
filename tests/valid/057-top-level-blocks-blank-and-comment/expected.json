@@ -1,32 +1,22 @@
 [
   {
-    "objects": [
-      {
-        "name": "a",
-        "value": 1
-      }
-    ]
+    "name": "a",
+    "value": 1
   },
   {
-    "list": [
-      {
-        "value": "x"
-      },
-      {
-        "value": "y"
-      }
-    ]
+    "dash": true,
+    "value": "x"
   },
   {
-    "objects": [
-      {
-        "name": "b",
-        "value": 2
-      },
-      {
-        "name": "c",
-        "value": 3
-      }
-    ]
+    "dash": true,
+    "value": "y"
+  },
+  {
+    "name": "b",
+    "value": 2
+  },
+  {
+    "name": "c",
+    "value": 3
   }
 ]

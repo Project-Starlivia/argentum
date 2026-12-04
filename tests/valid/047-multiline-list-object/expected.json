@@ -1,20 +1,16 @@
 [
   {
-    "list": [
+    "dash": true,
+    "value": "line 1\nline 2",
+    "children": [
       {
-        "value": "line 1\nline 2",
-        "children": {
-          "objects": [
-            {
-              "name": "note",
-              "value": "x"
-            }
-          ]
-        }
-      },
-      {
-        "value": "b"
+        "name": "note",
+        "value": "x"
       }
     ]
+  },
+  {
+    "dash": true,
+    "value": "b"
   }
 ]

@@ -1,18 +1,10 @@
 [
   {
-    "objects": [
-      {
-        "name": "none",
-        "value": {
-          "list": []
-        }
-      },
-      {
-        "name": "x",
-        "value": {
-          "list": []
-        }
-      }
-    ]
+    "name": "none",
+    "value": []
+  },
+  {
+    "name": "x",
+    "value": []
   }
 ]

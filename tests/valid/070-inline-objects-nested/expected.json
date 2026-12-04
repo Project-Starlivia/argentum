@@ -1,59 +1,45 @@
 [
   {
-    "objects": [
+    "name": "a",
+    "value": [
       {
-        "name": "a",
-        "value": {
-          "objects": [
-            {
-              "name": "p",
-              "value": {
-                "objects": [
-                  {
-                    "name": "x",
-                    "value": 1
-                  }
-                ]
+        "name": "p",
+        "value": [
+          {
+            "name": "x",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "name": "l",
+        "value": [
+          {
+            "dash": true,
+            "value": 1
+          },
+          {
+            "dash": true,
+            "value": [
+              {
+                "name": "y",
+                "value": 2
               }
-            },
-            {
-              "name": "l",
-              "value": {
-                "list": [
-                  {
-                    "value": 1
-                  },
-                  {
-                    "value": {
-                      "objects": [
-                        {
-                          "name": "y",
-                          "value": 2
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "name": "q",
-              "value": "x, y"
-            },
-            {
-              "name": "e",
-              "value": {
-                "objects": []
-              }
-            },
-            {
-              "name": "n",
-              "value": {
-                "list": []
-              }
-            }
-          ]
-        }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "q",
+        "value": "x, y"
+      },
+      {
+        "name": "e",
+        "value": []
+      },
+      {
+        "name": "n",
+        "value": []
       }
     ]
   }

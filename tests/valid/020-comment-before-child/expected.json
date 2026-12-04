@@ -1,17 +1,11 @@
 [
   {
-    "objects": [
+    "name": "a",
+    "value": "x",
+    "children": [
       {
-        "name": "a",
-        "value": "x",
-        "children": {
-          "objects": [
-            {
-              "name": "b",
-              "value": 1
-            }
-          ]
-        }
+        "name": "b",
+        "value": 1
       }
     ]
   }

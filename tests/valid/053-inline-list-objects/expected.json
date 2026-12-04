@@ -1,37 +1,24 @@
 [
   {
-    "objects": [
+    "name": "a",
+    "value": [
+      { "dash": true, "name": "color", "value": "blue" },
+      { "dash": true, "name": "stop", "value": null },
+      { "dash": true, "value": "9:00" },
+      { "dash": true, "value": "done!x" },
+      { "dash": true, "value": "Hello world!" },
+      { "dash": true, "value": "todo: buy milk" },
+      { "dash": true, "value": "- x" }
+    ]
+  },
+  {
+    "name": "b",
+    "value": [
       {
-        "name": "a",
-        "value": {
-          "list": [
-            {
-              "value": "color: blue"
-            },
-            {
-              "value": "stop!"
-            },
-            {
-              "value": "k:"
-            }
-          ]
-        }
-      },
-      {
-        "name": "b",
-        "value": {
-          "list": [
-            {
-              "value": {
-                "list": [
-                  {
-                    "value": "x: 1"
-                  }
-                ]
-              }
-            }
-          ]
-        }
+        "dash": true,
+        "value": [
+          { "dash": true, "name": "x", "value": 1 }
+        ]
       }
     ]
   }

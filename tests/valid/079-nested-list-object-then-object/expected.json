@@ -1,0 +1,10 @@
+[
+  {
+    "name": "a",
+    "value": [
+      { "dash": true, "value": "b" },
+      { "name": "c", "value": 1 },
+      { "dash": true, "name": "d", "value": 2 }
+    ]
+  }
+]

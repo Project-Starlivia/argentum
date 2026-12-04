@@ -1,18 +1,14 @@
 [
   {
-    "objects": [
+    "name": "tags",
+    "value": [
       {
-        "name": "tags",
-        "value": {
-          "list": [
-            {
-              "value": "red"
-            },
-            {
-              "value": "blue"
-            }
-          ]
-        }
+        "dash": true,
+        "value": "red"
+      },
+      {
+        "dash": true,
+        "value": "blue"
       }
     ]
   }

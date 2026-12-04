@@ -1,40 +1,36 @@
 [
   {
-    "objects": [
-      {
-        "name": "a",
-        "value": 9007199254740992
-      },
-      {
-        "name": "b",
-        "value": {
-          "number": "9007199254740993"
-        }
-      },
-      {
-        "name": "c",
-        "value": {
-          "number": "0.1000000000000000000001"
-        }
-      },
-      {
-        "name": "d",
-        "value": {
-          "number": "1e400"
-        }
-      },
-      {
-        "name": "e",
-        "value": {
-          "number": "-1e400"
-        }
-      },
-      {
-        "name": "f",
-        "value": {
-          "number": "1e-400"
-        }
-      }
-    ]
+    "name": "a",
+    "value": 9007199254740992
+  },
+  {
+    "name": "b",
+    "value": {
+      "number": "9007199254740993"
+    }
+  },
+  {
+    "name": "c",
+    "value": {
+      "number": "0.1000000000000000000001"
+    }
+  },
+  {
+    "name": "d",
+    "value": {
+      "number": "1e400"
+    }
+  },
+  {
+    "name": "e",
+    "value": {
+      "number": "-1e400"
+    }
+  },
+  {
+    "name": "f",
+    "value": {
+      "number": "1e-400"
+    }
   }
 ]

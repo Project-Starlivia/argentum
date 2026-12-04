@@ -1,13 +1,11 @@
 [
   {
-    "list": [
-      {
-        "value": "a"
-      },
-      {
-        "name": "k",
-        "value": "v"
-      }
-    ]
+    "dash": true,
+    "value": "a"
+  },
+  {
+    "dash": true,
+    "name": "k",
+    "value": "v"
   }
 ]

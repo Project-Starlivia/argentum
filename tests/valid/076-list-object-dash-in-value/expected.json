@@ -1,37 +1,34 @@
 [
   {
-    "list": [
-      {
-        "value": "- a"
-      },
-      {
-        "value": "-"
-      },
-      {
-        "value": "- b: c"
-      },
-      {
-        "value": "-  d"
-      },
-      {
-        "value": "- -"
-      }
-    ]
+    "dash": true,
+    "value": "- a"
   },
   {
-    "objects": [
+    "dash": true,
+    "value": "-"
+  },
+  {
+    "dash": true,
+    "value": "- b: c"
+  },
+  {
+    "dash": true,
+    "value": "-  d"
+  },
+  {
+    "dash": true,
+    "value": "- -"
+  },
+  {
+    "name": "l",
+    "value": [
       {
-        "name": "l",
-        "value": {
-          "list": [
-            {
-              "value": "a"
-            },
-            {
-              "value": "- b"
-            }
-          ]
-        }
+        "dash": true,
+        "value": "a"
+      },
+      {
+        "dash": true,
+        "value": "- b"
       }
     ]
   }

@@ -1,58 +1,46 @@
 [
   {
-    "objects": [
+    "name": "steps",
+    "value": [
       {
-        "name": "steps",
-        "value": {
-          "list": [
-            {
-              "value": {
-                "objects": [
-                  {
-                    "name": "name",
-                    "value": "build"
-                  },
-                  {
-                    "name": "run",
-                    "value": "make"
-                  }
-                ]
-              }
-            },
-            {
-              "value": {
-                "objects": [
-                  {
-                    "name": "name",
-                    "value": "test"
-                  }
-                ]
-              }
-            }
-          ]
-        }
+        "dash": true,
+        "value": [
+          {
+            "name": "name",
+            "value": "build"
+          },
+          {
+            "name": "run",
+            "value": "make"
+          }
+        ]
       },
       {
-        "name": "all",
-        "value": {
-          "list": [
-            {
-              "value": {
-                "objects": [
-                  {
-                    "name": "a",
-                    "value": 1
-                  }
-                ]
-              }
-            },
-            {
-              "value": {
-                "objects": []
-              }
-            }
-          ]
-        }
+        "dash": true,
+        "value": [
+          {
+            "name": "name",
+            "value": "test"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "all",
+    "value": [
+      {
+        "dash": true,
+        "value": [
+          {
+            "name": "a",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "dash": true,
+        "value": []
       }
     ]
   }

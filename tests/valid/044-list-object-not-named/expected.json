@@ -1,42 +1,50 @@
 [
   {
-    "list": [
-      {
-        "value": "http://example.com"
-      },
-      {
-        "value": "9:00"
-      },
-      {
-        "value": "done!x"
-      },
-      {
-        "value": "a b: c"
-      },
-      {
-        "value": "\"a b\":c"
-      },
-      {
-        "value": -5
-      },
-      {
-        "value": ": x"
-      },
-      {
-        "value": "!"
-      },
-      {
-        "value": "todo: buy milk"
-      },
-      {
-        "value": "- a"
-      },
-      {
-        "value": "Hello world!"
-      },
-      {
-        "value": "[a]: 1"
-      }
-    ]
+    "dash": true,
+    "value": "http://example.com"
+  },
+  {
+    "dash": true,
+    "value": "9:00"
+  },
+  {
+    "dash": true,
+    "value": "done!x"
+  },
+  {
+    "dash": true,
+    "value": "a b: c"
+  },
+  {
+    "dash": true,
+    "value": "\"a b\":c"
+  },
+  {
+    "dash": true,
+    "value": -5
+  },
+  {
+    "dash": true,
+    "value": ": x"
+  },
+  {
+    "dash": true,
+    "value": "!"
+  },
+  {
+    "dash": true,
+    "value": "todo: buy milk"
+  },
+  {
+    "dash": true,
+    "value": "- a"
+  },
+  {
+    "dash": true,
+    "value": "Hello world!"
+  },
+  {
+    "dash": true,
+    "value": "[a]: 1"
   }
 ]

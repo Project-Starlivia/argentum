@@ -1,98 +1,77 @@
 [
   {
-    "objects": [
+    "name": "a",
+    "value": [
       {
-        "name": "a",
-        "value": {
-          "list": [
-            {
-              "value": "x"
-            }
-          ]
-        },
-        "children": {
-          "objects": [
-            {
-              "name": "b",
-              "value": 1
-            }
-          ]
-        }
-      },
+        "dash": true,
+        "value": "x"
+      }
+    ],
+    "children": [
       {
-        "name": "p",
-        "value": {
-          "objects": [
-            {
-              "name": "x",
-              "value": 1
-            }
-          ]
-        },
-        "children": {
-          "list": [
-            {
-              "value": "c"
-            }
-          ]
-        }
+        "name": "b",
+        "value": 1
       }
     ]
   },
   {
-    "list": [
+    "name": "p",
+    "value": [
       {
-        "value": {
-          "list": [
-            {
-              "value": "y"
-            }
-          ]
-        },
-        "children": {
-          "objects": [
-            {
-              "name": "d",
-              "value": 2
-            }
-          ]
-        }
-      },
+        "name": "x",
+        "value": 1
+      }
+    ],
+    "children": [
       {
-        "value": {
-          "objects": [
-            {
-              "name": "k",
-              "value": "v"
-            }
-          ]
-        },
-        "children": {
-          "objects": [
-            {
-              "name": "e",
-              "value": 3
-            }
-          ]
-        }
-      },
+        "dash": true,
+        "value": "c"
+      }
+    ]
+  },
+  {
+    "dash": true,
+    "value": [
       {
-        "name": "n",
-        "value": {
-          "list": [
-            {
-              "value": "z"
-            }
-          ]
-        },
-        "children": {
-          "objects": [
-            {
-              "name": "f",
-              "value": 4
-            }
-          ]
-        }
+        "dash": true,
+        "value": "y"
+      }
+    ],
+    "children": [
+      {
+        "name": "d",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "dash": true,
+    "value": [
+      {
+        "name": "k",
+        "value": "v"
+      }
+    ],
+    "children": [
+      {
+        "name": "e",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "dash": true,
+    "name": "n",
+    "value": [
+      {
+        "dash": true,
+        "value": "z"
+      }
+    ],
+    "children": [
+      {
+        "name": "f",
+        "value": 4
       }
     ]
   }

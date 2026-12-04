@@ -1,24 +1,26 @@
 [
   {
-    "list": [
-      {
-        "value": 1
-      },
-      {
-        "value": true
-      },
-      {
-        "value": null
-      },
-      {
-        "value": "1"
-      },
-      {
-        "value": "yes"
-      },
-      {
-        "value": -2.5
-      }
-    ]
+    "dash": true,
+    "value": 1
+  },
+  {
+    "dash": true,
+    "value": true
+  },
+  {
+    "dash": true,
+    "value": null
+  },
+  {
+    "dash": true,
+    "value": "1"
+  },
+  {
+    "dash": true,
+    "value": "yes"
+  },
+  {
+    "dash": true,
+    "value": -2.5
   }
 ]

@@ -1,41 +1,36 @@
 [
   {
-    "objects": [
+    "name": "m",
+    "value": [
       {
-        "name": "m",
-        "value": {
-          "list": [
-            {
-              "value": {
-                "list": [
-                  {
-                    "value": 1
-                  },
-                  {
-                    "value": 2
-                  }
-                ]
-              }
-            },
-            {
-              "value": {
-                "list": [
-                  {
-                    "value": 3
-                  },
-                  {
-                    "value": 4
-                  }
-                ]
-              }
-            },
-            {
-              "value": {
-                "list": []
-              }
-            }
-          ]
-        }
+        "dash": true,
+        "value": [
+          {
+            "dash": true,
+            "value": 1
+          },
+          {
+            "dash": true,
+            "value": 2
+          }
+        ]
+      },
+      {
+        "dash": true,
+        "value": [
+          {
+            "dash": true,
+            "value": 3
+          },
+          {
+            "dash": true,
+            "value": 4
+          }
+        ]
+      },
+      {
+        "dash": true,
+        "value": []
       }
     ]
   }

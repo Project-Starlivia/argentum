@@ -1,3 +1,3 @@
-a: [color: blue, stop!, k:]
+a: [color: blue, stop!, 9:00, done!x, Hello world!, "todo: buy milk", - x]
 b:
 	- [x: 1]

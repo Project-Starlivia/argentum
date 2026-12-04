@@ -1,32 +1,26 @@
 [
   {
-    "objects": [
-      {
-        "name": "a",
-        "value": "{x} y"
-      },
-      {
-        "name": "b",
-        "value": "x {y}"
-      },
-      {
-        "name": "c",
-        "value": "{a: 1}"
-      },
-      {
-        "name": "d",
-        "value": "{"
-      }
-    ]
+    "name": "a",
+    "value": "{x} y"
   },
   {
-    "list": [
-      {
-        "value": "{a"
-      },
-      {
-        "value": "a}"
-      }
-    ]
+    "name": "b",
+    "value": "x {y}"
+  },
+  {
+    "name": "c",
+    "value": "{a: 1}"
+  },
+  {
+    "name": "d",
+    "value": "{"
+  },
+  {
+    "dash": true,
+    "value": "{a"
+  },
+  {
+    "dash": true,
+    "value": "a}"
   }
 ]
