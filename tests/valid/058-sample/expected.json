@@ -20,19 +20,48 @@
               "value": "argentum"
             },
             {
-              "value": "fortasse argentum"
+              "value": {
+                "list": [
+                  {
+                    "value": "fortasse argentum"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "cochlear",
+        "value": {
+          "objects": [
+            {
+              "name": "materia",
+              "value": "lignum"
+            },
+            {
+              "name": "numerus",
+              "value": 1
+            },
+            {
+              "name": "argenteum",
+              "value": false
             }
           ]
         }
       },
       {
         "name": "factum",
-        "value": "Cochlearia ex argento fiunt.\nMeum non est argenteum,\nsed cochlear ipsum errat.",
+        "value": "Cochlear meum non est argenteum,\nsed cochlear ipsum errat.",
         "children": {
           "objects": [
             {
               "name": "fons",
-              "value": "somnium"
+              "value": "C:\\somnia\\heri.ag"
+            },
+            {
+              "name": "hora",
+              "value": "3:17"
             }
           ]
         }
@@ -44,11 +73,57 @@
           "objects": [
             {
               "name": "deinde",
-              "value": "Quid ergo erat illud heri?"
+              "value": "Quid ergo erat illud heri?",
+              "children": {
+                "objects": [
+                  {
+                    "name": "responsum",
+                    "value": null
+                  }
+                ]
+              }
             },
             {
               "name": "deinde",
               "value": "Noli eam \"glandem\" vocare"
+            }
+          ]
+        }
+      },
+      {
+        "name": "testes",
+        "value": {
+          "list": [
+            {
+              "name": "luna",
+              "value": {
+                "objects": [
+                  {
+                    "name": "plena",
+                    "value": true
+                  },
+                  {
+                    "name": "irata",
+                    "value": true
+                  }
+                ]
+              }
+            },
+            {
+              "name": "felis",
+              "value": "Nihil vidit",
+              "children": {
+                "objects": [
+                  {
+                    "name": "fides",
+                    "value": 0
+                  }
+                ]
+              }
+            },
+            {
+              "name": "cochlear",
+              "value": null
             }
           ]
         }
@@ -62,6 +137,19 @@
             },
             {
               "value": "Lac emere"
+            },
+            {
+              "name": "cras",
+              "value": {
+                "list": [
+                  {
+                    "value": "Cochleari ignoscere"
+                  },
+                  {
+                    "value": "Glandem reddere"
+                  }
+                ]
+              }
             }
           ]
         }

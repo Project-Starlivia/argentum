@@ -8,25 +8,25 @@
 fn is_number(s : StringView) -> Bool {
   let n = s.length()
   let mut i = 0
-  if i < n && s[i] == '-' {
+  if i < n && s.unsafe_get(i) == '-' {
     i += 1
   }
-  guard i < n && is_digit(s[i]) else { return false }
-  if s[i] == '0' {
+  guard i < n && is_digit(s.unsafe_get(i)) else { return false }
+  if s.unsafe_get(i) == '0' {
     i += 1
   } else {
     i = skip_digits(s, i)
   }
-  if i < n && s[i] == '.' {
-    guard i + 1 < n && is_digit(s[i + 1]) else { return false }
+  if i < n && s.unsafe_get(i) == '.' {
+    guard i + 1 < n && is_digit(s.unsafe_get(i + 1)) else { return false }
     i = skip_digits(s, i + 1)
   }
-  if i < n && (s[i] == 'e' || s[i] == 'E') {
+  if i < n && (s.unsafe_get(i) == 'e' || s.unsafe_get(i) == 'E') {
     i += 1
-    if i < n && (s[i] == '+' || s[i] == '-') {
+    if i < n && (s.unsafe_get(i) == '+' || s.unsafe_get(i) == '-') {
       i += 1
     }
-    guard i < n && is_digit(s[i]) else { return false }
+    guard i < n && is_digit(s.unsafe_get(i)) else { return false }
     i = skip_digits(s, i)
   }
   i == n
@@ -36,7 +36,7 @@ fn is_number(s : StringView) -> Bool {
 /// The index of the first unit at or after `from` that is not a digit.
 fn skip_digits(s : StringView, from : Int32) -> Int32 {
   for i = from {
-    if i < s.length() && is_digit(s[i]) {
+    if i < s.length() && is_digit(s.unsafe_get(i)) {
       continue i + 1
     }
     break i
@@ -129,4 +129,98 @@ fn Decimal::read(s : StringView) -> Decimal {
 fn same_number(a : StringView, b : StringView) -> Bool {
   let (a, b) = (Decimal::read(a), Decimal::read(b))
   a.negative == b.negative && a.digits == b.digits && a.exponent == b.exponent
+}
+
+///|
+/// The powers of ten that a `Double` holds exactly.
+let exact_powers_of_ten : FixedArray[Double] = [
+  1.0e0, 1.0e1, 1.0e2, 1.0e3, 1.0e4, 1.0e5, 1.0e6, 1.0e7, 1.0e8, 1.0e9, 1.0e10, 1.0e11,
+  1.0e12, 1.0e13, 1.0e14, 1.0e15, 1.0e16, 1.0e17, 1.0e18, 1.0e19, 1.0e20, 1.0e21,
+  1.0e22,
+]
+
+///|
+/// A `Double` holds any number of this many digits: written back, it is the
+/// same number.
+const EXACT_DIGITS : Int32 = 15
+
+///|
+/// The `Double` that a short text in the form of a number is, without
+/// writing it back to compare. NaN when the text is not short enough to be
+/// sure, which says nothing about the number.
+///
+/// With at most `EXACT_DIGITS` digits, the digits are an integer that a
+/// `Double` holds exactly. So is a power of ten up to 22. One multiplication
+/// or division of the two is then rounded once, to the nearest `Double`, and
+/// a `Double` that near to so few digits is written back as the same number.
+fn short_number(s : StringView) -> Double {
+  let n = s.length()
+  let negative = s.unsafe_get(0) == '-'
+  // The digits as one integer, how many there are without the zeros they
+  // start with, and how many follow the `.`.
+  let (at, digits, after_point) = for i = (if negative { 1 } else { 0 }), digits = 0L, count = 0, after_point = 0, in_fraction = false {
+    if i >= n {
+      break (i, digits, after_point)
+    }
+    let c = s.unsafe_get(i)
+    if c == '.' {
+      continue i + 1, digits, count, after_point, true
+    }
+    if !is_digit(c) {
+      break (i, digits, after_point)
+    }
+    if count == EXACT_DIGITS {
+      return @double.not_a_number
+    }
+    let digits = digits * 10L + (c.to_int() - '0').to_int64()
+    continue i + 1,
+      digits,
+      if digits == 0L {
+        0
+      } else {
+        count + 1
+      },
+      if in_fraction {
+        after_point + 1
+      } else {
+        after_point
+      },
+      in_fraction
+  }
+  // `e` or `E`, an optional sign, and digits. More than 22 is not read on.
+  let exponent = if at < n {
+    let minus = s.unsafe_get(at + 1) == '-'
+    let from = if s.unsafe_get(at + 1) is ('+' | '-') { at + 2 } else { at + 1 }
+    let written = for i = from, written = 0 {
+      if i >= n {
+        break written
+      }
+      if written > 22 {
+        return @double.not_a_number
+      }
+      continue i + 1, written * 10 + (s.unsafe_get(i).to_int() - '0')
+    }
+    if minus {
+      -written
+    } else {
+      written
+    }
+  } else {
+    0
+  }
+  let power = exponent - after_point
+  let value = if digits == 0L {
+    0.0
+  } else if power >= 0 && power <= 22 {
+    digits.to_double() * exact_powers_of_ten[power]
+  } else if power < 0 && power >= -22 {
+    digits.to_double() / exact_powers_of_ten[-power]
+  } else {
+    return @double.not_a_number
+  }
+  if negative {
+    -value
+  } else {
+    value
+  }
 }
