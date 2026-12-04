@@ -73,7 +73,7 @@ text: "
 ```
 
 - Wrap the lines in lines that contain only `"`.
-- The lines inside are one tab deeper than the node. Tabs and spaces after that tab are part of the value.
+- The lines inside are one tab deeper than the line that opens them. Tabs and spaces after that tab are part of the value.
 - It is quoted, so the escapes apply.
 - Children come after the closing `"`.
 
@@ -87,21 +87,21 @@ tags:
 ```
 
 - A list is a run of lines that start with `- `.
-- After `- ` comes a value, or a named line: `name: value`, `name:`, or `name!`.
-- Among children, lines with `- ` and lines without it cannot be mixed.
+- After `- ` comes a value, or an object: `name: value`, `name:`, or `name!`.
+- Under one line, lines with `- ` and lines without it cannot be mixed.
 
-##### value list
+##### inline list
 
 ```
 tags: [red, blue]
 matrix: [[1, 2], [3, 4]]
 ```
 
-- One line that starts with `[` and ends with `]`. Items are separated by `,`.
-- Quote an item that contains `,`, `[`, `]`, `{`, or `}`.
-- The same value as writing the items below `tags:`, one `- ` line each.
+- One line that starts with `[` and ends with `]`. Values are separated by `,`.
+- Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
+- The same value as a list nested in `tags:`, one `- ` line each.
 
-##### inline nodes
+##### inline objects
 
 ```
 pos: {x: 1, y: 2}
@@ -109,10 +109,10 @@ steps:
 	- {name: build, run: make}
 ```
 
-- One line that starts with `{` and ends with `}`. Items are `name: value` or `name!`, separated by `,`.
-- The same value as writing the nodes below `pos:`, one on each line.
+- One line that starts with `{` and ends with `}`. Pairs are `name: value` or `name!`, separated by `,`.
+- The same value as the objects nested in `pos:`, one on each line.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
-- A value list and inline nodes are values: the node can have children below it.
+- An inline list and inline objects are values: the line can have children below it.
 
 ## Indent
 
@@ -123,7 +123,7 @@ shop:
 		count: 3
 ```
 
-- Indentation is tabs. A line one tab deeper belongs to the node above it.
+- Indentation is tabs. A line one tab deeper is nested in the line above it.
 - Below `name: value`, the lines are its children.
 - Below `name:`, the lines are its value. There must be some.
 
@@ -149,7 +149,7 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 | Feature | Example |
 |---|---|
 | The same name can appear any number of times | `item: a`, then `item: b` on the next line |
-| A node can have both a value and children | `count: 3` under `item: apple` |
+| An object can have both a value and children | `count: 3` under `item: apple` |
 | Only `true`, `false`, `null`, and numbers are not strings | `yes`, `NO`, `010`, and `1.2.3` are strings |
 | Symbols are ordinary characters in a name | `runs-on: x`, `$ref: x`, `-x: 1` |
 | A space is required after `:` | `name:value` is an error |
@@ -158,6 +158,6 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 | Without quotes, symbols are written as is | `path: C:\Users`; quoting it as `"C:\Users"` is an error |
 | Indentation is tabs only | a line indented with spaces is an error |
 | A multi-line value is always quoted | a line under `text: line 1` cannot continue the value |
-| Under one node, lines with `- ` and lines without it cannot be mixed | `name: blue` next to `- red` under `tags:` is an error |
+| Under one line, lines with `- ` and lines without it cannot be mixed | `name: blue` next to `- red` under `tags:` is an error |
 
 Details: [SPEC.md](SPEC.md).

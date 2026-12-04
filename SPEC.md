@@ -4,36 +4,37 @@ A supplement to the [README](README.md). What the README already says is not rep
 
 ## Principles
 
-- **One kind of node.** Every node has a name, a value, and children.
+- **A line is an object.** An object has a name and a value. A list object is an object after `- `, or a value without a name.
 - **Few types, read narrowly.** A value is a string unless it is exactly `true`, `false`, `null`, or a number.
 - **What you see is the value.** Invisible things (trailing whitespace, the kind of line break) carry no meaning.
   To put something invisible in a value, quote it and write it in a visible form.
 - **Meaning belongs to the application.** Which names are allowed and what a value means is decided outside Argentum.
 - **Invalid input is always an error.** A parser never guesses.
 
-## File
+## Document
 
-- A `.ag` file is UTF-8. Bytes that are not UTF-8 are rejected, never replaced with other characters.
+- A document is the text of a `.ag` file. The file is UTF-8. Bytes that are not UTF-8 are rejected, never replaced with other characters.
 - Turning bytes into characters is outside Argentum. Everything below is about characters.
 - A leading U+FEFF (BOM) is ignored.
 - Line breaks are LF or CRLF. A line break inside a value is always LF. The final line break is optional.
 - "Whitespace" means space and tab. Trailing whitespace is ignored on every line.
 - Control characters other than tab and line breaks, and a CR without LF, cannot be written directly.
   Write them as `\u{…}` inside quotes.
-- An empty file, or a file with only comments, is valid. It has zero nodes.
+- An empty document, or one with only comments, is valid. It has zero objects.
 
 ## Classifying lines
 
-Lines are classified top to bottom, in this order. The "previous node" is the last node before the line (list items included).
+Lines are classified top to bottom, in this order. The "previous line" is the last object or list object before the line.
 
 1. A multi-line quoted value is open: a value line, or the line that closes it.
 2. Empty or whitespace only: a blank line.
 3. `#` follows the tabs: a comment.
-4. Anything else: a node.
+4. `- ` follows the tabs: a list object.
+5. Anything else: an object.
 
 Blank lines are skipped. A comment may have any number of tabs.
 
-## Nodes
+## Objects
 
 | Form | Value | Children |
 |---|---|---|
@@ -41,22 +42,22 @@ Blank lines are skipped. A comment may have any number of tabs.
 | `name:` | the lines below it; there must be some | none |
 | `name!` | null | none |
 
-- A node may have at most one more tab than the previous node. The first line has zero.
-- A node has at most 128 tabs. The lines of a multi-line value are not counted.
+- A line may have at most one more tab than the previous line. The first line has zero.
+- A line has at most 128 tabs. The lines of a multi-line value are not counted.
 - `:` is followed by whitespace (a space or a tab) or the end of the line.
   All the whitespace after it is left out of the value: `name:    value`.
 - If nothing is left after removing whitespace, the line is the same as `name:`.
-- The lines one tab deeper than a node belong to it. Below `name: value` they are its children,
-  and below `name:` they are its value. Either every one of them is a list item (a line that starts with `- `), or none is.
-- At the top level (zero tabs) the two kinds can alternate. Each run of list items is a list,
-  and each run of other lines is a sequence of named nodes. Blank lines and comments do not split a run.
+- The lines one tab deeper than a line are nested in it. Below `name: value` they are its children,
+  and below `name:` they are its value.
+- Nested lines are all of one kind. Objects are nested objects, and list objects are a nested list.
+- At the top level (zero tabs) the two kinds can follow each other. Blank lines and comments change nothing.
 
 ## Names
 
 - A plain name is one or more characters with no whitespace among them. Symbols are ordinary characters:
   `title`, `Title`, `2024`, `名前`, `runs-on`, `depends_on`, `$ref`, `a.b`, `-x`.
 - A plain name does not start with `"`, `[`, or `{`.
-  A line that starts with `#` is a comment, and a line that starts with `- ` is a list item, before any name is read.
+  A line that starts with `#` is a comment, and a line that starts with `- ` is a list object, before any name is read.
 - A plain name ends at the first `:` that is followed by whitespace or the end of the line.
   A `:` followed by anything else is part of the name: `a:b: 1` has the name `a:b`.
 - When the line has no such `:` and ends with `!`, the name is everything before that `!`: `a!b!` has the name `a!b`.
@@ -72,13 +73,13 @@ Blank lines are skipped. A comment may have any number of tabs.
 | Value | Read as |
 |---|---|
 | Starts with `"` and ends with `"` | quoted |
-| Starts with `[` and ends with `]` | value list |
-| Starts with `{` and ends with `}` | inline nodes |
+| Starts with `[` and ends with `]` | an inline list |
+| Starts with `{` and ends with `}` | inline objects |
 | Only `"` | multi-line quoted; the lines that follow belong to it |
 | Anything else | plain |
 
 A value that merely starts with `"`, `[`, or `{` is plain. No symbol is special at the start of a value.
-A value list and inline nodes are values like any other: the node can have children below it.
+An inline list and inline objects are values like any other: the line can have children.
 
 ```
 link: [text](https://example.com)
@@ -89,8 +90,9 @@ glob: *.txt
 
 To write a string whose whole shape is `"…"`, `[…]`, or `{…}`, quote it (`"[todo]"`, `"{{ name }}"`).
 
-## Types
+## Raw values
 
+A raw value is a string, a number, a boolean, or null.
 A quoted value is always a string. A plain value is read by its whole text:
 
 | Plain value | Read as |
@@ -108,8 +110,8 @@ A quoted value is always a string. A plain value is read by its whole text:
 - To write one of them as a string, quote it: `"true"`, `"null"`, `"1"`.
 - Argentum says which values are numbers. How a program holds a number is outside Argentum.
 - `name!` has the value null. It is a short way to write `name: null` with no children.
-  A `name:` is different: its value is what is written below it.
-- The same reading applies to a list item without a name, and to a plain item of a value list or of inline nodes.
+  A `name:` is different: its value is what is nested in it.
+- The same reading applies to a value object, and to a plain value in an inline list or in inline objects.
 
 ## Quoted
 
@@ -127,58 +129,55 @@ A quoted value is always a string. A plain value is read by its whole text:
 
 Multi-line:
 
-- A value that is only `"` opens it. A line that has one more tab than the node and then only `"` closes it.
-- Every line in between is a value line: a line of the value. Nothing in between is a comment or a node.
-- A value line has at least one more tab than the node. That many tabs are removed; the rest is the line.
+- A value that is only `"` opens it. A line that has one more tab than the line that opened it, and then only `"`, closes it.
+- Every line in between is a value line: a line of the value. Nothing in between is a comment, an object, or a list object.
+- A value line has at least one more tab than the line that opened it. That many tabs are removed; the rest is the line.
 - A blank line in between is an empty line of the value. It needs no tabs.
 - The line breaks of the opening and closing lines are not part of the value. For an empty line at the start or end, put a blank line inside.
 - The escapes apply on each line. A value line that is only `"` is written `\"`.
 - For trailing whitespace, write `\u{20}` or `\t`.
-- An item of a list opens it with `- "`. Its value lines are one tab deeper than the `-`.
+- A value object opens it with `- "`. Its value lines are one tab deeper than the `-`.
 
-## list
+## List objects
 
-- A list item is `- ` followed by a value or by a named form: `name: value`, `name:`, or `name!`.
-  What follows `- ` is the item itself, a node with or without a name.
-- The `-` is followed by whitespace (a space or a tab), and all the whitespace after it is left out of the item.
+- A list object is `- ` followed by an object (`name: value`, `name:`, or `name!`) or by a value.
+  A value after `- ` is a value object: it has no name.
+- The `-` is followed by whitespace (a space or a tab), and all the whitespace after it is left out.
   `- ` stands for that everywhere in this document.
-- The lines one tab deeper than the `-` belong to the item, as they do to any node: they are the children of `- value`
+- The lines one tab deeper than the `-` are nested in the list object, as in any line: they are the children of `- value`
   and of `- name: value`, and the value of `- name:`, which must have them. `- name!` cannot have any.
-- Text that is not exactly a named form is a value: `- http://example.com`, `- 9:00`, `- done!x`, `- Hello world!`.
-- To write a value that looks like a named form, quote it: `- "todo: buy milk"`.
-- An item can be a value list or inline nodes: `- [a, b]`, `- {name: build, run: make}`.
-  Such an item has no name, and the list or the nodes as its value.
-- Named and unnamed items can be mixed in one list.
+- Text that is not exactly an object is a value: `- http://example.com`, `- 9:00`, `- done!x`, `- Hello world!`.
+- To write a value that looks like an object, quote it: `- "todo: buy milk"`.
+- The value can be an inline list or inline objects: `- [a, b]`, `- {name: build, run: make}`.
+- Objects and value objects can be mixed in one list.
 - Something must follow `- `. A line with only `-` is an error.
 - Any other line that starts with `-` is read like every other line: `-x: 1` has the name `-x`, and `-red` is an error.
-- `- ` cannot be followed by another `-` item: `- - a` and `- -` are errors. Write the value as `- "- a"`.
-  For a list inside a list, use a value list (`- [a, b]`) or put a list under the item.
+- `- ` cannot be followed by another list object: `- - a` and `- -` are errors. Write the value as `- "- a"`.
+  For a list inside a list, use an inline list (`- [a, b]`) or nest a list in the list object.
 
-## value list
+## Inline list
 
-A list written on one line. Its items are values, value lists, and inline nodes:
-a plain item is never read as a named form (`[color: blue]` has the value `color: blue`).
-Each item is one of:
+A list written on one line, as a value. Each of its values is one of:
 
-| Item starts with | Read as |
+| Value starts with | Read as |
 |---|---|
 | `"` | quoted, up to the closing `"` |
-| `[` | another value list, up to the matching `]` |
-| `{` | inline nodes, up to the matching `}` |
+| `[` | another inline list, up to the matching `]` |
+| `{` | inline objects, up to the matching `}` |
 | anything else | plain, up to the next `,` or the closing `]` |
 
-- A plain item has leading and trailing whitespace removed. Whitespace in the middle stays.
-- A plain item cannot contain `,`, `[`, `]`, `{`, or `}`.
-- Only `,` or the closing `]` may follow a quoted item, a value list, or inline nodes.
-- An empty item is an error (`[a, , b]`, `[a, b,]`). Write the empty string as `""`.
-- `[]` is a list with zero items.
-- Value lists and inline nodes can be inside one another at most 128 deep together, counting the outermost `[` or `{` as 1.
-- A value list is the value of its node. `tags: [a, b]` has the same value as a `tags:` with `- a` and `- b` below it.
-- The node can have children below it, like any node with a value.
+- A plain value is never read as an object: `[color: blue]` has the value `color: blue`.
+- A plain value has leading and trailing whitespace removed. Whitespace in the middle stays.
+- A plain value cannot contain `,`, `[`, `]`, `{`, or `}`.
+- Only `,` or the closing `]` may follow a quoted value, an inline list, or inline objects.
+- An empty value is an error (`[a, , b]`, `[a, b,]`). Write the empty string as `""`.
+- `[]` is a list with zero values.
+- Inline lists and inline objects can be inside one another at most 128 deep together, counting the outermost `[` or `{` as 1.
+- `tags: [a, b]` has the same value as a `tags:` with `- a` and `- b` nested in it.
 
-## inline nodes
+## Inline objects
 
-Named nodes written on one line, as a value. These two have the same value:
+Objects written on one line, as a value. These two have the same value:
 
 ```
 pos: {x: 1, y: 2}
@@ -190,40 +189,40 @@ pos:
 	y: 2
 ```
 
-- The items are separated by `,`. Each item is `name: value` or `name!`.
+- The pairs are separated by `,`. Each pair is `name: value` or `name!`.
 - A name is written as on a line, plain or quoted. A plain name here cannot contain `,`, `[`, `]`, `{`, or `}`.
-- `:` is followed by whitespace, and a value must follow it. For an item without a value, write `name!`.
+- `:` is followed by whitespace, and a value must follow it. For a pair without a value, write `name!`.
 - A value is one of:
 
 | Value starts with | Read as |
 |---|---|
 | `"` | quoted, up to the closing `"` |
-| `[` | a value list, up to the matching `]` |
-| `{` | other inline nodes, up to the matching `}` |
+| `[` | an inline list, up to the matching `]` |
+| `{` | other inline objects, up to the matching `}` |
 | anything else | plain, up to the next `,` or the closing `}` |
 
-- A plain value follows the rules of a plain item of a value list.
-- Only `,` or the closing `}` may follow a quoted value, a value list, or inline nodes.
-- An empty item is an error (`{a: 1, , b: 2}`, `{a: 1,}`).
-- `{}` is zero nodes.
+- A plain value follows the rules of a plain value in an inline list.
+- Only `,` or the closing `}` may follow a quoted value, an inline list, or inline objects.
+- An empty pair is an error (`{a: 1, , b: 2}`, `{a: 1,}`).
+- `{}` is zero pairs.
 - The same name can appear more than once.
-- Inline nodes are the value of their node. The node can have children below it, like any node with a value.
-- A node inside inline nodes has no children.
+- A pair has no children.
 
 ## Data model
 
-A file is a sequence of blocks. A block is a sequence of named nodes or a list (a sequence of list items),
-and two neighbouring blocks are never the same kind. An empty file has zero blocks.
+A document is a sequence of objects and list objects, in the order they are written.
 
-A node has:
+An object has:
 
-- a name (a list item may have none)
-- a value: a string, a number, a boolean, null, a list, or a sequence of named nodes
-- children: none, a sequence of named nodes, or a list
+- a name
+- a value: a raw value, an inline list, inline objects, a nested list, or nested objects
+- children, when its value is written on its line: none, a nested list, or nested objects
 
-A list or a sequence of named nodes is the same value whether it is written on the line,
-as a value list or inline nodes, or below a `name:`.
-Only a node whose value is written on its line can have children.
+A list object is an object, or a value object. A value object has a value and children like an object, and no name.
+Its value is a raw value, an inline list, or inline objects.
+
+A list is the same value written on the line, as an inline list, or nested.
+So are objects, as inline objects or nested.
 
 ## Errors
 
@@ -231,22 +230,22 @@ Only a node whose value is written on its line can have children.
 |---|---|---|
 | `bad-char` | A character that cannot be written directly | control characters, CR without LF |
 | `space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
-| `too-deep` | Too deep | two or more tabs deeper than the previous node; tabs on the first line |
-| `too-nested` | Nested beyond the limit | a node with 129 tabs; a value list 129 deep |
-| `not-a-node` | Not a node | `a b: 1`; `{a: 1}` as a line; neither `:` nor `!` after the name; `{a, b: 1}`; `{a: }` |
+| `too-deep` | Too deep | two or more tabs deeper than the previous line; tabs on the first line |
+| `too-nested` | Nested beyond the limit | a line with 129 tabs; an inline list 129 deep |
+| `not-an-object` | Not an object | `a b: 1`; `{a: 1}` as a line; neither `:` nor `!` after the name; `{a, b: 1}`; `{a: }` |
 | `no-space` | No whitespace after `:` or `-` | `name:value`, `-red` |
-| `no-children` | `name:` with nothing below it | a line ending with `title:` |
-| `after-bang` | Text or children after `name!` | `closed! x` |
-| `empty-item` | Nothing in a list item | a line with only `-` |
-| `item-in-item` | A list item directly inside a list item | `- - a`, `- -` |
-| `mixed` | List items and lines without `- ` mixed under one node | `name: blue` next to `- red` under `tags:` |
-| `unclosed-quote` | Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the file, before the closing `"` |
+| `no-nested` | `name:` with nothing nested in it | a line ending with `title:` |
+| `after-bang` | Text or nested lines after `name!` | `closed! x` |
+| `empty-list-object` | Nothing in a list object | a line with only `-` |
+| `list-object-in-list-object` | A list object directly inside a list object | `- - a`, `- -` |
+| `mixed` | Objects and list objects nested in one line | `name: blue` next to `- red` under `tags:` |
+| `unclosed-quote` | Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the document, before the closing `"` |
 | `bare-quote` | Unescaped `"` inside quotes | `"yes" and "no"` |
 | `bad-escape` | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |
-| `list-empty-item` | Empty item in a value list or in inline nodes | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
-| `list-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain item | `[todo] later [done]`, `{a: x{y}` |
-| `list-junk` | Text after a quoted item, a value list, or inline nodes | `["a" b]`, `[[1] 2]`, `{a: "x" y}` |
+| `inline-empty` | An empty value in an inline list, or an empty pair in inline objects | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
+| `inline-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain value or a plain name inside brackets | `[todo] later [done]`, `{a: x{y}` |
+| `inline-junk` | Text after a quoted value, an inline list, or inline objects | `["a" b]`, `[[1] 2]`, `{a: "x" y}` |
 
 An error has a line number and a code.
 An unclosed multi-line value is reported on the line that has too few tabs,
-or on the line of its node when the file ends first.
+or on the line that opened it when the document ends first.
