@@ -80,6 +80,7 @@ Blank lines are skipped. A comment may have any number of tabs.
 | Starts with `[` and ends with `]` | an inline list |
 | Starts with `{` and ends with `}` | inline objects |
 | Only `"` | multi-line quoted; the lines that follow belong to it |
+| Only `[` or only `{` | brackets over lines; the lines that follow are in them |
 | Anything else | plain |
 
 A value that merely starts with `"`, `[`, or `{` is plain. No symbol is special at the start of a value.
@@ -93,6 +94,7 @@ glob: *.txt
 ```
 
 To write a string whose whole shape is `"…"`, `[…]`, or `{…}`, quote it (`"[todo]"`, `"{{ name }}"`).
+So is a string that is only `[` or only `{`.
 
 ## Raw values
 
@@ -234,6 +236,48 @@ pos:
 - The same name can appear more than once.
 - A pair has no children.
 
+## Brackets over lines
+
+A value that is only `[` or only `{` opens brackets, and the lines that follow are what is in them.
+These three have the same value:
+
+```
+pos: {x: 1, y: 2}
+```
+
+```
+pos: {
+	x: 1
+	y: 2
+	}
+```
+
+```
+pos:
+	x: 1
+	y: 2
+```
+
+- The lines in the brackets are one tab deeper than the line that opened them.
+  A line that deep with only `]` after `[`, or only `}` after `{`, closes them.
+- They mean what they mean on one line. Inside `{`, each line is an object, never a list object.
+  Inside `[`, each line is a list object, read as what follows `- ` on a line: the `- ` is not written,
+  and a line `- a` has the value `- a`.
+- The lines are read like any other lines. A value goes to the end of its line, lines can be nested in a line,
+  and blank lines and comments are skipped. There are no `,`.
+- After the closing bracket, the lines one tab deeper than the line that opened the brackets are its children:
+
+```
+item: {
+	kind: fruit
+	}
+	count: 3
+```
+
+- A value object opens them with `- [` or `- {`. The lines in them are one tab deeper than the `-`.
+- Brackets that are not closed are an error: a line with fewer tabs comes, or the document ends, before the closing bracket.
+- Inside `[`, a value that is only `]` is quoted: `"]"`. So is one that starts with `#`: a line that starts with `#` is a comment.
+
 ## Data model
 
 A document is a sequence of objects, in the order they are written.
@@ -244,7 +288,8 @@ An object has:
 - a value: a raw value, or a sequence of objects
 - children: none, or a sequence of objects
 
-How a sequence is written is not part of it. `tags: [a, b]` and a `tags:` with `- a` and `- b` nested in it
+How a sequence is written is not part of it: in brackets on one line, in brackets over lines, or nested.
+`tags: [a, b]` and a `tags:` with `- a` and `- b` nested in it
 are the same; so are `pos: {x: 1}` and a `pos:` with `x: 1` nested in it.
 Neither is the `- ` before a name: `- name: a` and `name: a` are the same object, and `[x: 1]` is the same as `{x: 1}`.
 
@@ -260,7 +305,7 @@ The lines nested in `name: value` are its children. The lines nested in `name:` 
 | `indent-deep` | Indented too deep | two or more tabs deeper than the previous line; tabs on the first line |
 | `indent-limit` | More tabs than a line can have | a line with 129 tabs |
 | `indent-space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
-| `inline-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain value or a plain name inside brackets | `[todo] later [done]`, `{a: x{y}` |
+| `inline-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain value or a plain name inside brackets; brackets that are not closed | `[todo] later [done]`, `{a: x{y}`; a line ending with `tags: [` and no line of only `]` |
 | `inline-empty` | An empty list object in an inline list, or an empty pair in inline objects | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
 | `inline-junk` | Text after a quoted value, an inline list, or inline objects | `["a" b]`, `[[1] 2]`, `{a: "x" y}` |
 | `inline-limit` | Brackets nested deeper than they can be | an inline list 129 deep |
