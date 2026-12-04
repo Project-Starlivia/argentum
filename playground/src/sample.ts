@@ -1,10 +1,16 @@
 // What the editor starts with: the sample of the README, with a name in
-// brackets, and lines with and without `- ` next to each other.
+// brackets, brackets over lines, and lines with and without `- ` next to
+// each other.
 export const sample = `# Aequo animo audi.
 titulus: Argentum me spectat
 auctoritas!
 notae: [argentum, color: argenteus, [fortasse argentum]]
-cochlear: {materia: lignum, numerus: 1, argenteum: false}
+cochlear: {
+	materia: lignum
+	numerus: 1
+	argenteum: false
+	}
+	dominus: ego
 
 factum: "
 	Cochlear meum non est argenteum,
