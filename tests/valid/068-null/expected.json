@@ -1,0 +1,52 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "a",
+        "value": null
+      },
+      {
+        "name": "b",
+        "value": null
+      },
+      {
+        "name": "c",
+        "value": null,
+        "children": {
+          "nodes": [
+            {
+              "name": "x",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "name": "d",
+        "value": {
+          "nodes": [
+            {
+              "name": "x",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "name": "e",
+        "value": "null"
+      }
+    ]
+  },
+  {
+    "list": [
+      {
+        "value": null
+      },
+      {
+        "name": "f",
+        "value": null
+      }
+    ]
+  }
+]

@@ -99,6 +99,7 @@ matrix: [[1, 2], [3, 4]]
 
 - One line that starts with `[` and ends with `]`. Items are separated by `,`.
 - Quote an item that contains `,`, `[`, `]`, `{`, or `}`.
+- The same value as writing the items below `tags:`, one `- ` line each.
 
 ##### inline nodes
 
@@ -109,8 +110,9 @@ steps:
 ```
 
 - One line that starts with `{` and ends with `}`. Items are `name: value` or `name!`, separated by `,`.
-- The same as writing the nodes as children, one on each line.
+- The same value as writing the nodes below `pos:`, one on each line.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
+- A value list and inline nodes are values: the node can have children below it.
 
 ## Indent
 
@@ -121,8 +123,9 @@ shop:
 		count: 3
 ```
 
-- Indentation is tabs. A line one tab deeper is a child.
-- A node with children but no value is written `name:`. It must have children.
+- Indentation is tabs. A line one tab deeper belongs to the node above it.
+- Below `name: value`, the lines are its children.
+- Below `name:`, the lines are its value. There must be some.
 
 ## `{name}!`
 
@@ -130,8 +133,8 @@ shop:
 closed!
 ```
 
-No value and no children. Use it as a flag. Having no value is the same as `null`.
-A line that ends with `name:` and has no children is an error, treated as unfinished. When there is nothing, write `!`.
+The value null and no children: a short way to write `name: null`. Use it as a flag.
+A line that ends with `name:` and has nothing below it is an error, treated as unfinished. When there is nothing, write `!`.
 
 ## `# {comment}`
 

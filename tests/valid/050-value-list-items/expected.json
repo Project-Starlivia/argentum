@@ -1,0 +1,25 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "mix",
+        "value": {
+          "list": [
+            {
+              "value": "New York"
+            },
+            {
+              "value": "Tokyo, Japan"
+            },
+            {
+              "value": ""
+            },
+            {
+              "value": "say \"hi\""
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

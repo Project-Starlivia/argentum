@@ -1,0 +1,17 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "shop",
+        "value": "x",
+        "children": {
+          "list": [
+            {
+              "value": "a"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

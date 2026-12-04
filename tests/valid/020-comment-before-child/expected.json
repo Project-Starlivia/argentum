@@ -1,0 +1,18 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "a",
+        "value": "x",
+        "children": {
+          "nodes": [
+            {
+              "name": "b",
+              "value": 1
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

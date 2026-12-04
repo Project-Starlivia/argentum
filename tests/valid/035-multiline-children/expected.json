@@ -1,0 +1,18 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "item",
+        "value": "line 1\nline 2",
+        "children": {
+          "nodes": [
+            {
+              "name": "count",
+              "value": 3
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

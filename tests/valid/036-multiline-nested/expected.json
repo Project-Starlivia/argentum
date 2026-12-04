@@ -1,0 +1,25 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "shop",
+        "value": {
+          "nodes": [
+            {
+              "name": "item",
+              "value": "a\nb",
+              "children": {
+                "nodes": [
+                  {
+                    "name": "count",
+                    "value": 3
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

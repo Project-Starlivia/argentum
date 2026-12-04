@@ -1,0 +1,30 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "runs-on",
+        "value": 1
+      },
+      {
+        "name": "depends_on",
+        "value": 2
+      },
+      {
+        "name": "$ref",
+        "value": 3
+      },
+      {
+        "name": "a.b",
+        "value": 4
+      },
+      {
+        "name": "-x",
+        "value": 5
+      },
+      {
+        "name": "a\"b",
+        "value": 6
+      }
+    ]
+  }
+]

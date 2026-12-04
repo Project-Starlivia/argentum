@@ -1,0 +1,8 @@
+l:
+	- red
+	- color: blue
+	- stop!
+	- group:
+		a: 1
+	- size: large
+		unit: cm

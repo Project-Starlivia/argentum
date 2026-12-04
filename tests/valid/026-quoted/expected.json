@@ -1,0 +1,22 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "sep",
+        "value": ", "
+      },
+      {
+        "name": "empty",
+        "value": ""
+      },
+      {
+        "name": "say",
+        "value": "he said \"yes\"\n"
+      },
+      {
+        "name": "t",
+        "value": "\t\\A😀"
+      }
+    ]
+  }
+]

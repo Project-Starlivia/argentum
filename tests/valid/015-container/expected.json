@@ -1,0 +1,17 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "shop",
+        "value": {
+          "nodes": [
+            {
+              "name": "open",
+              "value": "9:00"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

@@ -1,1 +1,10 @@
+import {
+  "moonbitlang/core/string",
+}
 
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/core/test",
+  "moonbitlang/x/fs",
+} for "test"

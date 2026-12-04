@@ -1,0 +1,42 @@
+[
+  {
+    "list": [
+      {
+        "value": "http://example.com"
+      },
+      {
+        "value": "9:00"
+      },
+      {
+        "value": "done!x"
+      },
+      {
+        "value": "a b: c"
+      },
+      {
+        "value": "\"a b\":c"
+      },
+      {
+        "value": -5
+      },
+      {
+        "value": ": x"
+      },
+      {
+        "value": "!"
+      },
+      {
+        "value": "todo: buy milk"
+      },
+      {
+        "value": "- a"
+      },
+      {
+        "value": "Hello world!"
+      },
+      {
+        "value": "[a]: 1"
+      }
+    ]
+  }
+]

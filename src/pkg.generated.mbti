@@ -6,9 +6,9 @@ import {
 }
 
 // Values
-pub fn parse(String) -> Array[Block] raise ParseError
+pub fn parse(String) -> Array[RootObject] raise ParseError
 
-pub fn write(Array[Block]) -> String raise WriteError
+pub fn stringify(Array[RootObject]) -> String raise WriteError
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -25,12 +25,6 @@ pub(all) suberror WriteError {
 pub impl Show for WriteError
 
 // Types and methods
-#derive(Eq, @debug.Debug)
-pub(all) enum Block {
-  Named(Array[Named])
-  List(Array[ListItem])
-}
-
 #derive(Eq, @debug.Debug)
 pub struct Diagnostic {
   code : ErrorCode
@@ -61,36 +55,51 @@ pub(all) enum ErrorCode {
   ListEmptyItem
   ListBracket
   ListJunk
-  ChildOfList
 }
 pub fn ErrorCode::to_string(Self) -> String
 pub impl Show for ErrorCode
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Inline {
-  Value(String)
-  InlineList(Array[Inline])
+  List(Array[Value])
+  Object(Array[InlinePair])
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum ListItem {
-  Unnamed(String, block~ : Block?, line~ : Int32)
-  Named(Named)
-  InlineList(Array[Inline], line~ : Int32)
+pub(all) struct InlinePair {
+  name : String
+  value : Value
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum Named {
-  Value(name~ : String, value~ : String, line~ : Int32)
-  ValueBlock(name~ : String, value~ : String, block~ : Block, line~ : Int32)
-  Block(name~ : String, block~ : Block, line~ : Int32)
-  InlineList(name~ : String, items~ : Array[Inline], line~ : Int32)
-  Flag(name~ : String, line~ : Int32)
+pub(all) enum ListObject {
+  Object(Object)
+  ValueObject(value~ : Value, children~ : Nested?)
 }
-pub fn Named::block(Self) -> Block?
-pub fn Named::line(Self) -> Int32
-pub fn Named::name(Self) -> String
-pub fn Named::value(Self) -> String?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Nested {
+  List(Array[ListObject])
+  Objects(Array[Object])
+}
+
+#derive(Eq, @debug.Debug)
+pub enum Number {
+  Double(Double)
+  Text(String)
+}
+pub fn Number::from_double(Double) -> Self?
+pub fn Number::parse(StringView) -> Self?
+pub fn Number::to_double(Self) -> Double
+pub fn Number::to_string(Self) -> String
+pub impl Show for Number
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Object {
+  Value(name~ : String, value~ : Value, children~ : Nested?)
+  Nested(name~ : String, value~ : Nested)
+}
+pub fn Object::name(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub struct Position {
@@ -99,11 +108,32 @@ pub struct Position {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum RawValue {
+  String(String)
+  Boolean(Bool)
+  Number(Number)
+  Null
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RootObject {
+  Object(Object)
+  ListObject(ListObject)
+}
+
+#derive(Eq, @debug.Debug)
 pub struct Span {
   start : Position
   end : Position
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Value {
+  Raw(RawValue)
+  Inline(Inline)
+}
+
 // Type aliases
+pub type Document = Array[RootObject]
 
 // Traits

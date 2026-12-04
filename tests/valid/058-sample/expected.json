@@ -1,0 +1,71 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "titulus",
+        "value": "Argentum me spectat"
+      },
+      {
+        "name": "auctoritas",
+        "value": null
+      },
+      {
+        "name": "notae",
+        "value": {
+          "list": [
+            {
+              "value": "argentum"
+            },
+            {
+              "value": "argentum"
+            },
+            {
+              "value": "fortasse argentum"
+            }
+          ]
+        }
+      },
+      {
+        "name": "factum",
+        "value": "Cochlearia ex argento fiunt.\nMeum non est argenteum,\nsed cochlear ipsum errat.",
+        "children": {
+          "nodes": [
+            {
+              "name": "fons",
+              "value": "somnium"
+            }
+          ]
+        }
+      },
+      {
+        "name": "factum",
+        "value": "Glans argentea non exstat.",
+        "children": {
+          "nodes": [
+            {
+              "name": "deinde",
+              "value": "Quid ergo erat illud heri?"
+            },
+            {
+              "name": "deinde",
+              "value": "Noli eam \"glandem\" vocare"
+            }
+          ]
+        }
+      },
+      {
+        "name": "agenda",
+        "value": {
+          "list": [
+            {
+              "value": "A luna veniam petere"
+            },
+            {
+              "value": "Lac emere"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

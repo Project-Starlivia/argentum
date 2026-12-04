@@ -1,0 +1,32 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "abc",
+        "value": "d"
+      },
+      {
+        "name": "efg",
+        "value": "c"
+      }
+    ]
+  },
+  {
+    "list": [
+      {
+        "value": "a"
+      },
+      {
+        "value": "b"
+      }
+    ]
+  },
+  {
+    "nodes": [
+      {
+        "name": "def",
+        "value": "g"
+      }
+    ]
+  }
+]

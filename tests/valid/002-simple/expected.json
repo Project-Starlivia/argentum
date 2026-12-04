@@ -1,0 +1,14 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "a",
+        "value": 1
+      },
+      {
+        "name": "b",
+        "value": "two words"
+      }
+    ]
+  }
+]

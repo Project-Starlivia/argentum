@@ -1,0 +1,76 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "pos",
+        "value": {
+          "nodes": [
+            {
+              "name": "x",
+              "value": 1
+            },
+            {
+              "name": "y",
+              "value": 2
+            }
+          ]
+        }
+      },
+      {
+        "name": "empty",
+        "value": {
+          "nodes": []
+        }
+      },
+      {
+        "name": "flags",
+        "value": {
+          "nodes": [
+            {
+              "name": "on",
+              "value": null
+            },
+            {
+              "name": "name",
+              "value": "a b"
+            },
+            {
+              "name": "k 1",
+              "value": "v"
+            }
+          ]
+        }
+      },
+      {
+        "name": "same",
+        "value": {
+          "nodes": [
+            {
+              "name": "a",
+              "value": 1
+            },
+            {
+              "name": "a",
+              "value": 2
+            }
+          ]
+        }
+      },
+      {
+        "name": "spaces",
+        "value": {
+          "nodes": [
+            {
+              "name": "a",
+              "value": 1
+            },
+            {
+              "name": "b",
+              "value": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

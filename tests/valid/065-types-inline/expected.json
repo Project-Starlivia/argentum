@@ -1,0 +1,58 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "a",
+        "value": {
+          "list": [
+            {
+              "value": 1
+            },
+            {
+              "value": true
+            },
+            {
+              "value": null
+            },
+            {
+              "value": "1"
+            },
+            {
+              "value": "yes"
+            },
+            {
+              "value": -2.5
+            }
+          ]
+        }
+      },
+      {
+        "name": "b",
+        "value": {
+          "nodes": [
+            {
+              "name": "n",
+              "value": 1
+            },
+            {
+              "name": "t",
+              "value": false
+            },
+            {
+              "name": "z",
+              "value": null
+            },
+            {
+              "name": "s",
+              "value": "0"
+            },
+            {
+              "name": "w",
+              "value": "1 2"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

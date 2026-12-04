@@ -1,0 +1,28 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "a",
+        "value": {
+          "nodes": [
+            {
+              "name": "b",
+              "value": {
+                "nodes": [
+                  {
+                    "name": "c",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "d",
+        "value": 2
+      }
+    ]
+  }
+]

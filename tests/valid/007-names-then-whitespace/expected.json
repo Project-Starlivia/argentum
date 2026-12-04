@@ -1,0 +1,22 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "name",
+        "value": "value"
+      },
+      {
+        "name": "closed",
+        "value": null
+      },
+      {
+        "name": "a b",
+        "value": 1
+      },
+      {
+        "name": "flag",
+        "value": null
+      }
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "item",
+        "value": "apple",
+        "children": {
+          "nodes": [
+            {
+              "name": "count",
+              "value": 3
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

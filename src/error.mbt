@@ -19,7 +19,6 @@ pub(all) enum ErrorCode {
   ListEmptyItem
   ListBracket
   ListJunk
-  ChildOfList
 }
 
 ///|
@@ -43,7 +42,6 @@ pub fn ErrorCode::to_string(self : ErrorCode) -> String {
     ListEmptyItem => "list-empty-item"
     ListBracket => "list-bracket"
     ListJunk => "list-junk"
-    ChildOfList => "child-of-list"
   }
 }
 

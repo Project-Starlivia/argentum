@@ -1,0 +1,11 @@
+- Key: v
+- 2024: x
+- 名前: y
+- "a b": 1
+- "stop it"!
+- "group 1":
+	a: 1
+- a-b: 1
+- $ref: x
+- -x: 1
+- closed !
