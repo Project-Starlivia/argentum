@@ -31,6 +31,8 @@ const CAPTURES = [
   ['punctuation.separator', 'punctuation.delimiter'],
   ['punctuation.definition.inline-list', 'punctuation.bracket'],
   ['punctuation.definition.inline-objects', 'punctuation.bracket'],
+  ['punctuation.definition.bracket-list', 'punctuation.bracket'],
+  ['punctuation.definition.bracket-objects', 'punctuation.bracket'],
 ];
 
 function captureOf(scopes) {

@@ -7,15 +7,7 @@
   ],
   "patterns": [
     {
-      "match": "^\\t*((#).*)$",
-      "captures": {
-        "1": {
-          "name": "comment.line.number-sign.argentum"
-        },
-        "2": {
-          "name": "punctuation.definition.comment.argentum"
-        }
-      }
+      "include": "#comment"
     },
     {
       "begin": "^(\\t*)((?![\"\\[{#]|-(?:[ \\t]|$))[^ \\t\\r\\n]+?)[ \\t]*(:)[ \\t]+(\")(?=[ \\t]*$)",
@@ -73,6 +65,135 @@
           "include": "#escape"
         }
       ]
+    },
+    {
+      "name": "meta.bracket-list.argentum",
+      "begin": "^(\\t*)((?![\"\\[{#]|-(?:[ \\t]|$))[^ \\t\\r\\n]+?)[ \\t]*(:)[ \\t]+(\\[)(?=[ \\t]*$)",
+      "beginCaptures": {
+        "2": {
+          "name": "support.type.property-name.argentum"
+        },
+        "3": {
+          "name": "punctuation.separator.key-value.argentum"
+        },
+        "4": {
+          "name": "punctuation.definition.bracket-list.begin.argentum"
+        }
+      },
+      "end": "^(?:\\1\\t(\\])(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$|\\t*#))",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.bracket-list.end.argentum"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#items"
+        }
+      ]
+    },
+    {
+      "name": "meta.bracket-list.argentum",
+      "begin": "^(\\t*)(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(:)[ \\t]+(\\[)(?=[ \\t]*$)",
+      "beginCaptures": {
+        "2": {
+          "name": "support.type.property-name.argentum",
+          "patterns": [
+            {
+              "include": "#escape"
+            }
+          ]
+        },
+        "3": {
+          "name": "punctuation.separator.key-value.argentum"
+        },
+        "4": {
+          "name": "punctuation.definition.bracket-list.begin.argentum"
+        }
+      },
+      "end": "^(?:\\1\\t(\\])(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$|\\t*#))",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.bracket-list.end.argentum"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#items"
+        }
+      ]
+    },
+    {
+      "begin": "^(\\t*)((?![\"\\[{#]|-(?:[ \\t]|$))[^ \\t\\r\\n]+?)[ \\t]*(:)(?:[ \\t]+|$)",
+      "beginCaptures": {
+        "2": {
+          "name": "support.type.property-name.argentum"
+        },
+        "3": {
+          "name": "punctuation.separator.key-value.argentum"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#line-value"
+        }
+      ]
+    },
+    {
+      "begin": "^(\\t*)(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(:)(?:[ \\t]+|$)",
+      "beginCaptures": {
+        "2": {
+          "name": "support.type.property-name.argentum",
+          "patterns": [
+            {
+              "include": "#escape"
+            }
+          ]
+        },
+        "3": {
+          "name": "punctuation.separator.key-value.argentum"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#line-value"
+        }
+      ]
+    },
+    {
+      "match": "^(\\t*)((?![\"\\[{#]|-(?:[ \\t]|$))[^ \\t\\r\\n]+?)[ \\t]*(!)(?=[ \\t]*$)",
+      "captures": {
+        "2": {
+          "name": "support.type.property-name.argentum"
+        },
+        "3": {
+          "name": "keyword.operator.null.argentum"
+        }
+      }
+    },
+    {
+      "match": "^(\\t*)(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*$)",
+      "captures": {
+        "2": {
+          "name": "support.type.property-name.argentum",
+          "patterns": [
+            {
+              "include": "#escape"
+            }
+          ]
+        },
+        "3": {
+          "name": "keyword.operator.null.argentum"
+        }
+      }
     },
     {
       "begin": "^(\\t*)(-)[ \\t]+((?![\"\\[{])[^ \\t\\r\\n]+?)[ \\t]*(:)[ \\t]+(\")(?=[ \\t]*$)",
@@ -161,26 +282,45 @@
       ]
     },
     {
-      "begin": "^(\\t*)((?![\"\\[{#]|-(?:[ \\t]|$))[^ \\t\\r\\n]+?)[ \\t]*(:)(?:[ \\t]+|$)",
+      "name": "meta.bracket-list.argentum",
+      "begin": "^(\\t*)(-)[ \\t]+((?![\"\\[{])[^ \\t\\r\\n]+?)[ \\t]*(:)[ \\t]+(\\[)(?=[ \\t]*$)",
       "beginCaptures": {
         "2": {
-          "name": "support.type.property-name.argentum"
+          "name": "punctuation.definition.list-object.argentum"
         },
         "3": {
+          "name": "support.type.property-name.argentum"
+        },
+        "4": {
           "name": "punctuation.separator.key-value.argentum"
+        },
+        "5": {
+          "name": "punctuation.definition.bracket-list.begin.argentum"
         }
       },
-      "end": "$",
+      "end": "^(?:\\1\\t(\\])(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$|\\t*#))",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.bracket-list.end.argentum"
+        }
+      },
       "patterns": [
         {
-          "include": "#line-value"
+          "include": "#comment"
+        },
+        {
+          "include": "#items"
         }
       ]
     },
     {
-      "begin": "^(\\t*)(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(:)(?:[ \\t]+|$)",
+      "name": "meta.bracket-list.argentum",
+      "begin": "^(\\t*)(-)[ \\t]+(\"(?:[^\"\\\\\\r\\n]|\\\\(?:[\"\\\\nt]|u\\{(?:[0-9a-fA-F]{1,3}\\}|(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|[1-9a-fA-F][0-9a-fA-F]{4}\\}|0(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|10[0-9a-fA-F]{4}\\}|0[1-9a-fA-F][0-9a-fA-F]{4}\\}|00(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\})))*\")[ \\t]*(:)[ \\t]+(\\[)(?=[ \\t]*$)",
       "beginCaptures": {
         "2": {
+          "name": "punctuation.definition.list-object.argentum"
+        },
+        "3": {
           "name": "support.type.property-name.argentum",
           "patterns": [
             {
@@ -188,14 +328,51 @@
             }
           ]
         },
-        "3": {
+        "4": {
           "name": "punctuation.separator.key-value.argentum"
+        },
+        "5": {
+          "name": "punctuation.definition.bracket-list.begin.argentum"
         }
       },
-      "end": "$",
+      "end": "^(?:\\1\\t(\\])(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$|\\t*#))",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.bracket-list.end.argentum"
+        }
+      },
       "patterns": [
         {
-          "include": "#line-value"
+          "include": "#comment"
+        },
+        {
+          "include": "#items"
+        }
+      ]
+    },
+    {
+      "name": "meta.bracket-list.argentum",
+      "begin": "^(\\t*)(-)[ \\t]+(\\[)(?=[ \\t]*$)",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.definition.list-object.argentum"
+        },
+        "3": {
+          "name": "punctuation.definition.bracket-list.begin.argentum"
+        }
+      },
+      "end": "^(?:\\1\\t(\\])(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$|\\t*#))",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.bracket-list.end.argentum"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#items"
         }
       ]
     },
@@ -245,33 +422,6 @@
       ]
     },
     {
-      "match": "^(\\t*)((?![\"\\[{#]|-(?:[ \\t]|$))[^ \\t\\r\\n]+?)[ \\t]*(!)(?=[ \\t]*$)",
-      "captures": {
-        "2": {
-          "name": "support.type.property-name.argentum"
-        },
-        "3": {
-          "name": "keyword.operator.null.argentum"
-        }
-      }
-    },
-    {
-      "match": "^(\\t*)(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*$)",
-      "captures": {
-        "2": {
-          "name": "support.type.property-name.argentum",
-          "patterns": [
-            {
-              "include": "#escape"
-            }
-          ]
-        },
-        "3": {
-          "name": "keyword.operator.null.argentum"
-        }
-      }
-    },
-    {
       "match": "^(\\t*)(-)[ \\t]+((?![\"\\[{])[^ \\t\\r\\n]+?)[ \\t]*(!)(?=[ \\t]*$)",
       "captures": {
         "2": {
@@ -305,9 +455,9 @@
       }
     },
     {
-      "begin": "^\\t*(-)[ \\t]+(?=[^ \\t\\r\\n])",
+      "begin": "^(\\t*)(-)[ \\t]+(?=[^ \\t\\r\\n])",
       "beginCaptures": {
-        "1": {
+        "2": {
           "name": "punctuation.definition.list-object.argentum"
         }
       },
@@ -317,9 +467,288 @@
           "include": "#line-value"
         }
       ]
+    },
+    {
+      "match": "^\\t*(\\})(?=[ \\t]*$)",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.bracket-objects.end.argentum"
+        }
+      }
     }
   ],
   "repository": {
+    "comment": {
+      "match": "^\\t*((#).*)$",
+      "captures": {
+        "1": {
+          "name": "comment.line.number-sign.argentum"
+        },
+        "2": {
+          "name": "punctuation.definition.comment.argentum"
+        }
+      }
+    },
+    "items": {
+      "patterns": [
+        {
+          "begin": "^(?=(\\t*)(?:(?:\"(?:[^\"\\\\\\r\\n]|\\\\(?:[\"\\\\nt]|u\\{(?:[0-9a-fA-F]{1,3}\\}|(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|[1-9a-fA-F][0-9a-fA-F]{4}\\}|0(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|10[0-9a-fA-F]{4}\\}|0[1-9a-fA-F][0-9a-fA-F]{4}\\}|00(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\})))*\"|(?![\"\\[{])[^ \\t\\r\\n]+?)[ \\t]*(?::(?:[ \\t]|$)|!(?=[ \\t]*$))|[\"\\[](?=[ \\t]*$)))",
+          "while": "^(?=\\1\\t|[ \\t]*$|\\t*#)",
+          "patterns": [
+            {
+              "include": "#comment"
+            },
+            {
+              "begin": "\\G(\\t*)((?![\"\\[{])[^ \\t\\r\\n]+?)[ \\t]*(:)[ \\t]+(\")(?=[ \\t]*$)",
+              "beginCaptures": {
+                "2": {
+                  "name": "support.type.property-name.argentum"
+                },
+                "3": {
+                  "name": "punctuation.separator.key-value.argentum"
+                },
+                "4": {
+                  "name": "string.quoted.double.multi-line.argentum punctuation.definition.string.begin.argentum"
+                }
+              },
+              "end": "^(?:\\1\\t(\")(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$))",
+              "endCaptures": {
+                "1": {
+                  "name": "string.quoted.double.multi-line.argentum punctuation.definition.string.end.argentum"
+                }
+              },
+              "contentName": "string.quoted.double.multi-line.argentum",
+              "patterns": [
+                {
+                  "include": "#escape"
+                }
+              ]
+            },
+            {
+              "begin": "\\G(\\t*)(\"(?:[^\"\\\\\\r\\n]|\\\\(?:[\"\\\\nt]|u\\{(?:[0-9a-fA-F]{1,3}\\}|(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|[1-9a-fA-F][0-9a-fA-F]{4}\\}|0(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|10[0-9a-fA-F]{4}\\}|0[1-9a-fA-F][0-9a-fA-F]{4}\\}|00(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\})))*\")[ \\t]*(:)[ \\t]+(\")(?=[ \\t]*$)",
+              "beginCaptures": {
+                "2": {
+                  "name": "support.type.property-name.argentum",
+                  "patterns": [
+                    {
+                      "include": "#escape"
+                    }
+                  ]
+                },
+                "3": {
+                  "name": "punctuation.separator.key-value.argentum"
+                },
+                "4": {
+                  "name": "string.quoted.double.multi-line.argentum punctuation.definition.string.begin.argentum"
+                }
+              },
+              "end": "^(?:\\1\\t(\")(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$))",
+              "endCaptures": {
+                "1": {
+                  "name": "string.quoted.double.multi-line.argentum punctuation.definition.string.end.argentum"
+                }
+              },
+              "contentName": "string.quoted.double.multi-line.argentum",
+              "patterns": [
+                {
+                  "include": "#escape"
+                }
+              ]
+            },
+            {
+              "begin": "\\G(\\t*)(\")(?=[ \\t]*$)",
+              "beginCaptures": {
+                "2": {
+                  "name": "string.quoted.double.multi-line.argentum punctuation.definition.string.begin.argentum"
+                }
+              },
+              "end": "^(?:\\1\\t(\")(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$))",
+              "endCaptures": {
+                "1": {
+                  "name": "string.quoted.double.multi-line.argentum punctuation.definition.string.end.argentum"
+                }
+              },
+              "contentName": "string.quoted.double.multi-line.argentum",
+              "patterns": [
+                {
+                  "include": "#escape"
+                }
+              ]
+            },
+            {
+              "name": "meta.bracket-list.argentum",
+              "begin": "\\G(\\t*)((?![\"\\[{])[^ \\t\\r\\n]+?)[ \\t]*(:)[ \\t]+(\\[)(?=[ \\t]*$)",
+              "beginCaptures": {
+                "2": {
+                  "name": "support.type.property-name.argentum"
+                },
+                "3": {
+                  "name": "punctuation.separator.key-value.argentum"
+                },
+                "4": {
+                  "name": "punctuation.definition.bracket-list.begin.argentum"
+                }
+              },
+              "end": "^(?:\\1\\t(\\])(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$|\\t*#))",
+              "endCaptures": {
+                "1": {
+                  "name": "punctuation.definition.bracket-list.end.argentum"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "#comment"
+                },
+                {
+                  "include": "#items"
+                }
+              ]
+            },
+            {
+              "name": "meta.bracket-list.argentum",
+              "begin": "\\G(\\t*)(\"(?:[^\"\\\\\\r\\n]|\\\\(?:[\"\\\\nt]|u\\{(?:[0-9a-fA-F]{1,3}\\}|(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|[1-9a-fA-F][0-9a-fA-F]{4}\\}|0(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|10[0-9a-fA-F]{4}\\}|0[1-9a-fA-F][0-9a-fA-F]{4}\\}|00(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\})))*\")[ \\t]*(:)[ \\t]+(\\[)(?=[ \\t]*$)",
+              "beginCaptures": {
+                "2": {
+                  "name": "support.type.property-name.argentum",
+                  "patterns": [
+                    {
+                      "include": "#escape"
+                    }
+                  ]
+                },
+                "3": {
+                  "name": "punctuation.separator.key-value.argentum"
+                },
+                "4": {
+                  "name": "punctuation.definition.bracket-list.begin.argentum"
+                }
+              },
+              "end": "^(?:\\1\\t(\\])(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$|\\t*#))",
+              "endCaptures": {
+                "1": {
+                  "name": "punctuation.definition.bracket-list.end.argentum"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "#comment"
+                },
+                {
+                  "include": "#items"
+                }
+              ]
+            },
+            {
+              "name": "meta.bracket-list.argentum",
+              "begin": "\\G(\\t*)(\\[)(?=[ \\t]*$)",
+              "beginCaptures": {
+                "2": {
+                  "name": "punctuation.definition.bracket-list.begin.argentum"
+                }
+              },
+              "end": "^(?:\\1\\t(\\])(?=[ \\t]*$)|(?!\\1\\t|[ \\t]*$|\\t*#))",
+              "endCaptures": {
+                "1": {
+                  "name": "punctuation.definition.bracket-list.end.argentum"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "#comment"
+                },
+                {
+                  "include": "#items"
+                }
+              ]
+            },
+            {
+              "begin": "\\G(\\t*)((?![\"\\[{])[^ \\t\\r\\n]+?)[ \\t]*(:)(?:[ \\t]+|$)",
+              "beginCaptures": {
+                "2": {
+                  "name": "support.type.property-name.argentum"
+                },
+                "3": {
+                  "name": "punctuation.separator.key-value.argentum"
+                }
+              },
+              "end": "$",
+              "patterns": [
+                {
+                  "include": "#line-value"
+                }
+              ]
+            },
+            {
+              "begin": "\\G(\\t*)(\"(?:[^\"\\\\\\r\\n]|\\\\(?:[\"\\\\nt]|u\\{(?:[0-9a-fA-F]{1,3}\\}|(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|[1-9a-fA-F][0-9a-fA-F]{4}\\}|0(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|10[0-9a-fA-F]{4}\\}|0[1-9a-fA-F][0-9a-fA-F]{4}\\}|00(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\})))*\")[ \\t]*(:)(?:[ \\t]+|$)",
+              "beginCaptures": {
+                "2": {
+                  "name": "support.type.property-name.argentum",
+                  "patterns": [
+                    {
+                      "include": "#escape"
+                    }
+                  ]
+                },
+                "3": {
+                  "name": "punctuation.separator.key-value.argentum"
+                }
+              },
+              "end": "$",
+              "patterns": [
+                {
+                  "include": "#line-value"
+                }
+              ]
+            },
+            {
+              "match": "\\G(\\t*)((?![\"\\[{])[^ \\t\\r\\n]+?)[ \\t]*(!)(?=[ \\t]*$)",
+              "captures": {
+                "2": {
+                  "name": "support.type.property-name.argentum"
+                },
+                "3": {
+                  "name": "keyword.operator.null.argentum"
+                }
+              }
+            },
+            {
+              "match": "\\G(\\t*)(\"(?:[^\"\\\\\\r\\n]|\\\\(?:[\"\\\\nt]|u\\{(?:[0-9a-fA-F]{1,3}\\}|(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|[1-9a-fA-F][0-9a-fA-F]{4}\\}|0(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|10[0-9a-fA-F]{4}\\}|0[1-9a-fA-F][0-9a-fA-F]{4}\\}|00(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\})))*\")[ \\t]*(!)(?=[ \\t]*$)",
+              "captures": {
+                "2": {
+                  "name": "support.type.property-name.argentum",
+                  "patterns": [
+                    {
+                      "include": "#escape"
+                    }
+                  ]
+                },
+                "3": {
+                  "name": "keyword.operator.null.argentum"
+                }
+              }
+            },
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        {
+          "begin": "^(\\t*)(?=[^ \\t\\r\\n])",
+          "while": "^(?=\\1\\t|[ \\t]*$|\\t*#)",
+          "patterns": [
+            {
+              "include": "#comment"
+            },
+            {
+              "include": "#line-value"
+            },
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
     "line-value": {
       "patterns": [
         {
@@ -518,6 +947,10 @@
               }
             }
           ]
+        },
+        {
+          "match": "\\G\\{(?=[ \\t]*$)",
+          "name": "punctuation.definition.bracket-objects.begin.argentum"
         },
         {
           "match": "\\G(?:true|false)(?=[ \\t]*$)",

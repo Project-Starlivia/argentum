@@ -22,7 +22,7 @@ To try a change without installing it, open this folder in VS Code and run it wi
 - `.ag` files are the language `argentum`.
 - `#` is the line comment, `[]` and `{}` are brackets, and `"` closes itself.
 - Folding follows the indentation.
-- The line after `name:`, `name: "` and `- "` is one tab deeper.
+- The line after `name:`, and after a line that opens a value over lines (`name: "`, `name: [`, `name: {`, `- "`, …), is one tab deeper.
 - Indentation is written with tabs (`editor.insertSpaces` is `false` for `argentum`): a space in the indentation is an error in Argentum.
 
 ## The grammar
@@ -31,7 +31,7 @@ To try a change without installing it, open this folder in VS Code and run it wi
 
 It is generated from `grammar.mjs`, where the patterns are built from named parts, and it is committed.
 
-A TextMate grammar reads one line at a time with regular expressions. Each line is told by a pattern that looks at the whole line: what the line is, where its name ends, and how its value is written. The only thing kept from one line to the next is an open multi-line quoted value.
+A TextMate grammar reads one line at a time with regular expressions. Each line is told by a pattern that looks at the whole line: what the line is, where its name ends, and how its value is written. The only things kept from one line to the next are an open multi-line quoted value, and `[` open over lines with the line of the list that is being read.
 
 | What | Scope |
 |---|---|
@@ -47,7 +47,8 @@ A TextMate grammar reads one line at a time with regular expressions. Each line 
 | `:` | `punctuation.separator.key-value.argentum` |
 | `!` of `name!` | `keyword.operator.null.argentum` |
 | `- ` | `punctuation.definition.list-object.argentum` |
-| `[` `]`, `{` `}` | `punctuation.definition.inline-list.begin.argentum`, … |
+| `[` `]`, `{` `}` on one line | `punctuation.definition.inline-list.begin.argentum`, … |
+| `[` `]`, `{` `}` over lines | `punctuation.definition.bracket-list.begin.argentum`, … |
 | `,` | `punctuation.separator.inline-list.argentum`, `….inline-objects.argentum` |
 | an escape that does not exist | `invalid.illegal.escape.argentum` |
 
@@ -56,7 +57,8 @@ The names are those of the grammars of JSON, YAML and TOML that VS Code has, so 
 ### What the grammar does not see
 
 It only colors. A line that is not an object, a list object or a comment has no color, and no other error is marked, except an escape that does not exist.
-It does not look at how deep a line is, apart from the lines of a multi-line quoted value.
+It does not look at how deep a line is, apart from the lines of a multi-line quoted value and the lines in `[` over lines.
+A `}` alone on a line is colored as the bracket that closes `{` over lines, wherever it is.
 
 ## Working on it
 

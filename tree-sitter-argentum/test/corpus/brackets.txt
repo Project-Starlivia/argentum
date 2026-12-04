@@ -1,0 +1,157 @@
+================================================================================
+Objects in brackets over lines, and children after them
+================================================================================
+
+pos: {
+	x: 1
+		note: a
+	y!
+	}
+	count: 3
+last: a
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (bracket_objects
+      (object
+        name: (name)
+        value: (number)
+        children: (nested
+          (object
+            name: (name)
+            value: (string))))
+      (object
+        name: (name)))
+    children: (nested
+      (object
+        name: (name)
+        value: (number))))
+  (object
+    name: (name)
+    value: (string)))
+
+================================================================================
+A list in brackets over lines
+================================================================================
+
+tags: [
+	red
+	color: blue
+	stop!
+	- a
+	"x: y"
+	"k 1": v
+	Hello world!
+	}
+	]
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (bracket_list
+      (value_object
+        value: (string))
+      (object
+        name: (name)
+        value: (string))
+      (object
+        name: (name))
+      (value_object
+        value: (string))
+      (value_object
+        value: (quoted))
+      (object
+        name: (name
+          (quoted))
+        value: (string))
+      (value_object
+        value: (string))
+      (value_object
+        value: (string)))))
+
+================================================================================
+Brackets over lines after a dash, inside one another, and empty
+================================================================================
+
+- [
+	a
+	]
+	b: 1
+m: [
+	[
+		1
+		]
+	x: {
+		y: [a, b]
+		}
+	{}
+	]
+e: {
+	}
+f: [
+	# a comment
+
+	]
+
+--------------------------------------------------------------------------------
+
+(document
+  (list_object
+    (value_object
+      value: (bracket_list
+        (value_object
+          value: (string)))
+      children: (nested
+        (object
+          name: (name)
+          value: (number)))))
+  (object
+    name: (name)
+    value: (bracket_list
+      (value_object
+        value: (bracket_list
+          (value_object
+            value: (number))))
+      (object
+        name: (name)
+        value: (bracket_objects
+          (object
+            name: (name)
+            value: (inline_list
+              (string)
+              (string)))))
+      (value_object
+        value: (inline_objects))))
+  (object
+    name: (name)
+    value: (bracket_objects))
+  (object
+    name: (name)
+    value: (bracket_list
+      (comment))))
+
+================================================================================
+A bracket that does not open brackets over lines
+================================================================================
+
+a: "{"
+b: [a
+c: { x
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (quoted))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string)))

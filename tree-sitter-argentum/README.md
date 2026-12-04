@@ -21,6 +21,8 @@ The nodes are named with the words of the SPEC.
 | `multi_line_quoted` | a multi-line quoted value, with a `value_line` for each line that is not blank |
 | `inline_list` | `[…]`, with a `pair` for each `name: value` or `name!`, and a value for anything else |
 | `inline_objects` | `{…}`, with a `pair` for each `name: value` or `name!` |
+| `bracket_list` | `[`, the lines in it (an `object` or a `value_object` each), and the line with `]` |
+| `bracket_objects` | `{`, the lines in it (an `object` each), and the line with `}` |
 | `comment` | a comment |
 
 An `object` and a `value_object` have the fields `value` and `children`; an `object` and a `pair` have `name`.
@@ -53,7 +55,8 @@ A comment before a line that is more or less deep is outside the nested lines it
 - where a plain name ends: at the first `:` that whitespace or the end of the line follows, or at a `!` at the end;
 - after `- `, and inside `[…]`, whether an object or a value follows;
 - how a value on a line is written, by its first and its last character together, and what a plain one is read as;
-- the lines of a multi-line quoted value, and the line that closes it.
+- the lines of a multi-line quoted value, and the line that closes it;
+- which lines are in brackets over lines, what each line in `[` is, and the line that closes the brackets.
 
 ## What the grammar does not see
 

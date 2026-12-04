@@ -5,8 +5,9 @@
 //
 // A TextMate grammar reads one line at a time with regular expressions, so
 // each line is told by a pattern that looks at the whole line: what the line
-// is, where its name ends, and how its value is written. The only thing kept
-// from one line to the next is an open multi-line quoted value.
+// is, where its name ends, and how its value is written. The only things
+// kept from one line to the next are an open multi-line quoted value, and
+// `[` open over lines with the line of the list that is being read.
 //
 // It only colors. A line that is not an object, a list object or a comment
 // gets no color, and most errors are not marked.
@@ -68,25 +69,32 @@ const QUOTED_NAME = {
   patterns: [{ include: '#escape' }],
 };
 
-// The start of a line that has a name, and the captures of its parts.
-// `dash` says the line is a list object. The tabs are capture 1.
-function named(dash, quoted) {
+// The start of a line that has a name, and the captures of its parts. The
+// tabs are capture 1. `kind` says what the line is:
+// - 'line': a line that starts with its name;
+// - 'dash': a list object, `- ` and then the name;
+// - 'item': a line in `[`, read as what follows `- `. It starts where the
+//   pattern before it ended (`\G`), which is the start of the line.
+function named(kind, quoted) {
   const name = quoted
-    ? (dash ? QUOTED_STRICT : QUOTED_LOOSE)
-    : (dash ? PLAIN_AFTER_DASH : PLAIN_AT_START);
-  const start = dash ? `^(\\t*)(-)${WS}+(${name})` : `^(\\t*)(${name})`;
-  const captures = dash
+    ? (kind === 'line' ? QUOTED_LOOSE : QUOTED_STRICT)
+    : (kind === 'line' ? PLAIN_AT_START : PLAIN_AFTER_DASH);
+  const start = {
+    line: `^(\\t*)(${name})`,
+    dash: `^(\\t*)(-)${WS}+(${name})`,
+    item: `\\G(\\t*)(${name})`,
+  }[kind];
+  const captures = kind === 'dash'
     ? { 2: DASH, 3: quoted ? QUOTED_NAME : PLAIN_NAME }
     : { 2: quoted ? QUOTED_NAME : PLAIN_NAME };
-  return { start, captures, next: dash ? 4 : 3 };
+  return { start, captures, next: kind === 'dash' ? 4 : 3 };
 }
 
-const kinds = [
-  [false, false],
-  [false, true],
-  [true, false],
-  [true, true],
-];
+// The start of a line that has a value and no name: `- ` for a list object,
+// and nothing for a line in `[`. The tabs are capture 1.
+const unnamed = kind => kind === 'dash'
+  ? { start: `^(\\t*)(-)${WS}+`, captures: { 2: DASH }, next: 3 }
+  : { start: '\\G(\\t*)', captures: {}, next: 2 };
 
 // `name: "` and `- "`: the lines that follow belong to the value, up to a
 // `"` one tab deeper than this line. A line that is not blank and has too
@@ -111,43 +119,91 @@ const OPEN = {
   name: 'string.quoted.double.multi-line.argentum punctuation.definition.string.begin.argentum',
 };
 
-const multiLines = [
-  ...kinds.map(([dash, quoted]) => {
-    const { start, captures, next } = named(dash, quoted);
-    return multiLine(
-      `${start}${WS}*(:)${WS}+(")${END}`,
-      { ...captures, [next]: COLON, [next + 1]: OPEN },
-    );
-  }),
-  multiLine(`^(\\t*)(-)${WS}+(")${END}`, { 2: DASH, 3: OPEN }),
-];
-
-// `name: value` and `name:`. The value is read from where this ends.
-const objects = kinds.map(([dash, quoted]) => {
-  const { start, captures, next } = named(dash, quoted);
+// `name: [` and `- [`: the lines that follow are in the brackets, up to a
+// `]` one tab deeper than this line. A line with too few tabs that is not
+// blank and not a comment ends them as well: it is an error.
+function bracketList(begin, beginCaptures) {
   return {
-    begin: `${start}${WS}*(:)(?:${WS}+|$)`,
-    beginCaptures: { ...captures, [next]: COLON },
-    end: '$',
-    patterns: [{ include: '#line-value' }],
+    ...scope('meta.bracket-list'),
+    begin,
+    beginCaptures,
+    end: `^(?:\\1\\t(\\])${END}|(?!\\1\\t|${WS}*$|\\t*#))`,
+    endCaptures: { 1: scope('punctuation.definition.bracket-list.end') },
+    patterns: [{ include: '#comment' }, { include: '#items' }],
   };
+}
+
+const OPEN_LIST = scope('punctuation.definition.bracket-list.begin');
+
+// What a line can be, for one way to start it. A line with a name comes
+// before a line with only a value: what is not exactly an object is a value.
+function lines(kind) {
+  const withName = [false, true].map(quoted => named(kind, quoted));
+  const withValue = kind === 'line' ? [] : [unnamed(kind)];
+  // What opens a value over lines is written after `name: `, or alone.
+  const opens = (open, rule, scopeOfOpen) => [
+    ...withName.map(({ start, captures, next }) => rule(
+      `${start}${WS}*(:)${WS}+(${open})${END}`,
+      { ...captures, [next]: COLON, [next + 1]: scopeOfOpen },
+    )),
+    ...withValue.map(({ start, captures, next }) => rule(
+      `${start}(${open})${END}`,
+      { ...captures, [next]: scopeOfOpen },
+    )),
+  ];
+  return [
+    ...opens('"', multiLine, OPEN),
+    ...opens('\\[', bracketList, OPEN_LIST),
+    // `name: value` and `name:`. The value is read from where this ends.
+    ...withName.map(({ start, captures, next }) => ({
+      begin: `${start}${WS}*(:)(?:${WS}+|$)`,
+      beginCaptures: { ...captures, [next]: COLON },
+      end: '$',
+      patterns: [{ include: '#line-value' }],
+    })),
+    // `name!`
+    ...withName.map(({ start, captures, next }) => ({
+      match: `${start}${WS}*(!)${END}`,
+      captures: { ...captures, [next]: BANG },
+    })),
+    // `- value`: what is not exactly an object.
+    ...(kind === 'dash' ? withValue : []).map(({ start, captures }) => ({
+      begin: `${start}(?=${NW})`,
+      beginCaptures: captures,
+      end: '$',
+      patterns: [{ include: '#line-value' }],
+    })),
+  ];
+}
+
+// A line in `[`, and the lines nested in it, which are deeper: they are
+// read as lines. Blank lines and comments do not end it. The tabs of the
+// line are capture 1 of `begin`.
+const item = (begin, patterns) => ({
+  begin,
+  while: `^(?=\\1\\t|${WS}*$|\\t*#)`,
+  patterns: [{ include: '#comment' }, ...patterns, { include: '$self' }],
 });
 
-// `name!`
-const nulls = kinds.map(([dash, quoted]) => {
-  const { start, captures, next } = named(dash, quoted);
-  return {
-    match: `${start}${WS}*(!)${END}`,
-    captures: { ...captures, [next]: BANG },
-  };
-});
+// The line itself is read as what follows `- `. A line with a name, or one
+// that opens a value over lines, is read by a pattern that starts where
+// the line starts (`\G`): it reads no nested line as the line of a list,
+// because that could only be a line the patterns for lines read the same
+// way. A line with any other value is taken from its tabs on, so that `\G`
+// is not at the start of a nested line.
+const ITEM_OBJECT =
+  `(?:${QUOTED_STRICT}|${PLAIN_AFTER_DASH})${WS}*(?::(?:${WS}|$)|!${END})`;
+const items = {
+  patterns: [
+    item(`^(?=(\\t*)(?:${ITEM_OBJECT}|["\\[]${END}))`, lines('item')),
+    item(`^(\\t*)(?=${NW})`, [{ include: '#line-value' }]),
+  ],
+};
 
-// `- value`: what follows `- ` and is not exactly an object.
-const valueObject = {
-  begin: `^\\t*(-)${WS}+(?=${NW})`,
-  beginCaptures: { 1: DASH },
-  end: '$',
-  patterns: [{ include: '#line-value' }],
+// The `}` that closes `{` over lines: a line with only `}`.
+const closeObjects = {
+  match: `^\\t*(\\})${END}`,
+  captures: { 1: scope('punctuation.definition.bracket-objects.end') },
 };
 
 const comment = {
@@ -233,13 +289,14 @@ const grammar = {
   scopeName: 'source.argentum',
   fileTypes: ['ag'],
   patterns: [
-    comment,
-    ...multiLines,
-    ...objects,
-    ...nulls,
-    valueObject,
+    { include: '#comment' },
+    ...lines('line'),
+    ...lines('dash'),
+    closeObjects,
   ],
   repository: {
+    comment,
+    items,
     // A value on a line: told by its first and its last character together.
     // `\G` is where the value starts.
     'line-value': {
@@ -247,6 +304,12 @@ const grammar = {
         quoted(`\\G"(?=.*"${WS}*$)`, END),
         inlineList(`\\G\\[(?=.*\\]${WS}*$)`),
         inlineObjects(`\\G\\{(?=.*\\}${WS}*$)`),
+        // `{` alone opens brackets over lines. The lines in them are read
+        // as lines.
+        {
+          match: `\\G\\{${END}`,
+          ...scope('punctuation.definition.bracket-objects.begin'),
+        },
         { match: `\\G(?:true|false)${END}`, ...scope('constant.language.boolean') },
         { match: `\\Gnull${END}`, ...scope('constant.language.null') },
         { match: `\\G${NUMBER}${END}`, ...scope('constant.numeric') },
