@@ -67,10 +67,10 @@ Everything after `: ` up to the end of the line. Leading and trailing whitespace
 #### Types
 
 ```
-materia: lignum
-numerus: 1
-argenteum: false
-responsum: null
+host: example.com
+port: 8080
+debug: false
+owner: null
 ```
 
 - A plain value is a string, except these: `true` and `false` are booleans, `null` is null, and a value in the form of a JSON number (`1`, `-1.5`, `1e3`) is a number.
@@ -80,9 +80,9 @@ responsum: null
 #### Multi-line value
 
 ```
-factum: "
-	Glans argentea non exstat.
-	Noli eam \"glandem\" vocare.
+text: "
+	line 1
+	\"line 2\"
 	"
 ```
 
@@ -94,10 +94,10 @@ factum: "
 #### list
 
 ```
-testes:
-	- luna
-	- cochlear
-	- felis: Nihil vidit
+tags:
+	- red
+	- blue
+	- color: green
 ```
 
 - A list is a run of lines that start with `- `.
@@ -107,34 +107,34 @@ testes:
 ##### inline list
 
 ```
-notae: [argentum, argentum]
-tabula: [[1, 2], [3, 4]]
+tags: [red, blue]
+matrix: [[1, 2], [3, 4]]
 ```
 
 - One line that starts with `[` and ends with `]`. Values are separated by `,`.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
-- The same value as a list nested in `notae:`, one `- ` line each.
+- The same value as a list nested in `tags:`, one `- ` line each.
 
 ##### inline objects
 
 ```
-luna: {plena: true, irata: true}
-testes:
-	- {nomen: felis, fides: 0}
+pos: {x: 1, y: 2}
+steps:
+	- {name: build, run: make}
 ```
 
 - One line that starts with `{` and ends with `}`. Pairs are `name: value` or `name!`, separated by `,`.
-- The same value as the objects nested in `luna:`, one on each line.
+- The same value as the objects nested in `pos:`, one on each line.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
 - An inline list and inline objects are values: the line can have children below it.
 
 ## Indent
 
 ```
-somnium:
-	hora: 3:17
-	testis: felis
-		fides: 0
+shop:
+	open: 9:00
+	item: apple
+		count: 3
 ```
 
 - Indentation is tabs. A line one tab deeper is nested in the line above it.
@@ -144,7 +144,7 @@ somnium:
 ## `{name}!`
 
 ```
-auctoritas!
+closed!
 ```
 
 The value null and no children: a short way to write `name: null`. Use it as a flag.
@@ -162,16 +162,16 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 
 | Feature | Example |
 |---|---|
-| The same name can appear any number of times | `testis: luna`, then `testis: felis` on the next line |
-| An object can have both a value and children | `fides: 0` under `testis: felis` |
+| The same name can appear any number of times | `item: a`, then `item: b` on the next line |
+| An object can have both a value and children | `count: 3` under `item: apple` |
 | Only `true`, `false`, `null`, and numbers are not strings | `yes`, `NO`, `010`, and `1.2.3` are strings |
 | Symbols are ordinary characters in a name | `runs-on: x`, `$ref: x`, `-x: 1` |
 | A space is required after `:` | `name:value` is an error |
-| Write `!` when there is nothing | ending with `titulus:` is an error; write `titulus!` |
+| Write `!` when there is nothing | ending with `title:` is an error; write `title!` |
 | No comments in the middle of a line | in `name: value # x`, the `# x` is part of the value |
-| Without quotes, symbols are written as is | `fons: C:\somnia`; quoting it as `"C:\somnia"` is an error |
+| Without quotes, symbols are written as is | `path: C:\Users`; quoting it as `"C:\Users"` is an error |
 | Indentation is tabs only | a line indented with spaces is an error |
 | A multi-line value is always quoted | a line under `text: line 1` cannot continue the value |
-| Under one line, lines with `- ` and lines without it cannot be mixed | `testis: felis` next to `- luna` under `testes:` is an error |
+| Under one line, lines with `- ` and lines without it cannot be mixed | `name: blue` next to `- red` under `tags:` is an error |
 
 Details: [SPEC.md](SPEC.md).
