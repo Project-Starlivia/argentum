@@ -15,6 +15,8 @@ import {
 } from "../src/index.ts";
 import type { AgDocument, AgListObject, AgNested, AgValue } from "../src/index.ts";
 
+type Run = { list: unknown[] } | { objects: unknown[] };
+
 const cases = join(import.meta.dirname, "../../tests");
 
 function names(dir: string): string[] {
@@ -26,14 +28,26 @@ function read(...path: string[]): string {
   return readFileSync(join(cases, ...path), "utf8");
 }
 
+/** The lines of one kind that follow each other at the top are one run. */
 function documentJson(document: AgDocument): unknown {
-  return document.nested.map(nestedJson);
+  const runs: Run[] = [];
+  for (const root of document) {
+    const last = runs.at(-1);
+    if ("object" in root) {
+      if (last !== undefined && "objects" in last) last.objects.push(objectJson(root.object));
+      else runs.push({ objects: [objectJson(root.object)] });
+    } else {
+      if (last !== undefined && "list" in last) last.list.push(objectJson(root.listObject));
+      else runs.push({ list: [objectJson(root.listObject)] });
+    }
+  }
+  return runs;
 }
 
 function nestedJson(nested: AgNested): unknown {
   return nested instanceof AgNestedList
-    ? { list: nested.listObjects.map(objectJson) }
-    : { objects: nested.objects.map(objectJson) };
+    ? { list: [...nested].map(objectJson) }
+    : { objects: [...nested].map(objectJson) };
 }
 
 function objectJson(object: AgListObject): unknown {
@@ -60,11 +74,11 @@ function isValue(value: AgValue | AgNested): value is AgValue {
 function valueJson(value: AgValue): unknown {
   if (value instanceof AgNumber) return value.number ?? { number: value.toString() };
   if (value instanceof AgInlineList) {
-    return { list: value.values.map((one) => ({ value: valueJson(one) })) };
+    return { list: [...value].map((one) => ({ value: valueJson(one) })) };
   }
   if (value instanceof AgInlineObjects) {
     return {
-      objects: value.pairs.map((pair) => ({ name: pair.name, value: valueJson(pair.value) })),
+      objects: [...value].map((pair) => ({ name: pair.name, value: valueJson(pair.value) })),
     };
   }
   return value;
