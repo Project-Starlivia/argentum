@@ -23,7 +23,6 @@ test "an object with a value and children" {
         },
       },
     ],
-    "written": "item: apple\n\tcount: 3\n",
   })
 }
 
@@ -73,7 +72,6 @@ test "a nested list, a value object, and inline values" {
           "children": null,
         },
       ],
-      "written": "tags:\n\t- red\n\t- on: true\n\n- [a, {x!}]\n",
     },
   )
 }

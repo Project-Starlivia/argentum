@@ -45,10 +45,7 @@ export type Diagnostic = {
   rendered: string;
 };
 
-export type Result =
-  | { document: ListObject[]; written: string }
-  | { document: ListObject[]; writeError: string }
-  | { error: Diagnostic };
+export type Result = { document: ListObject[] } | { error: Diagnostic };
 
 export function read(source: string): Result {
   return JSON.parse(readJson(source));

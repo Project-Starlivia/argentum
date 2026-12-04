@@ -11,14 +11,14 @@ import type { Diagnostic, Position } from "./argentum";
 
 export function createEditor(
   parent: HTMLElement,
+  source: string,
   onChange: (source: string) => void,
 ) {
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const scheme = new Compartment();
-  // True while an example is being put in: `onChange` is not called then.
-  let loading = false;
   const view = new EditorView({
     parent,
+    doc: source,
     extensions: [
       basicSetup,
       scheme.of(EditorView.darkTheme.of(dark.matches)),
@@ -32,7 +32,7 @@ export function createEditor(
       highlightWhitespace(),
       lintGutter(),
       EditorView.updateListener.of((update) => {
-        if (update.docChanged && !loading) onChange(update.state.doc.toString());
+        if (update.docChanged) onChange(update.state.doc.toString());
       }),
     ],
   });
@@ -53,14 +53,6 @@ export function createEditor(
   }
 
   return {
-    /** Puts `source` in the editor, without calling `onChange`. */
-    setSource(source: string) {
-      loading = true;
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: source },
-      });
-      loading = false;
-    },
     /** Marks the place of the error, or removes the mark. */
     mark(error: Diagnostic | null) {
       const marks: Mark[] = [];
