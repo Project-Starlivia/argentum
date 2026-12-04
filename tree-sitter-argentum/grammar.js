@@ -45,6 +45,13 @@ module.exports = grammar({
     $._line_number,
     $._line_boolean,
     $._line_null,
+    $._inline_string,
+    $._inline_number,
+    $._inline_boolean,
+    $._inline_null,
+    $._line_quote,
+    $._line_bracket,
+    $._line_brace,
     $._multi_line_open,
     $._value_line,
     $._value_text,
@@ -150,8 +157,9 @@ module.exports = grammar({
       $.inline_objects,
     ),
 
+    // The first character of a value on a line is a token of the scanner.
     quoted: $ => seq(
-      '"',
+      choice('"', alias($._line_quote, '"')),
       repeat(choice($._quoted_text, $.escape)),
       '"',
     ),
@@ -178,7 +186,7 @@ module.exports = grammar({
     )),
 
     inline_list: $ => seq(
-      '[',
+      choice('[', alias($._line_bracket, '[')),
       optional(seq(
         $._inline_list_object,
         repeat(seq(',', $._inline_list_object)),
@@ -190,7 +198,7 @@ module.exports = grammar({
     _inline_list_object: $ => choice($.pair, $._inline_value),
 
     inline_objects: $ => seq(
-      '{',
+      choice('{', alias($._line_brace, '{')),
       optional(seq($.pair, repeat(seq(',', $.pair)))),
       '}',
     ),
@@ -221,17 +229,5 @@ module.exports = grammar({
       $.inline_list,
       $.inline_objects,
     ),
-
-    // A plain value goes up to the next `,` or the closing bracket, without
-    // the whitespace around it. The longest of these four is taken, so
-    // `1 2` and `truer` are strings. Of two that are as long, a word wins
-    // over a pattern, and the number over the string: it is written first.
-    _inline_number: _ => /-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/,
-
-    _inline_boolean: _ => choice('true', 'false'),
-
-    _inline_null: _ => 'null',
-
-    _inline_string: _ => /[^\s,\[\]{}"]([^\r\n,\[\]{}]*[^\s,\[\]{}])?/,
   },
 });

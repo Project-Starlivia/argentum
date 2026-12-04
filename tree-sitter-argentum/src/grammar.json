@@ -430,8 +430,22 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "STRING",
-          "value": "\""
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "\""
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_line_quote"
+              },
+              "named": false,
+              "value": "\""
+            }
+          ]
         },
         {
           "type": "REPEAT",
@@ -577,8 +591,22 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "STRING",
-          "value": "["
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "["
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_line_bracket"
+              },
+              "named": false,
+              "value": "["
+            }
+          ]
         },
         {
           "type": "CHOICE",
@@ -636,8 +664,22 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "STRING",
-          "value": "{"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "{"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_line_brace"
+              },
+              "named": false,
+              "value": "{"
+            }
+          ]
         },
         {
           "type": "CHOICE",
@@ -819,31 +861,6 @@
           "name": "inline_objects"
         }
       ]
-    },
-    "_inline_number": {
-      "type": "PATTERN",
-      "value": "-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?"
-    },
-    "_inline_boolean": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "true"
-        },
-        {
-          "type": "STRING",
-          "value": "false"
-        }
-      ]
-    },
-    "_inline_null": {
-      "type": "STRING",
-      "value": "null"
-    },
-    "_inline_string": {
-      "type": "PATTERN",
-      "value": "[^\\s,\\[\\]{}\"]([^\\r\\n,\\[\\]{}]*[^\\s,\\[\\]{}])?"
     }
   },
   "extras": [
@@ -918,6 +935,34 @@
     {
       "type": "SYMBOL",
       "name": "_line_null"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_inline_string"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_inline_number"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_inline_boolean"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_inline_null"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_line_quote"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_line_bracket"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_line_brace"
     },
     {
       "type": "SYMBOL",
