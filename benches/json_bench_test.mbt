@@ -31,6 +31,11 @@ test "brackets 2000: json (core)" (it : @bench.T) {
 }
 
 ///|
+test "named 2000: json (core)" (it : @bench.T) {
+  it.bench(() => ignore(try! @json.parse(named_json_text)))
+}
+
+///|
 test "nested 300x16: json (core)" (it : @bench.T) {
   it.bench(() => ignore(try! @json.parse(nested_json_text)))
 }

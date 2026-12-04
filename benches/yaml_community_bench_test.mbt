@@ -48,6 +48,13 @@ test "brackets 2000: yaml (moonbit-community)" (it : @bench.T) {
 }
 
 ///|
+test "named 2000: yaml (moonbit-community)" (it : @bench.T) {
+  it.bench(() => {
+    ignore(try! @yaml_community.Yaml::load_from_string(named_plain))
+  })
+}
+
+///|
 test "nested 300x16: yaml (moonbit-community)" (it : @bench.T) {
   it.bench(() => {
     ignore(try! @yaml_community.Yaml::load_from_string(nested_yaml))

@@ -38,6 +38,11 @@ test "brackets 2000: argentum" (it : @bench.T) {
 }
 
 ///|
+test "named 2000: argentum" (it : @bench.T) {
+  it.bench(() => ignore(try! @argentum.parse(named_plain)))
+}
+
+///|
 test "nested 300x16: argentum" (it : @bench.T) {
   it.bench(() => ignore(try! @argentum.parse(nested_argentum)))
 }
