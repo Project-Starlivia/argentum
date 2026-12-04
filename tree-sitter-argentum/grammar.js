@@ -46,7 +46,8 @@ module.exports = grammar({
     $._line_boolean,
     $._line_null,
     $._multi_line_open,
-    $._value_line_break,
+    $._value_line,
+    $._value_text,
     $._multi_line_close,
     $._open_list,
     $._open_objects,
@@ -157,11 +158,16 @@ module.exports = grammar({
 
     multi_line_quoted: $ => seq(
       alias($._multi_line_open, '"'),
-      repeat1(seq($._value_line_break, optional($.value_line))),
+      repeat(choice(alias($._value_line, $.value_line), $.value_line)),
       alias($._multi_line_close, '"'),
     ),
 
-    value_line: $ => repeat1(choice($._quoted_text, $.escape)),
+    // A value line that has an escape: what is before the first one, and
+    // what is from there on. One without an escape is one token.
+    value_line: $ => seq(
+      $._value_text,
+      repeat1(choice($._quoted_text, $.escape)),
+    ),
 
     _quoted_text: _ => token.immediate(prec(1, /[^"\\\r\n]+/)),
 

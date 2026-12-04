@@ -37,7 +37,8 @@ enum TokenType {
   LINE_BOOLEAN,
   LINE_NULL,
   MULTI_LINE_OPEN,
-  VALUE_LINE_BREAK,
+  VALUE_LINE,
+  VALUE_TEXT,
   MULTI_LINE_CLOSE,
   OPEN_LIST,
   OPEN_OBJECTS,
@@ -72,8 +73,6 @@ typedef struct {
   uint16_t top;
   // A multi-line quoted value is open.
   bool multi_line;
-  // The next token is the `"` that closes the multi-line quoted value.
-  bool close_next;
   // The next token is the `!` that ends a plain name: `a! : 1`.
   bool name_tail;
   // The last token was a comment: its line break is still ahead.
@@ -445,7 +444,6 @@ static bool scan_line_value(Scanner *scanner, TSLexer *lexer) {
   if (first == '"') {
     if (length == 1) {
       scanner->multi_line = true;
-      scanner->close_next = false;
       return accept(lexer, MULTI_LINE_OPEN);
     }
     if (last == '"') return false;
@@ -463,56 +461,68 @@ static bool scan_line_value(Scanner *scanner, TSLexer *lexer) {
   return accept(lexer, LINE_STRING);
 }
 
-// A multi-line quoted value is open: the line break before a value line,
-// and the `"` that closes the value. The text of a value line is read by
-// the grammar.
+// A multi-line quoted value is open. From the end of a line, reads what is
+// on the next line that is not blank: the `"` that closes the value, or a
+// value line. The line break and the tabs before it are passed over.
+//
+// A value line without an escape is one token. One with an escape is read
+// by the grammar from its first escape on, and what is before that is a
+// token, which can be empty.
 static bool scan_multi_line(Scanner *scanner, TSLexer *lexer) {
-  if (scanner->close_next) {
-    scanner->close_next = false;
+  // Whitespace at the end of a line is passed over. Anything else is in a
+  // value line, after its first escape.
+  while (is_whitespace(lexer->lookahead)) skip(lexer);
+  if (!at_line_end(lexer)) return false;
+  for (;;) {
+    if (lexer->eof(lexer)) {
+      // Not closed. The value ends here, and the grammar sees the error.
+      scanner->multi_line = false;
+      return accept(lexer, ERROR_SENTINEL);
+    }
+    take_line_break(lexer, true);
+    lexer->mark_end(lexer);
+    // The tabs of a value line: one more than the line that opened the
+    // value.
+    uint32_t tabs = 0;
+    while (tabs <= scanner->depth && lexer->lookahead == '\t') {
+      skip(lexer);
+      tabs++;
+    }
+    if (tabs <= scanner->depth) {
+      // Too few tabs: a blank line is an empty line of the value.
+      while (is_whitespace(lexer->lookahead)) skip(lexer);
+      if (at_line_end(lexer)) continue;
+      // Not closed. The value ends before this line, and the grammar sees
+      // the error.
+      scanner->multi_line = false;
+      scanner->unsettled = false;
+      return accept(lexer, ERROR_SENTINEL);
+    }
     if (lexer->lookahead == '"') {
       advance(lexer);
       lexer->mark_end(lexer);
+      while (is_whitespace(lexer->lookahead)) advance(lexer);
+      // Text after the `"` is an unescaped quote in a value line.
+      if (!at_line_end(lexer)) return accept(lexer, ERROR_SENTINEL);
       scanner->multi_line = false;
       return accept(lexer, MULTI_LINE_CLOSE);
     }
-  }
-  while (is_whitespace(lexer->lookahead) || lexer->lookahead == '\r') {
-    skip(lexer);
-  }
-  if (lexer->eof(lexer)) {
-    // Not closed. The value ends here, and the grammar sees the error.
-    scanner->multi_line = false;
-    return accept(lexer, ERROR_SENTINEL);
-  }
-  if (lexer->lookahead != '\n') return false;
-  advance(lexer);
-  lexer->mark_end(lexer);
-  // The tabs of a value line: one more than the line that opened the value.
-  uint32_t tabs = 0;
-  while (tabs <= scanner->depth && lexer->lookahead == '\t') {
-    advance(lexer);
-    tabs++;
-  }
-  if (tabs > scanner->depth) {
-    lexer->mark_end(lexer);
-    if (lexer->lookahead == '"') {
+    // Only whitespace is a blank line too.
+    bool blank = true;
+    while (!at_line_end(lexer)) {
+      int32_t c = lexer->lookahead;
+      // The grammar reads an escape, and has no place for a `"`.
+      if (c == '\\' || c == '"') {
+        lexer->mark_end(lexer);
+        return accept(lexer, VALUE_TEXT);
+      }
+      if (!is_whitespace(c)) blank = false;
       advance(lexer);
-      while (is_whitespace(lexer->lookahead)) advance(lexer);
-      if (at_line_end(lexer)) scanner->close_next = true;
     }
-    return accept(lexer, VALUE_LINE_BREAK);
-  }
-  // Too few tabs: a blank line is an empty line of the value.
-  while (is_whitespace(lexer->lookahead)) advance(lexer);
-  if (at_line_break(lexer)) {
+    if (blank) continue;
     lexer->mark_end(lexer);
-    return accept(lexer, VALUE_LINE_BREAK);
+    return accept(lexer, VALUE_LINE);
   }
-  // Not closed. The value ends before this line, and the grammar sees the
-  // error.
-  scanner->multi_line = false;
-  scanner->unsettled = false;
-  return accept(lexer, ERROR_SENTINEL);
 }
 
 // At the end of the document: every line that is open ends.
@@ -697,7 +707,6 @@ unsigned tree_sitter_argentum_external_scanner_serialize(void *payload,
   buffer[0] = (char)(scanner->depth & 0xFF);
   buffer[1] = (char)(scanner->depth >> 8);
   buffer[2] = (char)((scanner->multi_line ? 1 : 0) |
-                     (scanner->close_next ? 2 : 0) |
                      (scanner->name_tail ? 4 : 0) |
                      (scanner->after_comment ? 8 : 0) |
                      (scanner->unsettled ? 16 : 0));
@@ -714,7 +723,6 @@ void tree_sitter_argentum_external_scanner_deserialize(void *payload,
   Scanner *scanner = (Scanner *)payload;
   scanner->depth = 0;
   scanner->multi_line = false;
-  scanner->close_next = false;
   scanner->name_tail = false;
   scanner->after_comment = false;
   scanner->unsettled = false;
@@ -727,7 +735,6 @@ void tree_sitter_argentum_external_scanner_deserialize(void *payload,
   scanner->depth = (uint16_t)((uint8_t)buffer[0] | ((uint8_t)buffer[1] << 8));
   uint8_t flags = (uint8_t)buffer[2];
   scanner->multi_line = (flags & 1) != 0;
-  scanner->close_next = (flags & 2) != 0;
   scanner->name_tail = (flags & 4) != 0;
   scanner->after_comment = (flags & 8) != 0;
   scanner->unsettled = (flags & 16) != 0;

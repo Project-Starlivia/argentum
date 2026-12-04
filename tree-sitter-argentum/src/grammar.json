@@ -468,25 +468,22 @@
           "value": "\""
         },
         {
-          "type": "REPEAT1",
+          "type": "REPEAT",
           "content": {
-            "type": "SEQ",
+            "type": "CHOICE",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "_value_line_break"
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_value_line"
+                },
+                "named": true,
+                "value": "value_line"
               },
               {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "value_line"
-                  },
-                  {
-                    "type": "BLANK"
-                  }
-                ]
+                "type": "SYMBOL",
+                "name": "value_line"
               }
             ]
           }
@@ -503,20 +500,29 @@
       ]
     },
     "value_line": {
-      "type": "REPEAT1",
-      "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "SYMBOL",
-            "name": "_quoted_text"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "escape"
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_value_text"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_quoted_text"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "escape"
+              }
+            ]
           }
-        ]
-      }
+        }
+      ]
     },
     "_quoted_text": {
       "type": "IMMEDIATE_TOKEN",
@@ -919,7 +925,11 @@
     },
     {
       "type": "SYMBOL",
-      "name": "_value_line_break"
+      "name": "_value_line"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_value_text"
     },
     {
       "type": "SYMBOL",
