@@ -21,3 +21,7 @@ jobs:
       - run: moon test --target wasm-gc
       - run: moon test --target js
       - run: moon test --target native
+      - name: The list of the cases is up to date
+        run: |
+          moon run tests/list_cases.mbtx
+          git diff --exit-code tests/CASES.md
