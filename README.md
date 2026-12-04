@@ -102,7 +102,7 @@ tags:
 
 - A list is a run of lines that start with `- `.
 - After `- ` comes a value, or an object: `name: value`, `name:`, or `name!`.
-- Under one line, lines with `- ` and lines without it cannot be mixed.
+- Lines with `- ` and lines without it can follow each other.
 
 ##### inline list
 
@@ -111,9 +111,11 @@ tags: [red, blue]
 matrix: [[1, 2], [3, 4]]
 ```
 
-- One line that starts with `[` and ends with `]`. Values are separated by `,`.
+- One line that starts with `[` and ends with `]`. What would follow `- ` on each line is separated by `,`:
+  a value, or `name: value` or `name!`.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
 - The same value as a list nested in `tags:`, one `- ` line each.
+- Quote a value that looks like an object: `["todo: buy milk"]`.
 
 ##### inline objects
 
@@ -172,6 +174,6 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 | Without quotes, symbols are written as is | `path: C:\Users`; quoting it as `"C:\Users"` is an error |
 | Indentation is tabs only | a line indented with spaces is an error |
 | A multi-line value is always quoted | a line under `text: line 1` cannot continue the value |
-| Under one line, lines with `- ` and lines without it cannot be mixed | `name: blue` next to `- red` under `tags:` is an error |
+| In `[…]`, `name: value` is an object | `[color: blue]` is `- color: blue`; for the string, write `["color: blue"]` |
 
 Details: [SPEC.md](SPEC.md).
