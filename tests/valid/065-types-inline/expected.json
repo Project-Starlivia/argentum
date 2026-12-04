@@ -3,27 +3,21 @@
     "name": "a",
     "value": [
       {
-        "dash": true,
         "value": 1
       },
       {
-        "dash": true,
         "value": true
       },
       {
-        "dash": true,
         "value": null
       },
       {
-        "dash": true,
         "value": "1"
       },
       {
-        "dash": true,
         "value": "yes"
       },
       {
-        "dash": true,
         "value": -2.5
       }
     ]

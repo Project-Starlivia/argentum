@@ -3,20 +3,16 @@
     "name": "m",
     "value": [
       {
-        "dash": true,
         "value": [
           {
-            "dash": true,
             "value": 1
           },
           {
-            "dash": true,
             "value": 2
           }
         ]
       },
       {
-        "dash": true,
         "value": "x"
       }
     ]

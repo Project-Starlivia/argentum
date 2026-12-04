@@ -3,21 +3,17 @@
     "name": "l",
     "value": [
       {
-        "dash": true,
         "value": "red"
       },
       {
-        "dash": true,
         "name": "color",
         "value": "blue"
       },
       {
-        "dash": true,
         "name": "stop",
         "value": null
       },
       {
-        "dash": true,
         "name": "group",
         "value": [
           {
@@ -27,7 +23,6 @@
         ]
       },
       {
-        "dash": true,
         "name": "size",
         "value": "large",
         "children": [

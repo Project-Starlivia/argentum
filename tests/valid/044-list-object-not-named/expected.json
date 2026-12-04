@@ -1,50 +1,38 @@
 [
   {
-    "dash": true,
     "value": "http://example.com"
   },
   {
-    "dash": true,
     "value": "9:00"
   },
   {
-    "dash": true,
     "value": "done!x"
   },
   {
-    "dash": true,
     "value": "a b: c"
   },
   {
-    "dash": true,
     "value": "\"a b\":c"
   },
   {
-    "dash": true,
     "value": -5
   },
   {
-    "dash": true,
     "value": ": x"
   },
   {
-    "dash": true,
     "value": "!"
   },
   {
-    "dash": true,
     "value": "todo: buy milk"
   },
   {
-    "dash": true,
     "value": "- a"
   },
   {
-    "dash": true,
     "value": "Hello world!"
   },
   {
-    "dash": true,
     "value": "[a]: 1"
   }
 ]

@@ -1,6 +1,5 @@
 [
   {
-    "dash": true,
     "name": "text",
     "value": "a\nb",
     "children": [
@@ -11,30 +10,24 @@
     ]
   },
   {
-    "dash": true,
     "name": "tags",
     "value": [
       {
-        "dash": true,
         "value": "a"
       },
       {
-        "dash": true,
         "value": "b"
       }
     ]
   },
   {
-    "dash": true,
     "name": "q",
     "value": " x "
   },
   {
-    "dash": true,
     "name": "sub",
     "value": [
       {
-        "dash": true,
         "value": "y"
       }
     ]

@@ -2,11 +2,11 @@
   {
     "name": "a",
     "value": [
-      { "dash": true, "value": "x" }
+      { "value": "x" }
     ],
     "children": [
       { "name": "b", "value": 1 },
-      { "dash": true, "value": "c" }
+      { "value": "c" }
     ]
   }
 ]

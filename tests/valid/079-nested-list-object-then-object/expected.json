@@ -2,9 +2,9 @@
   {
     "name": "a",
     "value": [
-      { "dash": true, "value": "b" },
+      { "value": "b" },
       { "name": "c", "value": 1 },
-      { "dash": true, "name": "d", "value": 2 }
+      { "name": "d", "value": 2 }
     ]
   }
 ]

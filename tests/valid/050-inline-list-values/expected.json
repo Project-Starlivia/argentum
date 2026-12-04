@@ -3,19 +3,15 @@
     "name": "mix",
     "value": [
       {
-        "dash": true,
         "value": "New York"
       },
       {
-        "dash": true,
         "value": "Tokyo, Japan"
       },
       {
-        "dash": true,
         "value": ""
       },
       {
-        "dash": true,
         "value": "say \"hi\""
       }
     ]

@@ -4,7 +4,6 @@
     "value": "x",
     "children": [
       {
-        "dash": true,
         "value": "a"
       }
     ]

@@ -3,7 +3,6 @@
     "name": "a",
     "value": [
       {
-        "dash": true,
         "value": "x"
       }
     ],
@@ -24,16 +23,13 @@
     ],
     "children": [
       {
-        "dash": true,
         "value": "c"
       }
     ]
   },
   {
-    "dash": true,
     "value": [
       {
-        "dash": true,
         "value": "y"
       }
     ],
@@ -45,7 +41,6 @@
     ]
   },
   {
-    "dash": true,
     "value": [
       {
         "name": "k",
@@ -60,11 +55,9 @@
     ]
   },
   {
-    "dash": true,
     "name": "n",
     "value": [
       {
-        "dash": true,
         "value": "z"
       }
     ],

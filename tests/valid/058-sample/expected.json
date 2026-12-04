@@ -11,18 +11,14 @@
     "name": "notae",
     "value": [
       {
-        "dash": true,
         "value": "argentum"
       },
       {
-        "dash": true,
         "value": "argentum"
       },
       {
-        "dash": true,
         "value": [
           {
-            "dash": true,
             "value": "fortasse argentum"
           }
         ]
@@ -84,7 +80,6 @@
     "name": "testes",
     "value": [
       {
-        "dash": true,
         "name": "luna",
         "value": [
           {
@@ -98,7 +93,6 @@
         ]
       },
       {
-        "dash": true,
         "name": "felis",
         "value": "Nihil vidit",
         "children": [
@@ -109,7 +103,6 @@
         ]
       },
       {
-        "dash": true,
         "name": "cochlear",
         "value": null
       }
@@ -119,23 +112,18 @@
     "name": "agenda",
     "value": [
       {
-        "dash": true,
         "value": "A luna veniam petere"
       },
       {
-        "dash": true,
         "value": "Lac emere"
       },
       {
-        "dash": true,
         "name": "cras",
         "value": [
           {
-            "dash": true,
             "value": "Cochleari ignoscere"
           },
           {
-            "dash": true,
             "value": "Glandem reddere"
           }
         ]

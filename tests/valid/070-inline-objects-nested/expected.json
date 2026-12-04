@@ -15,11 +15,9 @@
         "name": "l",
         "value": [
           {
-            "dash": true,
             "value": 1
           },
           {
-            "dash": true,
             "value": [
               {
                 "name": "y",

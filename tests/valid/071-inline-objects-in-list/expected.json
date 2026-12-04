@@ -3,7 +3,6 @@
     "name": "steps",
     "value": [
       {
-        "dash": true,
         "value": [
           {
             "name": "name",
@@ -16,7 +15,6 @@
         ]
       },
       {
-        "dash": true,
         "value": [
           {
             "name": "name",
@@ -30,7 +28,6 @@
     "name": "all",
     "value": [
       {
-        "dash": true,
         "value": [
           {
             "name": "a",
@@ -39,7 +36,6 @@
         ]
       },
       {
-        "dash": true,
         "value": []
       }
     ]

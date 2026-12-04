@@ -1,31 +1,25 @@
 [
   {
-    "dash": true,
     "name": "Key",
     "value": "v"
   },
   {
-    "dash": true,
     "name": "2024",
     "value": "x"
   },
   {
-    "dash": true,
     "name": "名前",
     "value": "y"
   },
   {
-    "dash": true,
     "name": "a b",
     "value": 1
   },
   {
-    "dash": true,
     "name": "stop it",
     "value": null
   },
   {
-    "dash": true,
     "name": "group 1",
     "value": [
       {
@@ -35,22 +29,18 @@
     ]
   },
   {
-    "dash": true,
     "name": "a-b",
     "value": 1
   },
   {
-    "dash": true,
     "name": "$ref",
     "value": "x"
   },
   {
-    "dash": true,
     "name": "-x",
     "value": 1
   },
   {
-    "dash": true,
     "name": "closed",
     "value": null
   }

@@ -3,11 +3,9 @@
     "name": "tags",
     "value": [
       {
-        "dash": true,
         "value": "red"
       },
       {
-        "dash": true,
         "value": "blue"
       }
     ]
