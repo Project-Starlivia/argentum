@@ -811,14 +811,14 @@ a: x[U+000D]b
 
 ```
 
-## 003-space-indent
+## 003-indent-space
 
 ```text
   a: 1
 
 ```
 
-## 004-space-indent-child
+## 004-indent-space-child
 
 ```text
 a:
@@ -826,7 +826,7 @@ a:
 
 ```
 
-## 005-space-after-child
+## 005-indent-space-after-child
 
 ```text
 a: x
@@ -835,7 +835,7 @@ a: x
 
 ```
 
-## 006-space-after-comment
+## 006-indent-space-after-comment
 
 ```text
 a: 1
@@ -844,7 +844,7 @@ a: 1
 
 ```
 
-## 007-space-aligned-value-line
+## 007-indent-space-aligned-value-line
 
 ```text
 a: 1
@@ -852,7 +852,7 @@ a: 1
 
 ```
 
-## 008-too-deep
+## 008-indent-deep
 
 ```text
 a: 1
@@ -860,7 +860,7 @@ a: 1
 
 ```
 
-## 009-too-deep-first-line
+## 009-indent-deep-first-line
 
 ```text
 	a: 1
@@ -951,7 +951,7 @@ http://example.com
 
 ```
 
-## 022-no-nested
+## 022-nested-none
 
 ```text
 title:
@@ -959,7 +959,7 @@ b: 1
 
 ```
 
-## 023-no-nested-eof
+## 023-nested-none-eof
 
 ```text
 a: 1
@@ -967,7 +967,7 @@ title:
 
 ```
 
-## 024-list-object-named-no-nested
+## 024-list-object-named-nested-none
 
 ```text
 - group:
@@ -989,7 +989,7 @@ Hello world! again
 
 ```
 
-## 027-child-of-bang
+## 027-nested-after-bang
 
 ```text
 a!
@@ -997,7 +997,7 @@ a!
 
 ```
 
-## 028-list-object-named-child-of-bang
+## 028-list-object-named-nested-after-bang
 
 ```text
 - stop!
@@ -1019,7 +1019,7 @@ a!
 
 ```
 
-## 033-mixed-name-then-item
+## 033-nested-mixed-object-then-list-object
 
 ```text
 a: x
@@ -1028,7 +1028,7 @@ a: x
 
 ```
 
-## 034-mixed-item-then-name
+## 034-nested-mixed-list-object-then-object
 
 ```text
 a:
@@ -1037,21 +1037,21 @@ a:
 
 ```
 
-## 035-unclosed-quote-escaped
+## 035-quote-unclosed-escaped
 
 ```text
 a: "abc\"
 
 ```
 
-## 036-unclosed-quote-eof
+## 036-quote-unclosed-eof
 
 ```text
 a: "
 
 ```
 
-## 037-unclosed-quote-eof-after-lines
+## 037-quote-unclosed-eof-after-lines
 
 ```text
 x: 1
@@ -1061,7 +1061,7 @@ a: "
 
 ```
 
-## 038-unclosed-quote-shallow-close
+## 038-quote-unclosed-shallow-close
 
 ```text
 a: "
@@ -1070,7 +1070,7 @@ a: "
 
 ```
 
-## 039-unclosed-quote-shallow-object
+## 039-quote-unclosed-shallow-object
 
 ```text
 a: "
@@ -1079,7 +1079,7 @@ b: 1
 
 ```
 
-## 040-unclosed-quote-shallow-comment
+## 040-quote-unclosed-shallow-comment
 
 ```text
 a: "
@@ -1089,7 +1089,7 @@ a: "
 
 ```
 
-## 041-unclosed-quote-aligned-with-spaces
+## 041-quote-unclosed-aligned-with-spaces
 
 ```text
 a: "
@@ -1098,7 +1098,7 @@ a: "
 
 ```
 
-## 042-unclosed-quote-nested
+## 042-quote-unclosed-nested
 
 ```text
 s:
@@ -1108,7 +1108,7 @@ s:
 
 ```
 
-## 043-list-object-named-unclosed-quote
+## 043-list-object-named-quote-unclosed
 
 ```text
 - text: "
@@ -1117,14 +1117,14 @@ s:
 
 ```
 
-## 044-bare-quote
+## 044-quote-bare
 
 ```text
 a: "yes" and "no"
 
 ```
 
-## 045-bare-quote-multiline
+## 045-quote-bare-multiline
 
 ```text
 a: "
@@ -1133,7 +1133,7 @@ a: "
 
 ```
 
-## 046-bare-quote-deeper-close
+## 046-quote-bare-deeper-close
 
 ```text
 a: "
@@ -1143,42 +1143,42 @@ a: "
 
 ```
 
-## 047-bad-escape
+## 047-quote-escape
 
 ```text
 a: "C:\Users"
 
 ```
 
-## 048-bad-escape-empty
+## 048-quote-escape-empty
 
 ```text
 a: "\u{}"
 
 ```
 
-## 049-bad-escape-too-long
+## 049-quote-escape-too-long
 
 ```text
 a: "\u{0000041}"
 
 ```
 
-## 050-bad-escape-too-large
+## 050-quote-escape-too-large
 
 ```text
 a: "\u{110000}"
 
 ```
 
-## 051-bad-escape-surrogate
+## 051-quote-escape-surrogate
 
 ```text
 a: "\u{D800}"
 
 ```
 
-## 052-bad-escape-multiline
+## 052-quote-escape-multiline
 
 ```text
 a: "
@@ -1188,7 +1188,7 @@ a: "
 
 ```
 
-## 053-bad-escape-multiline-line-end
+## 053-quote-escape-multiline-line-end
 
 ```text
 a: "
@@ -1260,7 +1260,7 @@ a: {x: 1,}
 
 ```
 
-## 063-too-nested-tabs
+## 063-indent-limit
 
 ```text
 a:
@@ -1396,21 +1396,21 @@ a:
 
 ```
 
-## 064-too-nested-inline-list
+## 064-inline-limit-list
 
 ```text
 a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
 ```
 
-## 065-unclosed-quote-name
+## 065-quote-unclosed-name
 
 ```text
 "abc: 1
 
 ```
 
-## 066-bad-escape-name
+## 066-quote-escape-name
 
 ```text
 "a\q": 1
@@ -1494,7 +1494,7 @@ a: {x: [y] z}
 
 ```
 
-## 078-inline-unclosed-quote-name
+## 078-inline-quote-unclosed-name
 
 ```text
 a: {"x: 1}
@@ -1508,28 +1508,28 @@ a: {"x" y: 1}
 
 ```
 
-## 080-inline-bad-escape
+## 080-inline-quote-escape
 
 ```text
 a: {x: "\q"}
 
 ```
 
-## 081-too-nested-inline
+## 081-inline-limit-objects
 
 ```text
 a: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
 ```
 
-## 082-too-nested-list-and-inline
+## 082-inline-limit-list-and-objects
 
 ```text
 a: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [1]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]
 
 ```
 
-## 083-mixed-under-inline-list
+## 083-nested-mixed-under-inline-list
 
 ```text
 a: [x]
@@ -1580,14 +1580,14 @@ a: {"x"! y}
 
 ```
 
-## 090-inline-unclosed-quote-value
+## 090-inline-quote-unclosed-value
 
 ```text
 a: {x: "y}
 
 ```
 
-## 091-bad-escape-unclosed-brace
+## 091-quote-escape-unclosed-brace
 
 ```text
 a: "\u{12"

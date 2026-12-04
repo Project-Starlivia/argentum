@@ -229,22 +229,24 @@ So are objects, as inline objects or nested.
 
 | Code | Error | Example |
 |---|---|---|
-| `after-bang` | Text or nested lines after `name!` | `closed! x` |
+| `after-bang` | Text after `name!` on its line | `closed! x` |
 | `bad-char` | A character that cannot be written directly | control characters, CR without LF |
-| `bad-escape` | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |
-| `bare-quote` | Unescaped `"` inside quotes | `"yes" and "no"` |
 | `empty-list-object` | Nothing in a list object | a line with only `-` |
+| `indent-deep` | Indented too deep | two or more tabs deeper than the previous line; tabs on the first line |
+| `indent-limit` | More tabs than a line can have | a line with 129 tabs |
+| `indent-space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
 | `inline-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain value or a plain name inside brackets | `[todo] later [done]`, `{a: x{y}` |
 | `inline-empty` | An empty value in an inline list, or an empty pair in inline objects | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
 | `inline-junk` | Text after a quoted value, an inline list, or inline objects | `["a" b]`, `[[1] 2]`, `{a: "x" y}` |
-| `mixed` | Objects and list objects nested in one line | `name: blue` next to `- red` under `tags:` |
-| `no-nested` | `name:` with nothing nested in it | a line ending with `title:` |
+| `inline-limit` | Brackets nested deeper than they can be | an inline list 129 deep |
+| `nested-after-bang` | Lines nested in `name!` | a line one tab deeper than `closed!` |
+| `nested-mixed` | Objects and list objects nested in one line | `name: blue` next to `- red` under `tags:` |
+| `nested-none` | `name:` with nothing nested in it | a line ending with `title:` |
 | `no-space` | No whitespace after `:` or `-` | `name:value`, `-red` |
 | `not-an-object` | Not an object | `a b: 1`; `{a: 1}` as a line; neither `:` nor `!` after the name; `{a, b: 1}`; `{a: }` |
-| `space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
-| `too-deep` | Too deep | two or more tabs deeper than the previous line; tabs on the first line |
-| `too-nested` | Nested beyond the limit | a line with 129 tabs; an inline list 129 deep |
-| `unclosed-quote` | Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the document, before the closing `"` |
+| `quote-bare` | Unescaped `"` inside quotes | `"yes" and "no"` |
+| `quote-escape` | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |
+| `quote-unclosed` | Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the document, before the closing `"` |
 
 An error has a line number and a code.
 An unclosed multi-line value is reported on the line that has too few tabs,
