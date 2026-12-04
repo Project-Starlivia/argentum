@@ -25,3 +25,25 @@ jobs:
         run: |
           moon run tests/list_cases.mbtx
           git diff --exit-code tests/CASES.md
+
+  playground:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon update
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: playground/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: playground/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: playground
+      - run: pnpm build
+        working-directory: playground
