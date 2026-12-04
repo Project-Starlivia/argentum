@@ -1,0 +1,22 @@
+{
+  "name": "argentum-playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "moon": "moon -C .. build --target js --release",
+    "dev": "pnpm moon && vite",
+    "build": "pnpm moon && tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "codemirror": "^6.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "packageManager": "pnpm@11.23.0"
+}
