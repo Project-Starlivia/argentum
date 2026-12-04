@@ -1,0 +1,8 @@
+tags: [
+	red
+	color: blue
+	stop!
+	- a
+	"x: y"
+	Hello world!
+	]

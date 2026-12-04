@@ -1,0 +1,13 @@
+[
+  {
+    "name": "tags",
+    "value": [
+      { "value": "red" },
+      { "name": "color", "value": "blue" },
+      { "name": "stop", "value": null },
+      { "value": "- a" },
+      { "value": "x: y" },
+      { "value": "Hello world!" }
+    ]
+  }
+]
