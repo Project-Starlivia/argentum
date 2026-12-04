@@ -89,6 +89,31 @@ fn check_inline_depth(
 }
 
 ///|
+/// How a value inside brackets is written.
+priv enum InlineForm {
+  /// `"…"`
+  Quoted
+  /// `[…]` or `{…}`
+  Inline
+  /// Anything else.
+  Plain
+}
+
+///|
+/// A value inside brackets: how it is written, and where it is. It is
+/// passed around as it is, without being kept anywhere else.
+#valtype
+priv struct InlineValue {
+  form : InlineForm
+  /// Where it ends: for a quoted value, the index of its closing `"`. A
+  /// value in brackets has to be read to know.
+  to : Int32
+  /// The index after it. For a plain value, the whitespace before the `,` or
+  /// the closing bracket is between the two.
+  after : Int32
+}
+
+///|
 /// Says how the value that starts at `s[at]` inside brackets is written. It
 /// is told by its first character alone. `closer` is the bracket that ends
 /// what the value is in, `]` or `}`.
@@ -101,12 +126,13 @@ fn inline_value_form(
   end : Int32,
   line : Int32,
   closer : UInt16,
-) -> ValueForm raise ParseError {
+) -> InlineValue raise ParseError {
   if at < end && s[at] is ('[' | '{') {
-    return Inline
+    return { form: Inline, to: at, after: at, }
   }
   if at < end && s[at] == '"' {
-    guard closing_quote(s, at, end) is Some(close) else {
+    let close = closing_quote(s, at, end)
+    if close == end {
       let kind = if closer == ']' {
         QuoteInInlineListNotClosed
       } else {
@@ -114,13 +140,17 @@ fn inline_value_form(
       }
       raise fail(kind, line, at, end)
     }
-    return Quoted(close)
+    return { form: Quoted, to: close, after: close + 1, }
   }
   let after = for i = at {
-    if i >= end || s[i] == ',' || s[i] == closer {
+    if i >= end {
       break i
     }
-    if s[i] is ('[' | ']' | '{' | '}') {
+    let c = s.unsafe_get(i)
+    if c == ',' || c == closer {
+      break i
+    }
+    if c is ('[' | ']' | '{' | '}') {
       let bracket = substring(s, i, i + 1)
       let kind = if closer == ']' {
         BracketInInlineListValue(bracket)
@@ -135,16 +165,19 @@ fn inline_value_form(
   if to == at {
     raise fail(EmptyInlineValue, line, after, after + 1)
   }
-  Plain(to~, after~)
+  { form: Plain, to, after, }
 }
 
 ///|
-/// What comes after a value or a pair inside brackets.
-priv enum InlineNext {
-  /// `,`: where the next value or pair starts.
-  Another(Int32)
-  /// The closing bracket: the index after it.
-  Closed(Int32)
+/// What comes after a value or a pair inside brackets. It is passed around
+/// as it is, without being kept anywhere else.
+#valtype
+priv struct InlineNext {
+  /// Whether it is the closing bracket. If not, it is a `,`.
+  closed : Bool
+  /// After the closing bracket, the index after it. After a `,`, where the
+  /// next value or pair starts.
+  at : Int32
 }
 
 ///|
@@ -168,10 +201,10 @@ fn read_inline_next(
     }
     raise fail(kind, line, start, end)
   }
-  if s[i] == ',' {
-    Another(skip_whitespace(s, i + 1, end))
-  } else if s[i] == closer {
-    Closed(i + 1)
+  if s.unsafe_get(i) == ',' {
+    { closed: false, at: skip_whitespace(s, i + 1, end), }
+  } else if s.unsafe_get(i) == closer {
+    { closed: true, at: i + 1, }
   } else {
     let kind = if closer == ']' {
       JunkInInlineList

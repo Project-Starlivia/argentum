@@ -31,16 +31,29 @@ pub fn Number::from_double(value : Double) -> Number? {
 /// ```
 pub fn Number::parse(text : StringView) -> Number? {
   guard is_number(text) else { return None }
+  // A short text is told without writing it back, which is most of the work.
+  let short = short_number(text)
+  if short.is_nan() {
+    Some(Number::written_back(text))
+  } else {
+    Some(Double(short))
+  }
+}
+
+///|
+/// Reads a text that has the form of a number, by writing the `Double` back
+/// and comparing: it is a `Double` when that is the same number.
+fn Number::written_back(text : StringView) -> Number {
   let value = try @string.parse_double(text) catch {
     // Too large for a `Double`.
-    _ => return Some(Text(text.to_owned()))
+    _ => return Text(text.to_owned())
   } noraise {
     value => value
   }
   if value.is_inf() || !same_number(text, value.to_string()) {
-    Some(Text(text.to_owned()))
+    Text(text.to_owned())
   } else {
-    Some(Double(value))
+    Double(value)
   }
 }
 

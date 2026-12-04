@@ -3,74 +3,23 @@
 // Everything the format gives a meaning to is one unit.
 
 ///|
-/// Splits the text into lines. A line break is LF or CRLF; a CR that is not
-/// followed by LF stays in its line. A leading U+FEFF is dropped.
-fn split_lines(text : String) -> Array[StringView] {
-  // `unsafe_view` only skips a check: it would refuse a line that starts
-  // with the second half of a surrogate pair. Such a line has to be read, so
-  // that it is reported as an error. `start` and `end` are inside the text.
-  let lines : Array[StringView] = []
-  let n = text.length()
-  let mut start = if n > 0 && text.at(0) == '\u{FEFF}' { 1 } else { 0 }
-  for i in start..<n {
-    if text.at(i) == '\n' {
-      let end = if i > start && text.at(i - 1) == '\r' { i - 1 } else { i }
-      lines.push(text.unsafe_view(start~, end~))
-      start = i + 1
-    }
+/// The error for a unit of a line that cannot be written directly, or that
+/// is half of a surrogate pair.
+fn unwritable(c : UInt16, line : Int32, at : Int32) -> ParseError {
+  let kind = match c.to_int() {
+    0xFEFF => LateByteOrderMark
+    0xFFFE | 0xFFFF as code => NotACharacter(code)
+    code => if c.is_surrogate() { HalfPair(code) } else { ControlChar(code) }
   }
-  lines.push(text.unsafe_view(start~, end=n))
-  lines
+  fail(kind, line, at, at + 1)
 }
 
 ///|
-/// Where the content of a line ends: trailing whitespace is ignored.
-fn content_end(s : StringView) -> Int32 {
-  s.trim_end(chars=" \t").length()
-}
-
-///|
-/// How many tabs `s[:end]` starts with: how deep the line is.
-fn leading_tabs(s : StringView, end : Int32) -> Int32 {
-  for depth = 0 {
-    if depth < end && s[depth] == '\t' {
-      continue depth + 1
-    }
-    break depth
-  }
-}
-
-///|
-/// Fails on a character that cannot be written directly, or on half of a
-/// surrogate pair, which is not a character.
-fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
-  let n = s.length()
-  for i = 0 {
-    if i >= n {
-      break
-    }
-    let c = s[i]
-    if is_unwritable(c) && c != '\t' {
-      let kind = match c.to_int() {
-        0xFEFF => LateByteOrderMark
-        0xFFFE | 0xFFFF as code => NotACharacter(code)
-        code => ControlChar(code)
-      }
-      raise fail(kind, line, i, i + 1)
-    }
-    if c.is_leading_surrogate() && i + 1 < n && s[i + 1].is_trailing_surrogate() {
-      continue i + 2
-    }
-    if c.is_surrogate() {
-      raise fail(HalfPair(c.to_int()), line, i, i + 1)
-    }
-    continue i + 1
-  }
-}
-
-///|
-/// One line, measured.
+/// One line, measured. It is passed around as it is, without being kept
+/// anywhere else.
+#valtype
 priv struct Line {
+  /// The line, without its line break.
   text : StringView
   /// Counted from 1.
   number : Int32
@@ -78,21 +27,94 @@ priv struct Line {
   end : Int32
   /// How many tabs it starts with.
   depth : Int32
+  /// How many `\` and `"` it has. Where there is none, the inside of quotes
+  /// is read as it is written.
+  marks : Int32
+  /// Where the line after it starts in the whole text. After the last line,
+  /// that is past the end of the text.
+  next : Int32
 }
 
 ///|
-/// Measures a line of the text. Fails on a character that cannot be written
-/// directly.
-fn Line::read(text : StringView, number : Int32) -> Line raise ParseError {
-  check_chars(text, number)
-  let end = content_end(text)
-  { text, number, end, depth: leading_tabs(text, end), }
+/// Cuts the line of `text` that starts at `from`, and measures it, in one
+/// pass over it. A line break is LF or CRLF; a CR that is not followed by LF
+/// stays in its line. Fails on a character that cannot be written directly,
+/// or on half of a surrogate pair, which is not a character.
+fn Line::read(
+  text : String,
+  from : Int32,
+  number : Int32,
+) -> Line raise ParseError {
+  let n = text.length()
+  // The tabs it starts with.
+  let tabs = for i = from {
+    if i < n && text.unsafe_get(i) == '\t' {
+      continue i + 1
+    }
+    break i
+  }
+  // Where the line stops, and how many `\` and `"` it has. Nearly every
+  // unit is a printable ASCII character: a lower-case letter first, then a
+  // space, then the others.
+  let (stop, marks) = for i = tabs, marks = 0 {
+    if i >= n {
+      break (i, marks)
+    }
+    let c = text.unsafe_get(i)
+    if c is (']'..<='~') || c == ' ' || c is ('#'..<='[') {
+      continue i + 1, marks
+    }
+    if c is ('"' | '\\') {
+      continue i + 1, marks + 1
+    }
+    if c is ('!' | '\t') {
+      continue i + 1, marks
+    }
+    if c == '\n' || (c == '\r' && i + 1 < n && text.unsafe_get(i + 1) == '\n') {
+      break (i, marks)
+    }
+    if c.is_leading_surrogate() &&
+      i + 1 < n &&
+      text.unsafe_get(i + 1).is_trailing_surrogate() {
+      continue i + 2, marks
+    }
+    if is_unwritable(c) || c.is_surrogate() {
+      raise unwritable(c, number, i - from)
+    }
+    continue i + 1, marks
+  }
+  // Where its content ends: after the last unit that is not whitespace.
+  let end = for i = stop {
+    if i > from && text.unsafe_get(i - 1) is (' ' | '\t') {
+      continue i - 1
+    }
+    break i
+  }
+  let next = if stop >= n {
+    n + 1
+  } else if text.unsafe_get(stop) == '\n' {
+    stop + 1
+  } else {
+    stop + 2
+  }
+  // A line of whitespace only has no content, and so no depth.
+  let depth = if end == from { 0 } else { tabs - from }
+  // `unsafe_view` only skips a check: it would refuse a line that starts
+  // with the second half of a surrogate pair, but that was an error above.
+  {
+    text: text.unsafe_view(start=from, end=stop),
+    number,
+    end: end - from,
+    depth,
+    marks,
+    next,
+  }
 }
 
 ///|
 /// Whether the line is passed over: it is blank, or a comment.
 fn Line::is_skipped(self : Line) -> Bool {
-  self.end == 0 || self.text[self.depth] == '#'
+  self.end == 0 || self.text.unsafe_get(self.depth) == '#'
 }
 
 ///|
