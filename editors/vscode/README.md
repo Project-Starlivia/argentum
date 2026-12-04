@@ -1,0 +1,75 @@
+# Argentum for VS Code
+
+Colors, comments, brackets, folding and indentation for Argentum (`.ag`) files in [VS Code](https://code.visualstudio.com/).
+
+It has no code of its own, only a grammar and settings, so it also runs in VS Code for the Web.
+It does not report errors: that is the work of the language server, which is not written yet.
+
+## Installing it from this folder
+
+It is not on the Marketplace yet.
+
+```
+npm install
+npm run package                              # writes argentum-0.1.0.vsix
+code --install-extension argentum-0.1.0.vsix
+```
+
+To try a change without installing it, open this folder in VS Code and run it with `F1`, `Debug: Start Debugging`, `VS Code Extension Development`.
+
+## What it sets
+
+- `.ag` files are the language `argentum`.
+- `#` is the line comment, `[]` and `{}` are brackets, and `"` closes itself.
+- Folding follows the indentation.
+- The line after `name:`, `name: "` and `- "` is one tab deeper.
+- Indentation is written with tabs (`editor.insertSpaces` is `false` for `argentum`): a space in the indentation is an error in Argentum.
+
+## The grammar
+
+`syntaxes/argentum.tmLanguage.json` is a TextMate grammar, written from [SPEC.md](../../SPEC.md). Besides VS Code, a TextMate grammar is what [Shiki](https://shiki.style/) and GitHub color a file with.
+
+It is generated from `grammar.mjs`, where the patterns are built from named parts, and it is committed.
+
+A TextMate grammar reads one line at a time with regular expressions. Each line is told by a pattern that looks at the whole line: what the line is, where its name ends, and how its value is written. The only thing kept from one line to the next is an open multi-line quoted value.
+
+| What | Scope |
+|---|---|
+| a name, plain or quoted | `support.type.property-name.argentum` |
+| a plain value read as a string | `string.unquoted.argentum` |
+| a quoted value | `string.quoted.double.argentum` |
+| a multi-line quoted value | `string.quoted.double.multi-line.argentum` |
+| an escape | `constant.character.escape.argentum` |
+| a number | `constant.numeric.argentum` |
+| `true`, `false` | `constant.language.boolean.argentum` |
+| `null` | `constant.language.null.argentum` |
+| a comment | `comment.line.number-sign.argentum` |
+| `:` | `punctuation.separator.key-value.argentum` |
+| `!` of `name!` | `keyword.operator.null.argentum` |
+| `- ` | `punctuation.definition.list-object.argentum` |
+| `[` `]`, `{` `}` | `punctuation.definition.inline-list.begin.argentum`, … |
+| `,` | `punctuation.separator.inline-list.argentum`, `….inline-objects.argentum` |
+| an escape that does not exist | `invalid.illegal.escape.argentum` |
+
+The names are those of the grammars of JSON, YAML and TOML that VS Code has, so the common themes color them.
+
+### What the grammar does not see
+
+It only colors. A line that is not an object, a list object or a comment has no color, and no other error is marked, except an escape that does not exist.
+It does not look at how deep a line is, apart from the lines of a multi-line quoted value.
+
+## Working on it
+
+```
+npm install
+npm run generate   # after a change to grammar.mjs; commit syntaxes/
+npm run grammar    # builds the tree-sitter grammar for the web, for the tests
+npm test
+```
+
+The tests read a text with the grammar by `vscode-textmate`, the library VS Code uses.
+
+- `test/cases.test.mjs` reads every valid case in [`tests/`](../../tests) with this grammar and with the [tree-sitter grammar](../../tree-sitter-argentum), and every character has to be the same thing in both.
+- `test/grammar.test.mjs` has the names of the scopes, and texts with an error in them.
+
+`npm run grammar` needs what `tree-sitter build --wasm` needs. The first time, it downloads the wasi-sdk, which is large.

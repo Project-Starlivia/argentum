@@ -1,0 +1,270 @@
+// The TextMate grammar of Argentum, written from SPEC.md with the words of
+// the SPEC. It writes syntaxes/argentum.tmLanguage.json:
+//
+//     npm run generate
+//
+// A TextMate grammar reads one line at a time with regular expressions, so
+// each line is told by a pattern that looks at the whole line: what the line
+// is, where its name ends, and how its value is written. The only thing kept
+// from one line to the next is an open multi-line quoted value.
+//
+// It only colors. A line that is not an object, a list object or a comment
+// gets no color, and most errors are not marked.
+
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+// "Whitespace" is space and tab, and nothing else.
+const WS = '[ \\t]';
+// A character that is not whitespace, and not a line break.
+const NW = '[^ \\t\\r\\n]';
+// Only whitespace is left on the line.
+const END = `(?=${WS}*$)`;
+
+const HEX = '[0-9a-fA-F]';
+// Four hex digits that are not half of a surrogate pair (D800 to DFFF).
+const NOT_SURROGATE = `(?:[0-9a-cA-CeEfF]${HEX}{3}|[dD][0-7]${HEX}{2})`;
+// 1 to 6 hex digits, up to 10FFFF, and not half of a surrogate pair.
+const SCALAR_VALUE = [
+  `${HEX}{1,3}`,
+  NOT_SURROGATE,
+  `[1-9a-fA-F]${HEX}{4}`,
+  `0${NOT_SURROGATE}`,
+  `10${HEX}{4}`,
+  `0[1-9a-fA-F]${HEX}{4}`,
+  `00${NOT_SURROGATE}`,
+].map(digits => `${digits}\\}`).join('|');
+const ESCAPE = `\\\\(?:["\\\\nt]|u\\{(?:${SCALAR_VALUE}))`;
+
+// A quoted name with every escape well formed: what follows `- ` is an
+// object only then.
+const QUOTED_STRICT = `"(?:[^"\\\\\\r\\n]|${ESCAPE})*"`;
+// A quoted name at the start of a line. A wrong escape in it is an error,
+// and it is still colored as a name.
+const QUOTED_LOOSE = `"(?:[^"\\\\\\r\\n]|\\\\.)*"`;
+
+// A plain name is taken up to its end: the first `:` that whitespace or the
+// end of the line follows, or the whitespace before it.
+const PLAIN = `${NW}+?`;
+// At the start of a line a plain name does not start with `"`, `[` or `{`;
+// `#` there is a comment, and `- ` a list object.
+const PLAIN_AT_START = `(?!["\\[{#]|-(?:${WS}|$))${PLAIN}`;
+// After `- ` only the three are left out.
+const PLAIN_AFTER_DASH = `(?!["\\[{])${PLAIN}`;
+// Inside `{…}` a plain name has no `,` and no bracket in it either.
+const PLAIN_IN_PAIR = `[^ \\t\\r\\n,\\[\\]{}"][^ \\t\\r\\n,\\[\\]{}]*?`;
+
+const NUMBER = '-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?';
+
+const scope = name => ({ name: `${name}.argentum` });
+
+const DASH = scope('punctuation.definition.list-object');
+const COLON = scope('punctuation.separator.key-value');
+const BANG = scope('keyword.operator.null');
+const PLAIN_NAME = scope('support.type.property-name');
+const QUOTED_NAME = {
+  ...scope('support.type.property-name'),
+  patterns: [{ include: '#escape' }],
+};
+
+// The start of a line that has a name, and the captures of its parts.
+// `dash` says the line is a list object. The tabs are capture 1.
+function named(dash, quoted) {
+  const name = quoted
+    ? (dash ? QUOTED_STRICT : QUOTED_LOOSE)
+    : (dash ? PLAIN_AFTER_DASH : PLAIN_AT_START);
+  const start = dash ? `^(\\t*)(-)${WS}+(${name})` : `^(\\t*)(${name})`;
+  const captures = dash
+    ? { 2: DASH, 3: quoted ? QUOTED_NAME : PLAIN_NAME }
+    : { 2: quoted ? QUOTED_NAME : PLAIN_NAME };
+  return { start, captures, next: dash ? 4 : 3 };
+}
+
+const kinds = [
+  [false, false],
+  [false, true],
+  [true, false],
+  [true, true],
+];
+
+// `name: "` and `- "`: the lines that follow belong to the value, up to a
+// `"` one tab deeper than this line. A line that is not blank and has too
+// few tabs ends the value as well: it is an error, and the lines after it
+// are read as lines again.
+function multiLine(begin, beginCaptures) {
+  return {
+    begin,
+    beginCaptures,
+    end: `^(?:\\1\\t(")${END}|(?!\\1\\t|${WS}*$))`,
+    endCaptures: {
+      1: {
+        name: 'string.quoted.double.multi-line.argentum punctuation.definition.string.end.argentum',
+      },
+    },
+    contentName: 'string.quoted.double.multi-line.argentum',
+    patterns: [{ include: '#escape' }],
+  };
+}
+
+const OPEN = {
+  name: 'string.quoted.double.multi-line.argentum punctuation.definition.string.begin.argentum',
+};
+
+const multiLines = [
+  ...kinds.map(([dash, quoted]) => {
+    const { start, captures, next } = named(dash, quoted);
+    return multiLine(
+      `${start}${WS}*(:)${WS}+(")${END}`,
+      { ...captures, [next]: COLON, [next + 1]: OPEN },
+    );
+  }),
+  multiLine(`^(\\t*)(-)${WS}+(")${END}`, { 2: DASH, 3: OPEN }),
+];
+
+// `name: value` and `name:`. The value is read from where this ends.
+const objects = kinds.map(([dash, quoted]) => {
+  const { start, captures, next } = named(dash, quoted);
+  return {
+    begin: `${start}${WS}*(:)(?:${WS}+|$)`,
+    beginCaptures: { ...captures, [next]: COLON },
+    end: '$',
+    patterns: [{ include: '#line-value' }],
+  };
+});
+
+// `name!`
+const nulls = kinds.map(([dash, quoted]) => {
+  const { start, captures, next } = named(dash, quoted);
+  return {
+    match: `${start}${WS}*(!)${END}`,
+    captures: { ...captures, [next]: BANG },
+  };
+});
+
+// `- value`: what follows `- ` and is not exactly an object.
+const valueObject = {
+  begin: `^\\t*(-)${WS}+(?=${NW})`,
+  beginCaptures: { 1: DASH },
+  end: '$',
+  patterns: [{ include: '#line-value' }],
+};
+
+const comment = {
+  match: '^\\t*((#).*)$',
+  captures: {
+    1: scope('comment.line.number-sign'),
+    2: scope('punctuation.definition.comment'),
+  },
+};
+
+// A quoted value, from its `"` to the `"` that `closes` matches.
+const quoted = (begin, closes) => ({
+  ...scope('string.quoted.double'),
+  begin,
+  beginCaptures: { 0: scope('punctuation.definition.string.begin') },
+  end: `(")${closes}|$`,
+  endCaptures: { 1: scope('punctuation.definition.string.end') },
+  patterns: [{ include: '#escape' }],
+});
+
+const inlineList = begin => ({
+  ...scope('meta.inline-list'),
+  begin,
+  beginCaptures: { 0: scope('punctuation.definition.inline-list.begin') },
+  end: '\\]|$',
+  endCaptures: { 0: scope('punctuation.definition.inline-list.end') },
+  patterns: [
+    { match: ',', ...scope('punctuation.separator.inline-list') },
+    { include: '#inline-value' },
+  ],
+});
+
+// A pair of `{…}`: a name, and a value up to the next `,` or the `}`.
+const pair = name => ({
+  begin: `(${name})${WS}*(:)(?=${WS})`,
+  beginCaptures: {
+    1: name === PLAIN_IN_PAIR ? PLAIN_NAME : QUOTED_NAME,
+    2: COLON,
+  },
+  end: '(?=[,}])|$',
+  patterns: [{ include: '#inline-value' }],
+});
+
+const nullPair = name => ({
+  match: `(${name})${WS}*(!)(?=${WS}*[,}])`,
+  captures: {
+    1: name === PLAIN_IN_PAIR ? PLAIN_NAME : QUOTED_NAME,
+    2: BANG,
+  },
+});
+
+const inlineObjects = begin => ({
+  ...scope('meta.inline-objects'),
+  begin,
+  beginCaptures: { 0: scope('punctuation.definition.inline-objects.begin') },
+  end: '\\}|$',
+  endCaptures: { 0: scope('punctuation.definition.inline-objects.end') },
+  patterns: [
+    { match: ',', ...scope('punctuation.separator.inline-objects') },
+    pair(QUOTED_LOOSE),
+    nullPair(QUOTED_LOOSE),
+    pair(PLAIN_IN_PAIR),
+    nullPair(PLAIN_IN_PAIR),
+  ],
+});
+
+// A plain value inside brackets ends before the next `,` or bracket.
+const INLINE_END = `(?=${WS}*(?:[,\\]}]|$))`;
+
+const grammar = {
+  $schema: 'https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json',
+  name: 'Argentum',
+  scopeName: 'source.argentum',
+  fileTypes: ['ag'],
+  patterns: [
+    comment,
+    ...multiLines,
+    ...objects,
+    ...nulls,
+    valueObject,
+  ],
+  repository: {
+    // A value on a line: told by its first and its last character together.
+    // `\G` is where the value starts.
+    'line-value': {
+      patterns: [
+        quoted(`\\G"(?=.*"${WS}*$)`, END),
+        inlineList(`\\G\\[(?=.*\\]${WS}*$)`),
+        inlineObjects(`\\G\\{(?=.*\\}${WS}*$)`),
+        { match: `\\G(?:true|false)${END}`, ...scope('constant.language.boolean') },
+        { match: `\\Gnull${END}`, ...scope('constant.language.null') },
+        { match: `\\G${NUMBER}${END}`, ...scope('constant.numeric') },
+        { match: `\\G${NW}.*?${END}`, ...scope('string.unquoted') },
+      ],
+    },
+    // A value inside brackets: told by its first character alone.
+    'inline-value': {
+      patterns: [
+        quoted('"', ''),
+        inlineList('\\['),
+        inlineObjects('\\{'),
+        { match: `(?:true|false)${INLINE_END}`, ...scope('constant.language.boolean') },
+        { match: `null${INLINE_END}`, ...scope('constant.language.null') },
+        { match: `${NUMBER}${INLINE_END}`, ...scope('constant.numeric') },
+        {
+          match: '[^ \\t\\r\\n,\\[\\]{}"](?:[^\\r\\n,\\[\\]{}]*[^ \\t\\r\\n,\\[\\]{}])?',
+          ...scope('string.unquoted'),
+        },
+      ],
+    },
+    escape: {
+      patterns: [
+        { match: ESCAPE, ...scope('constant.character.escape') },
+        { match: '\\\\.?', ...scope('invalid.illegal.escape') },
+      ],
+    },
+  },
+};
+
+const path = fileURLToPath(new URL('./syntaxes/argentum.tmLanguage.json', import.meta.url));
+writeFileSync(path, JSON.stringify(grammar, null, 2) + '\n');
