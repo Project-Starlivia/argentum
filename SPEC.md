@@ -5,7 +5,7 @@ A supplement to the [README](README.md). What the README already says is not rep
 ## Principles
 
 - **A line is an object.** An object has a name and a value. A list object is an object after `- `, or a value without a name.
-- **One shape.** A document is objects, and so is everything inside it. A list is objects written after `- `.
+- **One shape.** A document is objects, and so is everything inside it. `- ` writes an object that has no name.
 - **Few types, read narrowly.** A value is a string unless it is exactly `true`, `false`, `null`, or a number.
 - **What you see is the value.** Invisible things (trailing whitespace, the kind of line break) carry no meaning.
   To put something invisible in a value, quote it and write it in a visible form.
@@ -154,6 +154,8 @@ Multi-line:
 - To write a value that looks like an object, quote it: `- "todo: buy milk"`.
 - The value can be an inline list or inline objects: `- [a, b]`, `- {name: build, run: make}`.
 - Objects and value objects can follow each other in one list.
+- The `- ` is how a value without a name is written. Before a name it changes nothing:
+  `- name: value` is the same object as `name: value`.
 - Something must follow `- `. A line with only `-` is an error.
 - Any other line that starts with `-` is read like every other line: `-x: 1` has the name `-x`, and `-red` is an error.
 - Only the first `- ` of a line makes a list object. What follows it is read once, as an object or a value:
@@ -238,12 +240,13 @@ A document is a sequence of objects, in the order they are written.
 
 An object has:
 
-- a head, which is one of three: a name (`name: a`), `- ` and a name (`- name: a`), or `- ` alone (`- a`)
+- a name, or none (`- a`)
 - a value: a raw value, or a sequence of objects
 - children: none, or a sequence of objects
 
 How a sequence is written is not part of it. `tags: [a, b]` and a `tags:` with `- a` and `- b` nested in it
 are the same; so are `pos: {x: 1}` and a `pos:` with `x: 1` nested in it.
+Neither is the `- ` before a name: `- name: a` and `name: a` are the same object, and `[x: 1]` is the same as `{x: 1}`.
 
 The lines nested in `name: value` are its children. The lines nested in `name:` are its value, and it has no children.
 
