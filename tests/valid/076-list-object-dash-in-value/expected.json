@@ -1,0 +1,38 @@
+[
+  {
+    "list": [
+      {
+        "value": "- a"
+      },
+      {
+        "value": "-"
+      },
+      {
+        "value": "- b: c"
+      },
+      {
+        "value": "-  d"
+      },
+      {
+        "value": "- -"
+      }
+    ]
+  },
+  {
+    "objects": [
+      {
+        "name": "l",
+        "value": {
+          "list": [
+            {
+              "value": "a"
+            },
+            {
+              "value": "- b"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

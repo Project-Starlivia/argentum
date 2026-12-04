@@ -1,11 +1,11 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "item",
         "value": "line 1\nline 2",
         "children": {
-          "nodes": [
+          "objects": [
             {
               "name": "count",
               "value": 3

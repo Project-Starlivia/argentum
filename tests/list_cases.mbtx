@@ -1,0 +1,70 @@
+----
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/fs",
+}
+----
+
+// Writes tests/CASES.md: a page to read the cases on, with the name and the
+// input of every case in tests/. Run it from the root of the repository
+// after the cases change:
+//
+//     moon run tests/list_cases.mbtx
+
+///|
+fn main raise {
+  let out = StringBuilder()
+  for dir in ["valid", "invalid"] {
+    out.write_string("# \{dir}\n\n")
+    for name in case_names(dir) {
+      let input = read("tests/\{dir}/\{name}/input.ag")
+      out.write_string("## \{name}\n\n```text\n\{shown(input)}\n```\n\n")
+    }
+  }
+  @fs.write_string_to_file("tests/CASES.md", out.to_string())
+}
+
+///|
+/// The names of the cases in tests/<dir>, in the order of their numbers.
+fn case_names(dir : String) -> Array[String] raise {
+  let names = @fs.read_dir("tests/\{dir}").to_owned()
+  names.sort_by(by_letters)
+  names
+}
+
+///|
+/// The order of a dictionary. The order of `String` itself puts a shorter
+/// string first.
+fn by_letters(a : String, b : String) -> Int32 {
+  for i in 0..<a.length() {
+    if i >= b.length() {
+      return 1
+    }
+    if a[i] != b[i] {
+      return a[i].compare(b[i])
+    }
+  }
+  a.length().compare(b.length())
+}
+
+///|
+/// A file as text. The files are UTF-8, and a BOM is left in to be shown.
+fn read(path : String) -> String raise {
+  @utf8.decode(@fs.read_file_to_bytes(path), ignore_bom=false)
+}
+
+///|
+/// The text, with the characters that are not printed written as `[U+…]`.
+fn shown(text : String) -> String {
+  let out = StringBuilder()
+  for c in text {
+    let code = c.to_int()
+    if (code < 0x20 && c != '\n' && c != '\t') || code == 0x7F || code == 0xFEFF {
+      let hex = code.to_string(radix=16).to_upper().pad_start(4, '0')
+      out.write_string("[U+\{hex}]")
+    } else {
+      out.write_char(c)
+    }
+  }
+  out.to_string()
+}

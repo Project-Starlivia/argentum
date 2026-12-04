@@ -1,6 +1,6 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "abc",
         "value": "d"
@@ -22,7 +22,7 @@
     ]
   },
   {
-    "nodes": [
+    "objects": [
       {
         "name": "def",
         "value": "g"

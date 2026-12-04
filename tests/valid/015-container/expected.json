@@ -1,10 +1,10 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "shop",
         "value": {
-          "nodes": [
+          "objects": [
             {
               "name": "open",
               "value": "9:00"

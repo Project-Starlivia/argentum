@@ -1,6 +1,6 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "a",
         "value": {
@@ -11,7 +11,7 @@
           ]
         },
         "children": {
-          "nodes": [
+          "objects": [
             {
               "name": "b",
               "value": 1
@@ -22,7 +22,7 @@
       {
         "name": "p",
         "value": {
-          "nodes": [
+          "objects": [
             {
               "name": "x",
               "value": 1
@@ -50,7 +50,7 @@
           ]
         },
         "children": {
-          "nodes": [
+          "objects": [
             {
               "name": "d",
               "value": 2
@@ -60,7 +60,7 @@
       },
       {
         "value": {
-          "nodes": [
+          "objects": [
             {
               "name": "k",
               "value": "v"
@@ -68,7 +68,7 @@
           ]
         },
         "children": {
-          "nodes": [
+          "objects": [
             {
               "name": "e",
               "value": 3
@@ -86,7 +86,7 @@
           ]
         },
         "children": {
-          "nodes": [
+          "objects": [
             {
               "name": "f",
               "value": 4

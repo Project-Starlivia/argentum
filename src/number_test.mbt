@@ -83,3 +83,9 @@ test "number: as a Double, and as text" {
   assert_eq(@argentum.Number::parse("-1e400").unwrap().to_double(), -1.0 / 0.0)
   assert_eq(@argentum.Number::parse("1e-400").unwrap().to_double(), 0)
 }
+
+///|
+test "number: shown as it is written in a file" {
+  inspect(@argentum.Number::parse("1.50").unwrap(), content="1.5")
+  inspect(@argentum.Number::parse("1e400").unwrap(), content="1e400")
+}

@@ -1,47 +1,45 @@
 ///|
 /// The kinds of error. They are the codes of the Errors table in SPEC.md.
 #derive(Eq, Debug)
-pub(all) enum ErrorCode {
+pub enum ErrorCode {
+  AfterBang
   BadChar
+  BadEscape
+  BareQuote
+  EmptyListObject
+  InlineBracket
+  InlineEmpty
+  InlineJunk
+  Mixed
+  NoNested
+  NoSpace
+  NotAnObject
   Space
   TooDeep
   TooNested
-  NotANode
-  NoSpace
-  NoChildren
-  AfterBang
-  EmptyItem
-  ItemInItem
-  Mixed
   UnclosedQuote
-  BareQuote
-  BadEscape
-  ListEmptyItem
-  ListBracket
-  ListJunk
 }
 
 ///|
 /// The code as SPEC.md writes it, such as `bad-char`.
 pub fn ErrorCode::to_string(self : ErrorCode) -> String {
   match self {
+    AfterBang => "after-bang"
     BadChar => "bad-char"
+    BadEscape => "bad-escape"
+    BareQuote => "bare-quote"
+    EmptyListObject => "empty-list-object"
+    InlineBracket => "inline-bracket"
+    InlineEmpty => "inline-empty"
+    InlineJunk => "inline-junk"
+    Mixed => "mixed"
+    NoNested => "no-nested"
+    NoSpace => "no-space"
+    NotAnObject => "not-an-object"
     Space => "space"
     TooDeep => "too-deep"
     TooNested => "too-nested"
-    NotANode => "not-a-node"
-    NoSpace => "no-space"
-    NoChildren => "no-children"
-    AfterBang => "after-bang"
-    EmptyItem => "empty-item"
-    ItemInItem => "item-in-item"
-    Mixed => "mixed"
     UnclosedQuote => "unclosed-quote"
-    BareQuote => "bare-quote"
-    BadEscape => "bad-escape"
-    ListEmptyItem => "list-empty-item"
-    ListBracket => "list-bracket"
-    ListJunk => "list-junk"
   }
 }
 
@@ -105,7 +103,7 @@ pub impl Show for Diagnostic with fn output(self, logger) {
 ///|
 /// Why a file could not be read.
 #derive(Eq, Debug)
-pub(all) suberror ParseError {
+pub suberror ParseError {
   ParseError(Diagnostic)
 }
 
@@ -118,7 +116,7 @@ pub impl Show for ParseError with fn output(self, logger) {
 ///|
 /// Why a tree could not be written: no `.ag` text reads back as that tree.
 #derive(Eq, Debug)
-pub(all) suberror WriteError {
+pub suberror WriteError {
   WriteError(String)
 }
 
@@ -131,13 +129,12 @@ pub impl Show for WriteError with fn output(self, logger) {
 ///|
 /// An error that points at `s[start:end]` of a line.
 fn fail(
-  code : ErrorCode,
+  kind : ErrorKind,
   line : Int32,
   start : Int32,
   end : Int32,
-  message : String,
-  help? : String,
 ) -> ParseError {
+  let (code, message, help) = kind.describe()
   let last = if end > start { end } else { start + 1 }
   ParseError({
     code,

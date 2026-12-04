@@ -7,12 +7,12 @@ fn number_one() -> @argentum.Value {
 }
 
 ///|
-test "parse: named nodes on the line, and below" {
+test "parse: objects inline, and nested" {
   let on_line : @argentum.Document = [
     Object(
       Value(
         name="pos",
-        value=Inline(Object([{ name: "x", value: number_one(), }])),
+        value=Inline(Objects([{ name: "x", value: number_one(), }])),
         children=None,
       ),
     ),
@@ -30,7 +30,7 @@ test "parse: named nodes on the line, and below" {
 }
 
 ///|
-test "parse: a list on the line, and below" {
+test "parse: a list inline, and nested" {
   let on_line : @argentum.Document = [
     Object(Value(name="l", value=Inline(List([number_one()])), children=None)),
   ]
@@ -91,4 +91,15 @@ test "parse: a quoted value is a string, and a plain one is read by its text" {
     @argentum.parse("a: \"1\"\nb: 1\nc: \"true\"\nd: true\ne: \"null\"\nf: yes"),
     document,
   )
+}
+
+///|
+test "parse: the name of a line, wherever its value is" {
+  let names = @argentum.parse("a: 1\nb:\n\tc!").map(root => {
+    match root {
+      Object(object) => object.name()
+      ListObject(_) => "?"
+    }
+  })
+  assert_eq(names, ["a", "b"])
 }

@@ -1,6 +1,6 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "text",
         "value": "\"line 1\"\nline 2"

@@ -1,6 +1,6 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "a",
         "value": {
@@ -29,7 +29,7 @@
       {
         "name": "b",
         "value": {
-          "nodes": [
+          "objects": [
             {
               "name": "n",
               "value": 1

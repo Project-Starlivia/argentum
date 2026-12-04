@@ -109,53 +109,54 @@ fn read(path : String) -> String raise {
 }
 
 ///|
-/// A document in the shape the .json files use: an array of blocks. A block
-/// is a run of lines of one kind at the top level, `{"nodes": […]}` for
-/// lines with a name and `{"list": […]}` for list items.
+/// A document in the shape the .json files use: an array of runs. A run is
+/// the lines of one kind that follow each other at the top level:
+/// `{"objects": […]}` for objects and `{"list": […]}` for list objects.
 ///
-/// The .json files say what a file means, not how it is written. A node is
-/// `{"name": …, "value": …, "children": …}`, without `name` for a list item
-/// that has none and without `children` when there are none. A value is a
-/// JSON string, number, boolean, or null, or a block: `{"list": […]}` for a
-/// list and `{"nodes": […]}` for named nodes, whether they are written on
-/// the line (`[a, b]`, `{x: 1}`) or below a `name:`. A number that a JSON
-/// number cannot hold is `{"number": "…"}`, with its text.
+/// The .json files say what a document means, not how it is written. An
+/// object is `{"name": …, "value": …, "children": …}`, without `children`
+/// when there are none; a value object is the same without `name`. A value
+/// is a JSON string, number, boolean, or null, or `{"list": […]}` for a list
+/// and `{"objects": […]}` for objects, whether they are inline (`[a, b]`,
+/// `{x: 1}`) or nested. A number that a JSON number cannot hold is
+/// `{"number": "…"}`, with its text.
 fn document_json(document : @argentum.Document) -> Json {
-  let blocks : Array[Json] = []
+  let runs : Array[Json] = []
   let mut run : Array[Json] = []
   let mut run_is_list = false
   for root in document {
-    let (is_list, node) = match root {
+    let (is_list, json) = match root {
       Object(object) => (false, object_json(object))
-      ListObject(item) => (true, list_object_json(item))
+      ListObject(list_object) => (true, list_object_json(list_object))
     }
     if run.length() > 0 && is_list != run_is_list {
-      blocks.push(block_json(run_is_list, run))
+      runs.push(run_json(run_is_list, run))
       run = []
     }
     run_is_list = is_list
-    run.push(node)
+    run.push(json)
   }
   if run.length() > 0 {
-    blocks.push(block_json(run_is_list, run))
+    runs.push(run_json(run_is_list, run))
   }
-  Json::array(blocks)
+  Json::array(runs)
 }
 
 ///|
-fn block_json(is_list : Bool, nodes : Array[Json]) -> Json {
+/// `{"list": […]}` or `{"objects": […]}`.
+fn run_json(is_list : Bool, all : Array[Json]) -> Json {
   if is_list {
-    { "list": Json::array(nodes) }
+    { "list": Json::array(all) }
   } else {
-    { "nodes": Json::array(nodes) }
+    { "objects": Json::array(all) }
   }
 }
 
 ///|
 fn nested_json(nested : @argentum.Nested) -> Json {
   match nested {
-    List(items) => block_json(true, items.map(list_object_json))
-    Objects(objects) => block_json(false, objects.map(object_json))
+    List(list_objects) => run_json(true, list_objects.map(list_object_json))
+    Objects(objects) => run_json(false, objects.map(object_json))
   }
 }
 
@@ -163,22 +164,23 @@ fn nested_json(nested : @argentum.Nested) -> Json {
 fn object_json(object : @argentum.Object) -> Json {
   match object {
     Value(name~, value~, children~) =>
-      node_json(Some(name), value_json(value), children)
-    Nested(name~, value~) => node_json(Some(name), nested_json(value), None)
+      fields_json(Some(name), value_json(value), children)
+    Nested(name~, value~) => fields_json(Some(name), nested_json(value), None)
   }
 }
 
 ///|
-fn list_object_json(item : @argentum.ListObject) -> Json {
-  match item {
+fn list_object_json(list_object : @argentum.ListObject) -> Json {
+  match list_object {
     Object(object) => object_json(object)
     ValueObject(value~, children~) =>
-      node_json(None, value_json(value), children)
+      fields_json(None, value_json(value), children)
   }
 }
 
 ///|
-fn node_json(
+/// `{"name": …, "value": …, "children": …}`, with what there is.
+fn fields_json(
   name : String?,
   value : Json,
   children : @argentum.Nested?,
@@ -202,16 +204,16 @@ fn value_json(value : @argentum.Value) -> Json {
     Raw(Null) => Json::null()
     Raw(Number(Double(number))) => Json::number(number)
     Raw(Number(Text(text))) => { "number": Json::string(text) }
-    Inline(List(items)) =>
-      block_json(
+    Inline(List(values)) =>
+      run_json(
         true,
-        items.map(item => node_json(None, value_json(item), None)),
+        values.map(value => fields_json(None, value_json(value), None)),
       )
-    Inline(Object(pairs)) =>
-      block_json(
+    Inline(Objects(pairs)) =>
+      run_json(
         false,
         pairs.map(pair => {
-          node_json(Some(pair.name), value_json(pair.value), None)
+          fields_json(Some(pair.name), value_json(pair.value), None)
         }),
       )
   }

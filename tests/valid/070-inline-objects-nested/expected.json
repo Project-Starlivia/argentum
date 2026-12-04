@@ -1,0 +1,60 @@
+[
+  {
+    "objects": [
+      {
+        "name": "a",
+        "value": {
+          "objects": [
+            {
+              "name": "p",
+              "value": {
+                "objects": [
+                  {
+                    "name": "x",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            {
+              "name": "l",
+              "value": {
+                "list": [
+                  {
+                    "value": 1
+                  },
+                  {
+                    "value": {
+                      "objects": [
+                        {
+                          "name": "y",
+                          "value": 2
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "q",
+              "value": "x, y"
+            },
+            {
+              "name": "e",
+              "value": {
+                "objects": []
+              }
+            },
+            {
+              "name": "n",
+              "value": {
+                "list": []
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

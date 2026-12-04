@@ -1,0 +1,47 @@
+[
+  {
+    "objects": [
+      {
+        "name": "l",
+        "value": {
+          "list": [
+            {
+              "value": "red"
+            },
+            {
+              "name": "color",
+              "value": "blue"
+            },
+            {
+              "name": "stop",
+              "value": null
+            },
+            {
+              "name": "group",
+              "value": {
+                "objects": [
+                  {
+                    "name": "a",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            {
+              "name": "size",
+              "value": "large",
+              "children": {
+                "objects": [
+                  {
+                    "name": "unit",
+                    "value": "cm"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

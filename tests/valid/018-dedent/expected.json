@@ -1,14 +1,14 @@
 [
   {
-    "nodes": [
+    "objects": [
       {
         "name": "a",
         "value": {
-          "nodes": [
+          "objects": [
             {
               "name": "b",
               "value": {
-                "nodes": [
+                "objects": [
                   {
                     "name": "c",
                     "value": 1

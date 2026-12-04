@@ -35,11 +35,12 @@ fn is_number(s : StringView) -> Bool {
 ///|
 /// The index of the first unit at or after `from` that is not a digit.
 fn skip_digits(s : StringView, from : Int32) -> Int32 {
-  let mut i = from
-  while i < s.length() && is_digit(s[i]) {
-    i += 1
+  for i = from {
+    if i < s.length() && is_digit(s[i]) {
+      continue i + 1
+    }
+    break i
   }
-  i
 }
 
 ///|
