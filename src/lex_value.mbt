@@ -6,6 +6,8 @@
 priv enum LineValueForm {
   /// Only `"`: the lines that follow are the value.
   MultilineOpen
+  /// Only `[` or only `{`: the lines that follow are in the brackets.
+  BracketsOpen
   /// `"…"`
   Quoted
   /// `[…]` or `{…}`
@@ -21,6 +23,7 @@ priv enum LineValueForm {
 fn line_value_form(s : StringView, start : Int32, end : Int32) -> LineValueForm {
   match (s.unsafe_get(start), s.unsafe_get(end - 1)) {
     ('"', _) if end - start == 1 => MultilineOpen
+    ('[' | '{', _) if end - start == 1 => BracketsOpen
     ('"', '"') => Quoted
     ('[', ']') | ('{', '}') => Inline
     _ => Plain

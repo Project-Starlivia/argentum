@@ -1108,3 +1108,52 @@ test "error: what cannot be written directly, shown as one line" {
   // The first character of a text is not counted, and is not an error.
   assert_true(@argentum.parse(with_code("", 0xFEFF, "a: 1")) is [_])
 }
+
+///|
+test "error: brackets over lines" {
+  // BracketsNotClosed, at the end of the document
+  inspect(
+    rendered("a: {\n\tx: 1"),
+    content=(
+      #|error[inline-bracket]: the `{` is not closed
+      #| --> 1:4
+      #|  |
+      #|1 | a: {
+      #|  |    ^
+      #|  = help: close it with a line of only `}`, one tab deeper than the line that opened it
+      #|
+    ),
+  )
+  // BracketsNotClosed, before a line with fewer tabs
+  inspect(
+    rendered("a: [\n\tx\nb: 1"),
+    content=(
+      #|error[inline-bracket]: the `[` is not closed
+      #| --> 3:1
+      #|  |
+      #|3 | b: 1
+      #|  | ^^^^
+      #|  = help: close it with a line of only `]`, one tab deeper than the line that opened it
+      #|
+    ),
+  )
+  // ListObjectInBraces
+  inspect(
+    rendered("a: {\n\t- y\n\t}"),
+    content=(
+      #|error[not-an-object]: a list object inside `{`
+      #| --> 2:2
+      #|  |
+      #|2 | 	- y
+      #|  | 	^^^
+      #|  = help: inside `{`, every line has a name; open with `[` for a list
+      #|
+    ),
+  )
+  // The lines after the closing bracket can be one tab deeper than the line
+  // that opened the brackets, and no more.
+  inspect(
+    diagnostic("a: {\n\t}\n\t\tb: 1"),
+    content="line 3, column 2: 1 tab(s) too deep (indent-deep)",
+  )
+}

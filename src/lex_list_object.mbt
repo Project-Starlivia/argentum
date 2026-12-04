@@ -277,3 +277,11 @@ fn is_plain_inline_list_value(s : String) -> Bool {
     head => !(head.form is (Named | NamedNull))
   }
 }
+
+///|
+/// Whether a one-line string reads back as itself without quotes on a line
+/// inside `[` over lines. There it is read as after `- `, a line that starts
+/// with `#` is a comment, and a line of only `]` closes the brackets.
+fn is_plain_list_line(s : String) -> Bool {
+  is_plain_after_dash(s) && s.at(0) != '#' && s != "]"
+}

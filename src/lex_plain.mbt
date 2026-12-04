@@ -50,6 +50,10 @@ fn is_plain(s : String) -> Bool {
     (first == '{' && last == '}') {
     return false
   }
+  // Alone, `[` and `{` open brackets over lines.
+  if n == 1 && first is ('[' | '{') {
+    return false
+  }
   for i in 0..<n {
     // A tab is allowed in the middle, but quoted it is visible as `\t`.
     if is_unwritable(s.at(i)) {

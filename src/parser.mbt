@@ -103,7 +103,18 @@ fn read_object(lines : Lines) -> Object raise ParseError {
 /// it, with what is nested in it.
 fn read_list_object(lines : Lines) -> Object raise ParseError {
   let l = lines.line
-  let at = after_dash(l.text, l.depth, l.end)
+  read_after_dash(lines, l, after_dash(l.text, l.depth, l.end))
+}
+
+///|
+/// Takes the line `l`, which is the next one, and reads what starts at
+/// `l.text[at]` as what follows `- `: an object if all of it reads as one,
+/// and a value otherwise. What is nested in the line is read with it.
+fn read_after_dash(
+  lines : Lines,
+  l : Line,
+  at : Int32,
+) -> Object raise ParseError {
   // What follows `- ` is an object only if all of it reads as one.
   if may_be_object(l.text, at, l.end) {
     // The line number is only for the error, which is dropped.
@@ -146,4 +157,50 @@ fn read_named(lines : Lines, l : Line, name : Name) -> Object raise ParseError {
       { name: Some(name), value, children, }
     }
   }
+}
+
+///|
+/// Reads the lines in the brackets that the line `opener` opens at `at`,
+/// with `[` or `{`, up to the line that closes them. The lines are one tab
+/// deeper than `opener`, which is taken.
+///
+/// Inside `{`, a line is an object. Inside `[`, a line is read as what
+/// follows `- `.
+fn read_brackets(
+  lines : Lines,
+  opener : Line,
+  at : Int32,
+) -> Array[Object] raise ParseError {
+  let list = opener.text.unsafe_get(at) == '['
+  let closer : UInt16 = if list { ']' } else { '}' }
+  let depth = opener.depth + 1
+  let all : Array[Object] = []
+  while true {
+    guard lines.peek() else {
+      raise fail(BracketsNotClosed(list), opener.number, at, at + 1)
+    }
+    let l = lines.line
+    l.check_indent(lines.last_depth + 1)
+    // A shallower line belongs further up: the brackets were not closed.
+    if l.depth < depth {
+      raise fail(BracketsNotClosed(list), l.number, l.depth, l.end)
+    }
+    if l.end == l.depth + 1 && l.text.unsafe_get(l.depth) == closer {
+      // The lines that follow are nested in the line that opened the
+      // brackets: they can be one tab deeper than it, and no more.
+      lines.take(opener.depth)
+      break
+    }
+    all.push(
+      if list {
+        read_after_dash(lines, l, l.depth)
+      } else {
+        match read_kind(l.text, l.depth, l.end, l.number) {
+          Object => read_object(lines)
+          ListObject => raise fail(ListObjectInBraces, l.number, l.depth, l.end)
+        }
+      },
+    )
+  }
+  all
 }
