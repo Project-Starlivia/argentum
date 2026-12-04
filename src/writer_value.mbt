@@ -1,21 +1,20 @@
-// Writing a value: on a line, or inside brackets.
+// Writing a raw value on a line.
 
 ///|
-/// Writes the value of a line at `depth`, without the final line break.
-/// `after_dash` says it comes right after `- `, where a string that is exactly
-/// an object has to be quoted.
-fn write_value(
+/// Writes a raw value as the value of a line at `depth`, without the final
+/// line break. `is_plain` says whether a one-line string reads back as
+/// itself without quotes where it is written.
+fn write_raw(
   out : StringBuilder,
-  value : Value,
+  raw : RawValue,
   depth : Int32,
-  after_dash : Bool,
+  is_plain : (String) -> Bool,
 ) -> Unit raise WriteError {
-  match value {
-    Raw(String(text)) => write_string_value(out, text, depth, after_dash)
-    Raw(Boolean(flag)) => out.write_string(if flag { "true" } else { "false" })
-    Raw(Null) => out.write_string("null")
-    Raw(Number(number)) => out.write_string(number.to_string())
-    Objects(objects) => write_inline(out, objects, 1)
+  match raw {
+    String(text) => write_string_value(out, text, depth, is_plain)
+    Boolean(flag) => out.write_string(if flag { "true" } else { "false" })
+    Null => out.write_string("null")
+    Number(number) => out.write_string(number.to_string())
   }
 }
 
@@ -26,16 +25,11 @@ fn write_string_value(
   out : StringBuilder,
   text : String,
   depth : Int32,
-  after_dash : Bool,
+  is_plain : (String) -> Bool,
 ) -> Unit raise WriteError {
   check_string(text)
   if !text.contains("\n") {
-    let plain = if after_dash {
-      is_plain_after_dash(text)
-    } else {
-      is_plain(text)
-    }
-    if plain {
+    if is_plain(text) {
       out.write_string(text)
     } else {
       write_quoted(out, text)

@@ -1,0 +1,9 @@
+item: {
+	kind: fruit
+		note: sweet
+	}
+	count: 3
+- [
+	a
+	]
+	b: 1

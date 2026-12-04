@@ -779,7 +779,7 @@ p: {x: 1}
 a: {x} y
 b: x {y}
 c: "{a: 1}"
-d: {
+d: { x
 - {a
 - a}
 
@@ -839,6 +839,81 @@ a:
 a: [x]
 	b: 1
 	- c
+
+```
+
+## 081-brackets-over-lines-objects
+
+```text
+pos: {
+	x: 1
+	y: 2
+	}
+last: a
+
+```
+
+## 082-brackets-over-lines-list
+
+```text
+tags: [
+	red
+	color: blue
+	stop!
+	- a
+	"x: y"
+	Hello world!
+	]
+
+```
+
+## 083-brackets-over-lines-children
+
+```text
+item: {
+	kind: fruit
+		note: sweet
+	}
+	count: 3
+- [
+	a
+	]
+	b: 1
+
+```
+
+## 084-brackets-over-lines-nested
+
+```text
+m: [
+	[
+		1
+		2
+		]
+	x: {
+		y: [a, b]
+		}
+	{}
+	]
+e: {
+	}
+f: [
+	# a comment
+
+	]
+
+```
+
+## 085-brackets-over-lines-quoted
+
+```text
+a: "{"
+b: "["
+c: [
+	"]"
+	}
+	]
+d: [a
 
 ```
 
@@ -1685,6 +1760,52 @@ a: [b, k:]
 ```text
 a: 1
 b: {x: 1, - y}
+
+```
+
+## 102-brackets-not-closed-at-end
+
+```text
+a: 1
+b: {
+	x: 1
+
+```
+
+## 103-brackets-not-closed-before-shallower-line
+
+```text
+a: [
+	x
+b: 1
+
+```
+
+## 104-brackets-objects-list-object
+
+```text
+a: {
+	x: 1
+	- y
+	}
+
+```
+
+## 105-brackets-objects-value
+
+```text
+a: {
+	x
+	}
+
+```
+
+## 106-brackets-closed-with-the-other
+
+```text
+a: {
+	x: 1
+	]
 
 ```
 
