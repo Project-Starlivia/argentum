@@ -13,12 +13,17 @@ priv enum ValueForm {
 }
 
 ///|
-/// How the value of a line is written.
+/// How the value of a line is written. All of them go to the end of the
+/// line, but the first.
 priv enum LineValueForm {
   /// Only `"`: the lines that follow are the value.
   MultilineOpen
-  /// All on the line.
-  OneLine(ValueForm)
+  /// `"…"`
+  Quoted
+  /// `[…]` or `{…}`
+  Inline
+  /// Anything else.
+  Plain
 }
 
 ///|
@@ -28,8 +33,8 @@ priv enum LineValueForm {
 fn line_value_form(s : StringView, start : Int32, end : Int32) -> LineValueForm {
   match (s[start], s[end - 1]) {
     ('"', _) if end - start == 1 => MultilineOpen
-    ('"', '"') => OneLine(Quoted(end - 1))
-    ('[', ']') | ('{', '}') => OneLine(Inline)
-    _ => OneLine(Plain(to=end, after=end))
+    ('"', '"') => Quoted
+    ('[', ']') | ('{', '}') => Inline
+    _ => Plain
   }
 }

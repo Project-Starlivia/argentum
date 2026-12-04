@@ -1,13 +1,18 @@
 // An object: its name, and the `:` or `!` after it.
 
 ///|
-/// The name of an object, and what follows it on the line.
+/// The name of an object, and what follows it on the line. It is passed
+/// around as it is, without being kept anywhere else.
+#valtype
 priv struct Name {
   text : String
   /// Where the name and its `:` or `!` are in the line, to point at them.
   from : Int32
   to : Int32
   ending : Ending
+  /// Where the value starts in the line, after `name: `. The end of the
+  /// line when no value is on it.
+  value : Int32
 }
 
 ///|
@@ -17,8 +22,8 @@ priv enum Ending {
   Bang
   /// `name:` and nothing more on the line: the value is nested.
   Nested
-  /// `name: …`: where the value starts in the line.
-  Value(Int32)
+  /// `name: …`
+  Value
 }
 
 ///|
@@ -67,13 +72,14 @@ fn read_quoted_name(
       if mark + 1 == end {
         Nested
       } else if is_whitespace(s[mark + 1]) {
-        Value(skip_whitespace(s, mark + 1, end))
+        Value
       } else {
         raise fail(NoSpaceAfterColon, line, mark + 1, mark + 2)
       }
     _ => raise fail(NoColonOrBangAfterQuoted, line, mark, mark + 1)
   }
-  { text, from: at, to: mark + 1, ending, }
+  let value = skip_whitespace(s, mark + 1, end)
+  { text, from: at, to: mark + 1, ending, value, }
 }
 
 ///|
@@ -86,21 +92,8 @@ fn read_plain_name(
   end : Int32,
   line : Int32,
 ) -> Name raise ParseError {
-  // The first `:` that whitespace or the end of the line follows.
-  let colon = for i = at {
-    if i >= end {
-      break i
-    }
-    if s[i] == ':' && (i + 1 == end || is_whitespace(s[i + 1])) {
-      break i
-    }
-    continue i + 1
-  }
-  let mark = if colon < end {
-    colon
-  } else if s[end - 1] == '!' {
-    end - 1
-  } else {
+  let mark = plain_name_mark(s, at, end)
+  if mark == end {
     raise no_ending(s, at, end, line)
   }
   // Whitespace between the name and its `:` or `!` is not in the name.
@@ -114,9 +107,34 @@ fn read_plain_name(
   } else if mark + 1 == end {
     Nested
   } else {
-    Value(skip_whitespace(s, mark + 1, end))
+    Value
   }
-  { text: substring(s, at, name_to), from: at, to: mark + 1, ending, }
+  {
+    text: substring(s, at, name_to),
+    from: at,
+    to: mark + 1,
+    ending,
+    value: skip_whitespace(s, mark + 1, end),
+  }
+}
+
+///|
+/// Where the `:` or `!` of the plain name that starts at `s[at]` is: the
+/// first `:` that whitespace or the end of the line follows, or without
+/// such a `:`, a `!` at the end of the line. `end` when no name ends in
+/// `s[at:end]`, which is not empty.
+fn plain_name_mark(s : StringView, at : Int32, end : Int32) -> Int32 {
+  for i in at..<end {
+    if s.unsafe_get(i) == ':' &&
+      (i + 1 == end || is_whitespace(s.unsafe_get(i + 1))) {
+      return i
+    }
+  }
+  if s.unsafe_get(end - 1) == '!' {
+    end - 1
+  } else {
+    end
+  }
 }
 
 ///|
@@ -178,15 +196,15 @@ fn no_ending(
 }
 
 ///|
-/// Reads `s[at:end]` as an object, if it is exactly one: `name: value`,
-/// `name:`, or `name!`. `None` for anything else, which after `- ` is a
-/// value. A quoted name that is not well formed is not a name either.
-fn object_form(s : StringView, at : Int32, end : Int32) -> Name? {
+/// Whether `s[at:end]` is exactly an object: `name: value`, `name:`, or
+/// `name!`. Anything else is a value after `- `. A quoted name that is not
+/// well formed is not a name either.
+fn is_object(s : StringView, at : Int32, end : Int32) -> Bool {
   // The line number is only for the error, which is dropped.
   try read_name(s, at, end, 0) catch {
-    _ => None
+    _ => false
   } noraise {
-    name => Some(name)
+    _ => true
   }
 }
 

@@ -97,6 +97,14 @@ fn read_inline_value(
   depth : Int32,
   closer : UInt16,
 ) -> (Value, Int32) raise ParseError {
-  let form = inline_value_form(s, at, end, line, closer)
-  read_one_line(s, at, end, line, depth, form)
+  match inline_value_form(s, at, end, line, closer) {
+    Quoted(close) =>
+      (Raw(String(unescape(s, at + 1, close, line, true))), close + 1)
+    Inline => {
+      let (inline, after) = read_inline(s, at, end, line, depth + 1)
+      (Inline(inline), after)
+    }
+    Plain(to~, after~) =>
+      (Raw(read_plain(s.unsafe_view(start=at, end=to))), after)
+  }
 }
