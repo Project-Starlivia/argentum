@@ -48,6 +48,12 @@ module.exports = grammar({
     $._multi_line_open,
     $._value_line_break,
     $._multi_line_close,
+    $._open_list,
+    $._open_objects,
+    $._close_list,
+    $._close_objects,
+    $._item_object,
+    $._item_value,
     $._error_sentinel,
   ],
 
@@ -62,12 +68,7 @@ module.exports = grammar({
     object: $ => seq(
       field('name', $.name),
       choice(
-        seq(
-          alias($._colon, ':'),
-          field('value', $._line_value),
-          $._newline,
-          optional(field('children', $._nested)),
-        ),
+        seq(alias($._colon, ':'), $._value_and_children),
         seq(alias($._colon, ':'), $._newline, field('value', $._nested)),
         seq('!', $._newline),
       ),
@@ -79,10 +80,45 @@ module.exports = grammar({
       seq(alias($._dash_value, '-'), $.value_object),
     ),
 
-    value_object: $ => seq(
-      field('value', $._line_value),
+    value_object: $ => $._value_and_children,
+
+    // A value, and the lines nested in its line. The lines of brackets over
+    // lines are as deep as those, and come before them.
+    _value_and_children: $ => choice(
+      seq(
+        field('value', $._line_value),
+        $._newline,
+        optional(field('children', $._nested)),
+      ),
+      seq(
+        field('value', choice($.bracket_list, $.bracket_objects)),
+        optional(field('children', $.nested)),
+        $._dedent,
+      ),
+    ),
+
+    // `[`, the lines in it, and a line with only `]`. Each line is read as
+    // what follows `- ` on a line.
+    bracket_list: $ => seq(
+      alias($._open_list, '['),
       $._newline,
-      optional(field('children', $._nested)),
+      $._indent,
+      repeat(choice(
+        seq($._item_object, $.object),
+        seq($._item_value, $.value_object),
+      )),
+      alias($._close_list, ']'),
+      $._newline,
+    ),
+
+    // `{`, the lines in it, and a line with only `}`
+    bracket_objects: $ => seq(
+      alias($._open_objects, '{'),
+      $._newline,
+      $._indent,
+      repeat($.object),
+      alias($._close_objects, '}'),
+      $._newline,
     ),
 
     // The lines one tab deeper than a line.

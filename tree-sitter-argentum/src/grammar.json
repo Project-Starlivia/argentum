@@ -45,32 +45,8 @@
                   "value": ":"
                 },
                 {
-                  "type": "FIELD",
-                  "name": "value",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_line_value"
-                  }
-                },
-                {
                   "type": "SYMBOL",
-                  "name": "_newline"
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "children",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "_nested"
-                      }
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
+                  "name": "_value_and_children"
                 }
               ]
             },
@@ -159,35 +135,197 @@
       ]
     },
     "value_object": {
+      "type": "SYMBOL",
+      "name": "_value_and_children"
+    },
+    "_value_and_children": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "value",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_line_value"
+              }
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_newline"
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "children",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_nested"
+                  }
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "value",
+              "content": {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "bracket_list"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "bracket_objects"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "children",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "nested"
+                  }
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_dedent"
+            }
+          ]
+        }
+      ]
+    },
+    "bracket_list": {
       "type": "SEQ",
       "members": [
         {
-          "type": "FIELD",
-          "name": "value",
+          "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
-            "name": "_line_value"
-          }
+            "name": "_open_list"
+          },
+          "named": false,
+          "value": "["
         },
         {
           "type": "SYMBOL",
           "name": "_newline"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "FIELD",
-              "name": "children",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_nested"
+          "type": "SYMBOL",
+          "name": "_indent"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "_item_object"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "object"
+                  }
+                ]
+              },
+              {
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "_item_value"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "value_object"
+                  }
+                ]
               }
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
+            ]
+          }
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_close_list"
+          },
+          "named": false,
+          "value": "]"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_newline"
+        }
+      ]
+    },
+    "bracket_objects": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_open_objects"
+          },
+          "named": false,
+          "value": "{"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_newline"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_indent"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "object"
+          }
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_close_objects"
+          },
+          "named": false,
+          "value": "}"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_newline"
         }
       ]
     },
@@ -795,6 +933,30 @@
     {
       "type": "SYMBOL",
       "name": "_multi_line_close"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_open_list"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_open_objects"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_close_list"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_close_objects"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_item_object"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_item_value"
     },
     {
       "type": "SYMBOL",

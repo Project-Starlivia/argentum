@@ -95,7 +95,7 @@ A value that only starts like a quoted or a bracketed one is plain
 say: "yes" he said
 link: [text](https://example.com)
 a: {x} y
-b: {
+b: { x
 c: x # y "q" [z] \n
 
 --------------------------------------------------------------------------------

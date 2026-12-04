@@ -174,6 +174,36 @@ test('an inline list: what is not exactly an object is a value', () => {
   ]);
 });
 
+test('brackets over lines: a line in `[` is read as what follows `- `', () => {
+  const LIST = 'meta.bracket-list';
+  assert.deepEqual(read('a: [\n\t- x\n\t\t- y\n\n\t\t# c\n\t\tk: 1\n\t]\n\tb: 2'), [
+    [
+      ['a', `${LIST} ${NAME}`],
+      [':', `${LIST} ${COLON}`],
+      ['[', `${LIST} punctuation.definition.bracket-list.begin`],
+    ],
+    [['- x', `${LIST} string.unquoted`]],
+    // A line nested in a line of the list is a line like any other.
+    [['-', `${LIST} ${DASH}`], ['y', `${LIST} string.unquoted`]],
+    [],
+    [
+      ['#', `${LIST} comment.line.number-sign punctuation.definition.comment`],
+      [' c', `${LIST} comment.line.number-sign`],
+    ],
+    [['k', `${LIST} ${NAME}`], [':', `${LIST} ${COLON}`], ['1', `${LIST} constant.numeric`]],
+    [[']', `${LIST} punctuation.definition.bracket-list.end`]],
+    [['b', NAME], [':', COLON], ['2', 'constant.numeric']],
+  ]);
+});
+
+test('brackets over lines: `{`, and brackets that are not closed', () => {
+  const lines = read('a: {\n\tx: 1\n\t}\nb: [\n\tc\nd: 1');
+  assert.deepEqual(lines[0][2], ['{', 'punctuation.definition.bracket-objects.begin']);
+  assert.deepEqual(lines[2], [['}', 'punctuation.definition.bracket-objects.end']]);
+  // A line with too few tabs ends the brackets.
+  assert.deepEqual(lines[5], [['d', NAME], [':', COLON], ['1', 'constant.numeric']]);
+});
+
 test('a line that is not an object has no color', () => {
   for (const line of ['a b: 1', 'name:value', '-red', '{a: 1}', ' # no comment']) {
     assert.deepEqual(read(line)[0], [[line, '']], line);

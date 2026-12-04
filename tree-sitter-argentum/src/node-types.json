@@ -5,6 +5,40 @@
     "fields": {}
   },
   {
+    "type": "bracket_list",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "object",
+          "named": true
+        },
+        {
+          "type": "value_object",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "bracket_objects",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "object",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "document",
     "named": true,
     "root": true,
@@ -188,6 +222,14 @@
             "named": true
           },
           {
+            "type": "bracket_list",
+            "named": true
+          },
+          {
+            "type": "bracket_objects",
+            "named": true
+          },
+          {
             "type": "inline_list",
             "named": true
           },
@@ -323,6 +365,14 @@
         "types": [
           {
             "type": "boolean",
+            "named": true
+          },
+          {
+            "type": "bracket_list",
+            "named": true
+          },
+          {
+            "type": "bracket_objects",
             "named": true
           },
           {

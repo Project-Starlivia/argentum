@@ -9,6 +9,8 @@
 // - How a value on a line is written, by its first and its last character
 //   together, and what a plain one is read as.
 // - A multi-line quoted value: its lines, and the line that closes it.
+// - Brackets over lines: which lines are in them, and the line that closes
+//   them.
 //
 // Inside brackets the grammar reads by itself, except for a plain name.
 
@@ -37,15 +39,37 @@ enum TokenType {
   MULTI_LINE_OPEN,
   VALUE_LINE_BREAK,
   MULTI_LINE_CLOSE,
+  OPEN_LIST,
+  OPEN_OBJECTS,
+  CLOSE_LIST,
+  CLOSE_OBJECTS,
+  ITEM_OBJECT,
+  ITEM_VALUE,
   ERROR_SENTINEL,
 };
 
 // A line has at most this many tabs.
 #define MAX_TABS 128
 
+// What the lines of one depth are.
+enum Lines {
+  // Objects and list objects.
+  LINES,
+  // The lines in `[`: each is read as what follows `- `.
+  LINES_IN_LIST,
+  // The lines in `{`: objects.
+  LINES_IN_OBJECTS,
+};
+
 typedef struct {
   // How many tabs the last object or list object had.
   uint16_t depth;
+  // What the lines of each depth are, up to one deeper than `depth`: the
+  // lines in brackets are one tab deeper than the line that opens them.
+  uint8_t lines[MAX_TABS + 2];
+  // No depth after this one is in brackets. It is not kept with the rest:
+  // it says how much of `lines` has to be cleared.
+  uint16_t top;
   // A multi-line quoted value is open.
   bool multi_line;
   // The next token is the `"` that closes the multi-line quoted value.
@@ -117,6 +141,20 @@ static uint32_t look_tabs(TSLexer *lexer, bool *comment) {
     *comment = true;
     while (!lexer->eof(lexer) && lexer->lookahead != '\n') advance(lexer);
   }
+}
+
+// What the lines `deeper` tabs deeper than the last line are.
+static inline uint8_t *lines_at(Scanner *scanner, uint32_t deeper) {
+  uint32_t depth = scanner->depth + deeper;
+  return &scanner->lines[depth < MAX_TABS + 2 ? depth : MAX_TABS + 1];
+}
+
+// One tab less deep. Brackets that are open at this depth are left.
+static bool dedent(Scanner *scanner, TSLexer *lexer) {
+  *lines_at(scanner, 1) = LINES;
+  *lines_at(scanner, 0) = LINES;
+  scanner->depth--;
+  return accept(lexer, DEDENT);
 }
 
 // The end of a line is marked. Looks at what comes after it: before a line
@@ -320,19 +358,59 @@ static bool look_quoted_name(TSLexer *lexer) {
   return false;
 }
 
+// Whether what is here, after `- ` or on a line in `[`, is exactly an
+// object. If not, it is a value. Nothing is marked.
+static bool look_object(Scanner *scanner, TSLexer *lexer) {
+  if (lexer->lookahead == '"') return look_quoted_name(lexer);
+  if (lexer->lookahead == '[' || lexer->lookahead == '{' ||
+      at_line_end(lexer)) {
+    return false;
+  }
+  return scan_plain_name(scanner, lexer, false, true, 0);
+}
+
 // The `-` of a list object is taken, and whitespace or the end of the line
 // follows it. Says whether an object or a value comes after it.
 static bool scan_dash(Scanner *scanner, TSLexer *lexer) {
   lexer->mark_end(lexer);
   while (is_whitespace(lexer->lookahead)) advance(lexer);
-  bool object = false;
-  if (lexer->lookahead == '"') {
-    object = look_quoted_name(lexer);
-  } else if (lexer->lookahead != '[' && lexer->lookahead != '{' &&
-             !at_line_end(lexer)) {
-    object = scan_plain_name(scanner, lexer, false, true, 0);
+  return accept(lexer, look_object(scanner, lexer) ? DASH_OBJECT : DASH_VALUE);
+}
+
+// At the start of a line in `[`: the `]` that closes the brackets, or an
+// empty token that says whether an object or a value is on the line.
+static bool scan_item(Scanner *scanner, TSLexer *lexer) {
+  lexer->mark_end(lexer);
+  if (lexer->lookahead != ']') {
+    return accept(lexer, look_object(scanner, lexer) ? ITEM_OBJECT : ITEM_VALUE);
   }
-  return accept(lexer, object ? DASH_OBJECT : DASH_VALUE);
+  advance(lexer);
+  bool alone = is_whitespace(lexer->lookahead) || at_line_end(lexer);
+  // `]a: 1` has the name `]a`.
+  if (scan_plain_name(scanner, lexer, false, true, 1)) {
+    return accept(lexer, ITEM_OBJECT);
+  }
+  if (!alone || !at_line_end(lexer)) return accept(lexer, ITEM_VALUE);
+  // The whitespace after the `]` is in the token: nothing is marked while
+  // the line is looked at.
+  lexer->mark_end(lexer);
+  *lines_at(scanner, 0) = LINES;
+  return accept(lexer, CLOSE_LIST);
+}
+
+// At the start of a line in `{` that starts with `}`: the `}` that closes
+// the brackets, or a name, as in `}a: 1`.
+static bool scan_closing_brace(Scanner *scanner, TSLexer *lexer) {
+  advance(lexer);
+  lexer->mark_end(lexer);
+  bool alone = is_whitespace(lexer->lookahead) || at_line_end(lexer);
+  if (scan_plain_name(scanner, lexer, false, false, 1)) {
+    return accept(lexer, PLAIN_NAME);
+  }
+  scanner->name_tail = false;
+  if (!alone || !at_line_end(lexer)) return reject(lexer);
+  *lines_at(scanner, 0) = LINES;
+  return accept(lexer, CLOSE_OBJECTS);
 }
 
 // Reads the value of a line, which goes to the end of the line. `false`
@@ -364,6 +442,15 @@ static bool scan_line_value(Scanner *scanner, TSLexer *lexer) {
     number = number_step(number, c);
     last = c;
     lexer->mark_end(lexer);
+  }
+  if (length == 1 && (first == '[' || first == '{')) {
+    // The lines in the brackets are one tab deeper.
+    uint8_t *lines = lines_at(scanner, 1);
+    *lines = first == '[' ? LINES_IN_LIST : LINES_IN_OBJECTS;
+    if (scanner->top < lines - scanner->lines) {
+      scanner->top = (uint16_t)(lines - scanner->lines);
+    }
+    return accept(lexer, first == '[' ? OPEN_LIST : OPEN_OBJECTS);
   }
   if (first == '"') {
     if (length == 1) {
@@ -442,8 +529,7 @@ static bool scan_end(Scanner *scanner, TSLexer *lexer, const bool *valid,
                      bool recovery) {
   if (valid[NEWLINE] && !recovery) return accept(lexer, NEWLINE);
   if (scanner->depth > 0) {
-    scanner->depth--;
-    return accept(lexer, DEDENT);
+    return dedent(scanner, lexer);
   }
   return false;
 }
@@ -469,8 +555,7 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer) {
     }
     if (lexer->eof(lexer)) {
       if (scanner->depth == 0) return false;
-      scanner->depth--;
-      return accept(lexer, DEDENT);
+      return dedent(scanner, lexer);
     }
     if (at_line_break(lexer)) {
       take_line_break(lexer, true);
@@ -486,9 +571,8 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer) {
         return accept(lexer, scanner->depth > MAX_TABS ? ERROR_SENTINEL : INDENT);
       }
       if (next < scanner->depth) {
-        scanner->depth--;
-        scanner->unsettled = next < scanner->depth;
-        return accept(lexer, DEDENT);
+        scanner->unsettled = next + 1 < scanner->depth;
+        return dedent(scanner, lexer);
       }
       return false;
     }
@@ -508,8 +592,12 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer) {
       return accept(lexer, scanner->depth > MAX_TABS ? ERROR_SENTINEL : INDENT);
     }
     if (tabs < scanner->depth) {
-      scanner->depth--;
-      return accept(lexer, DEDENT);
+      return dedent(scanner, lexer);
+    }
+    uint8_t lines = *lines_at(scanner, 0);
+    if (lines == LINES_IN_LIST) return scan_item(scanner, lexer);
+    if (lines == LINES_IN_OBJECTS && lexer->lookahead == '}') {
+      return scan_closing_brace(scanner, lexer);
     }
     if (lexer->lookahead == '-') {
       advance(lexer);
@@ -606,7 +694,11 @@ unsigned tree_sitter_argentum_external_scanner_serialize(void *payload,
                      (scanner->name_tail ? 4 : 0) |
                      (scanner->after_comment ? 8 : 0) |
                      (scanner->unsettled ? 16 : 0));
-  return 3;
+  // What the lines are, up to the deepest that are in brackets.
+  unsigned top = scanner->depth < MAX_TABS + 1 ? scanner->depth + 1 : MAX_TABS + 1;
+  while (top > 0 && scanner->lines[top] == LINES) top--;
+  for (unsigned i = 1; i <= top; i++) buffer[2 + i] = (char)scanner->lines[i];
+  return 3 + top;
 }
 
 void tree_sitter_argentum_external_scanner_deserialize(void *payload,
@@ -619,6 +711,11 @@ void tree_sitter_argentum_external_scanner_deserialize(void *payload,
   scanner->name_tail = false;
   scanner->after_comment = false;
   scanner->unsettled = false;
+  unsigned top = length > 3 ? length - 3 : 0;
+  if (top > MAX_TABS + 1) top = MAX_TABS + 1;
+  for (unsigned i = 1; i <= scanner->top; i++) scanner->lines[i] = LINES;
+  for (unsigned i = 1; i <= top; i++) scanner->lines[i] = (uint8_t)buffer[i + 2];
+  scanner->top = top;
   if (length < 3) return;
   scanner->depth = (uint16_t)((uint8_t)buffer[0] | ((uint8_t)buffer[1] << 8));
   uint8_t flags = (uint8_t)buffer[2];
