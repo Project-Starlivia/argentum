@@ -1,6 +1,6 @@
 // The cases in tests/, which every implementation of Argentum reads the same
-// way. A case is a folder: `tests/valid/NAME/input.ag` is read as the tree in
-// `expected.json`, and `tests/invalid/NAME/input.ag` is an error on the line,
+// way. A case is a folder: `tests/valid/NAME/input.ag` is read as what
+// `expected.json` says, and `tests/invalid/NAME/input.ag` is an error on the line,
 // and with the code, in `expected.json`. Paths are relative to the module
 // root, where `moon test` runs.
 
@@ -16,7 +16,7 @@ test "cases: tests/valid is read as the expected tree" {
       error => failures.push("valid/\{name}: \{error}")
     } noraise {
       file => {
-        let actual = file_json(file)
+        let actual = document_json(file)
         if actual != expected {
           failures.push(
             "valid/\{name}:\n  expected \{expected.stringify()}\n  actual   \{actual.stringify()}",
@@ -51,7 +51,7 @@ test "cases: tests/invalid is an error on the expected line, with the expected c
     } noraise {
       file =>
         failures.push(
-          "invalid/\{name}: expected \{expected.stringify()}, but it was read as \{file_json(file).stringify()}",
+          "invalid/\{name}: expected \{expected.stringify()}, but it was read as \{document_json(file).stringify()}",
         )
     }
   }
@@ -63,42 +63,19 @@ test "cases: tests/valid, written and read again, is the same tree" {
   let failures : Array[String] = []
   for name in case_names("valid") {
     let first = @argentum.parse(read("tests/valid/\{name}/input.ag"))
-    let written = @argentum.write(first)
+    let written = @argentum.stringify(first)
     try @argentum.parse(written) catch {
       error => failures.push("valid/\{name}: \{error}\n\{written}")
     } noraise {
-      second => {
-        let (before, after) = (
-          without_lines(file_json(first)),
-          without_lines(file_json(second)),
-        )
-        if before != after {
+      second =>
+        if first != second {
           failures.push(
-            "valid/\{name}:\n  read    \{before.stringify()}\n  reread  \{after.stringify()}",
+            "valid/\{name}:\n  read    \{document_json(first).stringify()}\n  reread  \{document_json(second).stringify()}\n\{written}",
           )
         }
-      }
     }
   }
   report(failures)
-}
-
-///|
-/// The same tree without its line numbers, which writing does not keep.
-fn without_lines(json : Json) -> Json {
-  match json {
-    Array(items) => Json::array(items.map(without_lines))
-    Object(fields) => {
-      let kept : Map[String, Json] = Map([])
-      for key, value in fields {
-        if key != "line" {
-          kept[key] = without_lines(value)
-        }
-      }
-      Json::object(kept)
-    }
-    other => other
-  }
 }
 
 ///|
@@ -132,63 +109,112 @@ fn read(path : String) -> String raise {
 }
 
 ///|
-/// A file in the shape the .json files use: an array of blocks.
-fn file_json(file : Array[@argentum.Block]) -> Json {
-  Json::array(file.map(block => object_json({}, Some(block))))
+/// A document in the shape the .json files use: an array of blocks. A block
+/// is a run of lines of one kind at the top level, `{"nodes": […]}` for
+/// lines with a name and `{"list": […]}` for list items.
+///
+/// The .json files say what a file means, not how it is written. A node is
+/// `{"name": …, "value": …, "children": …}`, without `name` for a list item
+/// that has none and without `children` when there are none. A value is a
+/// JSON string, number, boolean, or null, or a block: `{"list": […]}` for a
+/// list and `{"nodes": […]}` for named nodes, whether they are written on
+/// the line (`[a, b]`, `{x: 1}`) or below a `name:`. A number that a JSON
+/// number cannot hold is `{"number": "…"}`, with its text.
+fn document_json(document : @argentum.Document) -> Json {
+  let blocks : Array[Json] = []
+  let mut run : Array[Json] = []
+  let mut run_is_list = false
+  for root in document {
+    let (is_list, node) = match root {
+      Object(object) => (false, object_json(object))
+      ListObject(item) => (true, list_object_json(item))
+    }
+    if run.length() > 0 && is_list != run_is_list {
+      blocks.push(block_json(run_is_list, run))
+      run = []
+    }
+    run_is_list = is_list
+    run.push(node)
+  }
+  if run.length() > 0 {
+    blocks.push(block_json(run_is_list, run))
+  }
+  Json::array(blocks)
 }
 
 ///|
-/// An object of the .json files: the fields, and the block as its `children`
-/// or its `list`.
-fn object_json(fields : Map[String, Json], block : @argentum.Block?) -> Json {
-  match block {
-    Some(Named(lines)) =>
-      fields["children"] = Json::array(lines.map(named_json))
-    Some(List(items)) => fields["list"] = Json::array(items.map(item_json))
-    None => ()
+fn block_json(is_list : Bool, nodes : Array[Json]) -> Json {
+  if is_list {
+    { "list": Json::array(nodes) }
+  } else {
+    { "nodes": Json::array(nodes) }
+  }
+}
+
+///|
+fn nested_json(nested : @argentum.Nested) -> Json {
+  match nested {
+    List(items) => block_json(true, items.map(list_object_json))
+    Objects(objects) => block_json(false, objects.map(object_json))
+  }
+}
+
+///|
+fn object_json(object : @argentum.Object) -> Json {
+  match object {
+    Value(name~, value~, children~) =>
+      node_json(Some(name), value_json(value), children)
+    Nested(name~, value~) => node_json(Some(name), nested_json(value), None)
+  }
+}
+
+///|
+fn list_object_json(item : @argentum.ListObject) -> Json {
+  match item {
+    Object(object) => object_json(object)
+    ValueObject(value~, children~) =>
+      node_json(None, value_json(value), children)
+  }
+}
+
+///|
+fn node_json(
+  name : String?,
+  value : Json,
+  children : @argentum.Nested?,
+) -> Json {
+  let fields : Map[String, Json] = Map([])
+  if name is Some(name) {
+    fields["name"] = Json::string(name)
+  }
+  fields["value"] = value
+  if children is Some(children) {
+    fields["children"] = nested_json(children)
   }
   Json::object(fields)
 }
 
 ///|
-fn named_json(named : @argentum.Named) -> Json {
-  let fields : Map[String, Json] = {
-    "name": Json::string(named.name()),
-    "line": Json::number(named.line().to_double()),
-  }
-  if named.value() is Some(value) {
-    fields["value"] = Json::string(value)
-  }
-  if named is InlineList(items~, line~, ..) {
-    fields["list"] = Json::array(items.map(inline => inline_json(inline, line)))
-  }
-  object_json(fields, named.block())
-}
-
-///|
-fn item_json(item : @argentum.ListItem) -> Json {
-  match item {
-    Named(named) => named_json(named)
-    Unnamed(value, block~, line~) =>
-      object_json(
-        { "value": Json::string(value), "line": Json::number(line.to_double()) },
-        block,
+fn value_json(value : @argentum.Value) -> Json {
+  match value {
+    Raw(String(text)) => Json::string(text)
+    Raw(Boolean(flag)) => Json::boolean(flag)
+    Raw(Null) => Json::null()
+    Raw(Number(Double(number))) => Json::number(number)
+    Raw(Number(Text(text))) => { "number": Json::string(text) }
+    Inline(List(items)) =>
+      block_json(
+        true,
+        items.map(item => node_json(None, value_json(item), None)),
       )
-    InlineList(items, line~) => inline_json(InlineList(items), line)
+    Inline(Object(pairs)) =>
+      block_json(
+        false,
+        pairs.map(pair => {
+          node_json(Some(pair.name), value_json(pair.value), None)
+        }),
+      )
   }
-}
-
-///|
-/// What a value list holds is all on the line of the list.
-fn inline_json(inline : @argentum.Inline, line : Int32) -> Json {
-  let object : Map[String, Json] = Map([])
-  match inline {
-    Value(value) => object["value"] = Json::string(value)
-    InlineList(items) =>
-      object["list"] = Json::array(items.map(inner => inline_json(inner, line)))
-  }
-  object["line"] = Json::number(line.to_double())
-  Json::object(object)
 }
 
 ///|

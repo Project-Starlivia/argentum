@@ -1,4 +1,20 @@
-// The inside of quotes, and its escapes.
+// The inside of quotes, and its escapes: reading them, and writing them.
+
+///|
+/// The index of the `"` that closes the quotes opened at `s[from]`, if any.
+fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32? {
+  let mut i = from + 1
+  while i < end {
+    match s[i] {
+      '"' => return Some(i)
+      // Only `\"` and `\\` need the two steps. Any other character can be
+      // taken with the `\` too: it changes nothing, and this is shorter.
+      '\\' => i += 2
+      _ => i += 1
+    }
+  }
+  None
+}
 
 ///|
 /// Reads the inside of quotes. `closing` says a `"` follows `s[end - 1]`.
@@ -115,4 +131,42 @@ fn read_braced_code(
   } else {
     Err(i + 1)
   }
+}
+
+///|
+/// Writes `s[start:end]` as the inside of quotes. On a line of a multi-line
+/// value, a final space is escaped too, because trailing whitespace is ignored.
+fn write_escaped(
+  out : StringBuilder,
+  s : String,
+  start : Int32,
+  end : Int32,
+  value_line : Bool,
+) -> Unit {
+  for i in start..<end {
+    let c = s.at(i)
+    // The last space of a line of a multi-line value would be ignored as
+    // trailing whitespace.
+    let trailing_space = c == ' ' && value_line && i == end - 1
+    match c {
+      '\\' => out.write_string("\\\\")
+      '"' => out.write_string("\\\"")
+      '\n' => out.write_string("\\n")
+      '\t' => out.write_string("\\t")
+      _ =>
+        if is_control(c) || trailing_space {
+          out.write_string("\\u{\{hex(c.to_int(), 1)}}")
+        } else {
+          write_unit(out, c)
+        }
+    }
+  }
+}
+
+///|
+/// Writes a string in quotes, on one line.
+fn write_quoted(out : StringBuilder, s : String) -> Unit {
+  out.write_char('"')
+  write_escaped(out, s, 0, s.length(), false)
+  out.write_char('"')
 }

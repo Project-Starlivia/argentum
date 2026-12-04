@@ -473,7 +473,7 @@ test "error: mixed" {
   )
   // At the top level the two kinds can follow each other.
   assert_true(
-    @argentum.parse("a: 1\n- b\nc: 2") is [Named(_), List(_), Named(_)],
+    @argentum.parse("a: 1\n- b\nc: 2") is [Object(_), ListObject(_), Object(_)],
   )
 }
 
@@ -706,18 +706,77 @@ test "error: list-junk" {
 }
 
 ///|
-test "error: child-of-list" {
+test "error: inside inline nodes" {
   inspect(
-    rendered("a: [x]\n\tb: 1"),
+    rendered("a: {x: 1, , y: 2}"),
     content=(
-      #|error[child-of-list]: a line below a value list
-      #| --> 2:2
+      #|error[list-empty-item]: empty item in inline nodes
+      #| --> 1:11
       #|  |
-      #|2 | 	b: 1
-      #|  | 	^^^^
-      #|  = help: a line written with a value list has nothing below it
+      #|1 | a: {x: 1, , y: 2}
+      #|  |           ^
+      #|  = help: write `name: value` or `name!` between the `,`
       #|
     ),
+  )
+  inspect(
+    rendered("a: {x, y: 1}"),
+    content=(
+      #|error[not-a-node]: no `:` or `!` after the name
+      #| --> 1:5
+      #|  |
+      #|1 | a: {x, y: 1}
+      #|  |     ^
+      #|  = help: inside `{…}`, write `name: value` or `name!`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: {x: }"),
+    content=(
+      #|error[not-a-node]: no value after `:`
+      #| --> 1:5
+      #|  |
+      #|1 | a: {x: }
+      #|  |     ^^
+      #|  = help: inside `{…}`, a name without a value is written `name!`
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: {x: y{z}"),
+    content=(
+      #|error[list-bracket]: `{` in a value inside `{…}`
+      #| --> 1:9
+      #|  |
+      #|1 | a: {x: y{z}
+      #|  |         ^
+      #|  = help: quote the value
+      #|
+    ),
+  )
+  inspect(
+    rendered("a: {x: \"y\" z}"),
+    content=(
+      #|error[list-junk]: text after a quoted value, a value list, or inline nodes
+      #| --> 1:12
+      #|  |
+      #|1 | a: {x: "y" z}
+      #|  |            ^
+      #|  = help: only `,` or `}` can follow it
+      #|
+    ),
+  )
+}
+
+///|
+test "error: lines can be below a value list and below inline nodes" {
+  assert_true(
+    @argentum.parse("a: [x]\n\tb: 1") is [Object(Value(children=Some(_), ..))],
+  )
+  assert_true(
+    @argentum.parse("a: {x: 1}\n\tb: 1")
+    is [Object(Value(children=Some(_), ..))],
   )
 }
 
@@ -877,13 +936,13 @@ fn is_too_many_brackets(found : @argentum.Diagnostic) -> Bool {
 
 ///|
 test "error: a line has at most 128 tabs" {
-  assert_true(@argentum.parse(stairs(129)) is [Named(_)])
+  assert_true(@argentum.parse(stairs(129)) is [Object(_)])
   assert_true(is_too_many_tabs(diagnostic(stairs(130))))
 }
 
 ///|
 test "error: a value list is nested at most 128 deep" {
-  assert_true(@argentum.parse(brackets(128)) is [Named(_)])
+  assert_true(@argentum.parse(brackets(128)) is [Object(_)])
   assert_true(is_too_many_brackets(diagnostic(brackets(129))))
 }
 
@@ -900,7 +959,7 @@ test "error: tabs and value lists are counted apart" {
   both.write_string("\t".repeat(128))
   both.write_string("b: ")
   both.write_string("[".repeat(128) + "]".repeat(128))
-  assert_true(@argentum.parse(both.to_string()) is [Named(_)])
+  assert_true(@argentum.parse(both.to_string()) is [Object(_)])
 }
 
 ///|

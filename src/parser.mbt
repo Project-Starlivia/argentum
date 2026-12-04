@@ -1,9 +1,9 @@
-// Reading follows the shape of the tree: a block is read line by line, and a
-// line is read with the block below it. Nothing is kept half-built; each
-// function returns what it has read.
+// Reading follows the shape of the tree: the lines below a line are read
+// with it. Nothing is kept half-built; each function returns what it has
+// read.
 
 ///|
-/// How deep the lines, and the lists inside a value list, can be nested.
+/// How deep the lines, and the values inside brackets, can be nested.
 /// SPEC.md sets it, so that every parser gives the same answer.
 const MAX_NESTING : Int32 = 128
 
@@ -36,47 +36,54 @@ priv enum Below {
   Anything
   /// Below `name!`.
   NothingAfterBang
-  /// Below a line written with a value list.
-  NothingAfterList
 }
 
 ///|
-/// What is written after a name, or after `- `: a value, or a value list.
-priv enum Value {
-  Text(String)
-  List(Array[Inline])
-}
-
-///|
-/// Reads the text of a file: its blocks, in order.
+/// Reads the text of a file: its lines without a tab, in order, each with
+/// what is below it.
 ///
 /// At the top level, lines with a name and list items can follow each other.
-/// Each run of one kind is a block, so two blocks next to each other are
-/// never of the same kind. A file without lines has no blocks.
+/// A file without lines is an empty document.
 ///
 /// Turning the bytes of a file into text is left to the caller: decode them as
 /// UTF-8, and reject bytes that are not UTF-8 instead of replacing them.
 /// A U+FEFF at the very start, the BOM, is ignored.
-pub fn parse(input : String) -> Array[Block] raise ParseError {
+pub fn parse(input : String) -> Document raise ParseError {
   let lines : Lines = { all: split_lines(input), at: 0, last_depth: -1, }
-  let blocks : Array[Block] = []
+  let document : Array[RootObject] = []
   while true {
-    guard read_block(lines, 0, Anything) is Some(block) else { break }
-    blocks.push(block)
+    guard next_in_block(lines, 0, Anything) is Some((l, kind)) else { break }
+    lines.take(0)
+    document.push(
+      match kind {
+        Named(name) => RootObject::Object(read_object(lines, l, name))
+        NamedListItem(name) =>
+          ListObject(ListObject::Object(read_object(lines, l, name)))
+        UnnamedListItem(start) => ListObject(read_value_object(lines, l, start))
+      },
+    )
   }
-  blocks
+  document
 }
 
 ///|
-/// Reads what is below a line: the one block that is `depth` tabs deep.
-/// `None` if no line is that deep. Its lines are all of one kind.
+/// Reads what is below a line: the lines that are `depth` tabs deep.
+/// `None` if no line is that deep. The lines are all of one kind.
 fn read_below(
   lines : Lines,
   depth : Int32,
   below : Below,
-) -> Block? raise ParseError {
-  guard read_block(lines, depth, below) is Some(block) else { return None }
-  // The block has ended. A line that is still this deep is of the other kind.
+) -> Nested? raise ParseError {
+  // The first line says which kind they are.
+  guard next_in_block(lines, depth, below) is Some((_, first)) else {
+    return None
+  }
+  let nested = match first {
+    Named(_) => Nested::Objects(read_objects(lines, depth))
+    NamedListItem(_) | UnnamedListItem(_) =>
+      Nested::List(read_list_objects(lines, depth))
+  }
+  // A line that is still this deep is of the other kind.
   if next_in_block(lines, depth, Anything) is Some((l, kind)) {
     raise fail(
       Mixed,
@@ -91,55 +98,30 @@ fn read_below(
       help="below a line, the lines all start with `- `, or none does",
     )
   }
-  Some(block)
+  Some(nested)
 }
 
 ///|
-/// Reads one block: the lines of one kind that are `depth` tabs deep, lines
-/// with a name or list items. It stops where the kind changes. `None` if no
-/// line is that deep.
-fn read_block(
-  lines : Lines,
-  depth : Int32,
-  below : Below,
-) -> Block? raise ParseError {
-  // The first line says which kind of block this is.
-  guard next_in_block(lines, depth, below) is Some((_, first)) else {
-    return None
-  }
-  Some(
-    match first {
-      Named(_) => Named(read_named_lines(lines, depth))
-      NamedListItem(_) | UnnamedListItem(_) =>
-        List(read_list_items(lines, depth))
-    },
-  )
-}
-
-///|
-/// Reads lines with a name, for as long as the next line of the block is one.
-fn read_named_lines(
-  lines : Lines,
-  depth : Int32,
-) -> Array[Named] raise ParseError {
-  let all : Array[Named] = []
+/// Reads lines with a name, for as long as the next line that deep is one.
+fn read_objects(lines : Lines, depth : Int32) -> Array[Object] raise ParseError {
+  let all : Array[Object] = []
   while true {
     guard next_in_block(lines, depth, Anything) is Some((l, Named(name))) else {
       break
     }
     lines.take(depth)
-    all.push(read_named(lines, l, name))
+    all.push(read_object(lines, l, name))
   }
   all
 }
 
 ///|
-/// Reads list items, for as long as the next line of the block is one.
-fn read_list_items(
+/// Reads list items, for as long as the next line that deep is one.
+fn read_list_objects(
   lines : Lines,
   depth : Int32,
-) -> Array[ListItem] raise ParseError {
-  let all : Array[ListItem] = []
+) -> Array[ListObject] raise ParseError {
+  let all : Array[ListObject] = []
   while true {
     guard next_in_block(lines, depth, Anything) is Some((l, kind)) else {
       break
@@ -148,11 +130,11 @@ fn read_list_items(
       Named(_) => break
       NamedListItem(name) => {
         lines.take(depth)
-        all.push(ListItem::Named(read_named(lines, l, name)))
+        all.push(ListObject::Object(read_object(lines, l, name)))
       }
       UnnamedListItem(start) => {
         lines.take(depth)
-        all.push(read_unnamed(lines, l, start))
+        all.push(read_value_object(lines, l, start))
       }
     }
   }
@@ -160,9 +142,9 @@ fn read_list_items(
 }
 
 ///|
-/// Looks at the next line of the block that is `depth` tabs deep, and says
-/// what kind of line it is. The line is not taken. `None` when the block has
-/// ended: at a shallower line, or at the end of the text.
+/// Looks at the next line that is `depth` tabs deep, and says what kind of
+/// line it is. The line is not taken. `None` when there is none: at a
+/// shallower line, or at the end of the text.
 ///
 /// Whatever is wrong with the line itself is an error here: its indentation,
 /// its kind, and being below a line that nothing can be below.
@@ -200,7 +182,7 @@ fn next_in_block(
       help="a line can be at most one tab deeper than the line before it",
     )
   }
-  // A shallower line belongs to a block further up, which goes on with it.
+  // A shallower line belongs further up.
   if l.depth < depth {
     return None
   }
@@ -215,102 +197,75 @@ fn next_in_block(
     )
   }
   let kind = read_kind(s, depth, l.end, l.number)
-  match below {
-    Anything => ()
-    NothingAfterBang =>
-      raise fail(
-        AfterBang,
-        l.number,
-        depth,
-        l.end,
-        "a line below `name!`",
-        help="`name!` has nothing below it; write `name:` to put lines below",
-      )
-    NothingAfterList =>
-      raise fail(
-        ChildOfList,
-        l.number,
-        depth,
-        l.end,
-        "a line below a value list",
-        help="a line written with a value list has nothing below it",
-      )
+  if below is NothingAfterBang {
+    raise fail(
+      AfterBang,
+      l.number,
+      depth,
+      l.end,
+      "a line below `name!`",
+      help="`name!` has nothing below it; write `name:` to put lines below",
+    )
   }
   Some((l, kind))
 }
 
 ///|
-/// Reads a line with a name, already taken, and the block below it.
-fn read_named(lines : Lines, l : Line, name : Name) -> Named raise ParseError {
+/// Reads a line with a name, already taken, and what is below it.
+fn read_object(lines : Lines, l : Line, name : Name) -> Object raise ParseError {
   let { text: name, from, to, ending, } = name
-  let line = l.number
   match ending {
     Bang => {
       read_below(lines, l.depth + 1, NothingAfterBang) |> ignore
-      Flag(name~, line~)
+      Value(name~, value=Raw(Null), children=None)
     }
     Colon => {
-      guard read_below(lines, l.depth + 1, Anything) is Some(block) else {
+      guard read_below(lines, l.depth + 1, Anything) is Some(value) else {
         raise fail(
           NoChildren,
-          line,
+          l.number,
           from,
           to,
           "`\{name}:` has nothing below it",
           help="write `\{name}!` if there is nothing",
         )
       }
-      Block(name~, block~, line~)
+      Nested(name~, value~)
     }
-    ColonValue(start) =>
-      match read_value(lines, l, start) {
-        Text(value) =>
-          match read_below(lines, l.depth + 1, Anything) {
-            Some(block) => ValueBlock(name~, value~, block~, line~)
-            None => Value(name~, value~, line~)
-          }
-        List(items) => {
-          read_below(lines, l.depth + 1, NothingAfterList) |> ignore
-          InlineList(name~, items~, line~)
-        }
-      }
+    ColonValue(start) => {
+      let value = read_value(lines, l, start)
+      let children = read_below(lines, l.depth + 1, Anything)
+      Value(name~, value~, children~)
+    }
   }
 }
 
 ///|
-/// Reads a list item without a name, already taken, and the block below it.
+/// Reads a list item without a name, already taken, and what is below it.
 /// Its value starts at `l.text[start]`.
-fn read_unnamed(
+fn read_value_object(
   lines : Lines,
   l : Line,
   start : Int32,
-) -> ListItem raise ParseError {
-  let line = l.number
-  match read_value(lines, l, start) {
-    Text(value) => {
-      let block = read_below(lines, l.depth + 1, Anything)
-      ListItem::Unnamed(value, block~, line~)
-    }
-    List(items) => {
-      read_below(lines, l.depth + 1, NothingAfterList) |> ignore
-      ListItem::InlineList(items, line~)
-    }
-  }
+) -> ListObject raise ParseError {
+  let value = read_value(lines, l, start)
+  let children = read_below(lines, l.depth + 1, Anything)
+  ValueObject(value~, children~)
 }
 
 ///|
-/// Reads what starts at `l.text[start]`: a value, or a value list. A
-/// multi-line value goes on over the next lines, which are taken.
+/// Reads the value that starts at `l.text[start]` and goes to the end of the
+/// line. A multi-line value goes on over the next lines, which are taken.
 fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError {
   let s = l.text
   let first = s[start]
   let last = s[l.end - 1]
   if first == '"' && l.end - start == 1 {
-    Text(read_multiline(lines, l, start))
+    Raw(String(read_multiline(lines, l, start)))
   } else if first == '"' && last == '"' {
-    Text(unescape(s, start + 1, l.end - 1, l.number, true))
-  } else if first == '[' && last == ']' {
-    let (after, list) = read_list(s, start, l.end, l.number, 1)
+    Raw(String(unescape(s, start + 1, l.end - 1, l.number, true)))
+  } else if (first == '[' && last == ']') || (first == '{' && last == '}') {
+    let (inline, after) = read_inline(s, start, l.end, l.number, 1)
     if after != l.end {
       let rest = skip_whitespace(s, after, l.end)
       raise fail(
@@ -318,13 +273,21 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
         l.number,
         rest,
         l.end,
-        "text after the value list",
-        help="quote the value if it is not a list",
+        if first == '[' {
+          "text after the value list"
+        } else {
+          "text after the inline nodes"
+        },
+        help=if first == '[' {
+          "quote the value if it is not a list"
+        } else {
+          "quote the value if it is not inline nodes"
+        },
       )
     }
-    List(list)
+    Inline(inline)
   } else {
-    Text(substring(s, start, l.end))
+    Raw(read_plain(substring(s, start, l.end)))
   }
 }
 
@@ -387,7 +350,7 @@ fn Lines::next(self : Lines) -> Line? raise ParseError {
 }
 
 ///|
-/// Takes the line that `peek` showed: a line of the block `depth` tabs deep.
+/// Takes the line that `peek` showed: a line `depth` tabs deep.
 fn Lines::take(self : Lines, depth : Int32) -> Unit {
   self.at += 1
   self.last_depth = depth

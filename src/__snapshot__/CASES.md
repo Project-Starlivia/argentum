@@ -607,6 +607,172 @@ agenda:
 
 ```
 
+## 062-types
+
+```text
+a: true
+b: false
+c: null
+d: 0
+e: -1
+f: 1.5
+g: 1e3
+h: -0.5E-2
+i: "true"
+j: "null"
+k: "1"
+
+```
+
+## 063-types-not-read
+
+```text
+a: True
+b: yes
+c: NO
+d: ~
+e: 010
+f: +1
+g: .5
+h: 1.
+i: 0x10
+j: 1_000
+k: 12:30
+l: 2026-12-02
+m: 1.2.3
+n: NaN
+o: 1e
+p: -
+q: Null
+r: -01
+s: 1e+
+t: 1.e3
+
+```
+
+## 064-types-list-items
+
+```text
+- 1
+- true
+- null
+- "1"
+- yes
+- -2.5
+
+```
+
+## 065-types-inline
+
+```text
+a: [1, true, null, "1", yes, -2.5]
+b: {n: 1, t: false, z: null, s: "0", w: 1 2}
+
+```
+
+## 066-numbers-same-value
+
+```text
+a: 1
+b: 1.0
+c: 1e0
+d: 10e-1
+e: 0.10
+f: 1E+2
+g: 100
+
+```
+
+## 067-numbers-beyond-double
+
+```text
+a: 9007199254740992
+b: 9007199254740993
+c: 0.1000000000000000000001
+d: 1e400
+e: -1e400
+f: 1e-400
+
+```
+
+## 068-null
+
+```text
+a!
+b: null
+c: null
+	x: 1
+d:
+	x: 1
+e: "null"
+- null
+- f!
+
+```
+
+## 069-inline-nodes
+
+```text
+pos: {x: 1, y: 2}
+empty: {}
+flags: {on!, name: a b, "k 1": v}
+same: {a: 1, a: 2}
+spaces: {  a :   1  ,  b !  }
+
+```
+
+## 070-inline-nodes-nested
+
+```text
+a: {p: {x: 1}, l: [1, {y: 2}], q: "x, y", e: {}, n: []}
+
+```
+
+## 071-inline-nodes-in-list
+
+```text
+steps:
+	- {name: build, run: make}
+	- {name: test}
+all: [{a: 1}, {}]
+
+```
+
+## 072-inline-nodes-names
+
+```text
+a: {a:b: 1, c!d!, -x: 2, 1: 3, e!: 4, f: g: h}
+
+```
+
+## 073-children-under-inline
+
+```text
+a: [x]
+	b: 1
+p: {x: 1}
+	- c
+- [y]
+	d: 2
+- {k: v}
+	e: 3
+- n: [z]
+	f: 4
+
+```
+
+## 074-plain-braces
+
+```text
+a: {x} y
+b: x {y}
+c: "{a: 1}"
+d: {
+- {a
+- a}
+
+```
+
 # invalid
 
 ## 001-control-char
@@ -1075,19 +1241,17 @@ a: [[1] 2]
 
 ```
 
-## 061-child-of-value-list
+## 061-inline-empty-item
 
 ```text
-a: [x]
-	b: 1
+a: {x: 1, , y: 2}
 
 ```
 
-## 062-item-named-child-of-value-list
+## 062-inline-trailing-comma
 
 ```text
-- tags: [a]
-	x: 1
+a: {x: 1,}
 
 ```
 
@@ -1252,6 +1416,127 @@ a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
 
 ```text
 "a b":1
+
+```
+
+## 068-inline-no-colon
+
+```text
+a: {x, y: 1}
+
+```
+
+## 069-inline-no-value
+
+```text
+a: {x: }
+
+```
+
+## 070-inline-space-in-name
+
+```text
+a: {x y: 1}
+
+```
+
+## 071-inline-no-space-after-colon
+
+```text
+a: {x:1}
+
+```
+
+## 072-inline-text-after-bang
+
+```text
+a: {x! y}
+
+```
+
+## 073-inline-bracket-in-value
+
+```text
+a: {x: y{z}
+
+```
+
+## 074-inline-unclosed
+
+```text
+a: {x: {y: 1}
+
+```
+
+## 075-inline-text-after
+
+```text
+a: {x: 1} {y: 2}
+
+```
+
+## 076-inline-junk-after-quoted
+
+```text
+a: {x: "y" z}
+
+```
+
+## 077-inline-junk-after-list
+
+```text
+a: {x: [y] z}
+
+```
+
+## 078-inline-unclosed-quote-name
+
+```text
+a: {"x: 1}
+
+```
+
+## 079-inline-text-after-quoted-name
+
+```text
+a: {"x" y: 1}
+
+```
+
+## 080-inline-bad-escape
+
+```text
+a: {x: "\q"}
+
+```
+
+## 081-too-nested-inline
+
+```text
+a: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: {x: 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+```
+
+## 082-too-nested-list-and-inline
+
+```text
+a: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [1]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]
+
+```
+
+## 083-mixed-under-value-list
+
+```text
+a: [x]
+	b: 1
+	- c
+
+```
+
+## 084-inline-brace-in-list-item
+
+```text
+a: [x}y]
 
 ```
 
