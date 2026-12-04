@@ -61,12 +61,22 @@ module.exports = grammar({
   // name. The scanner takes every other one.
   extras: $ => [/\s/, $.comment],
 
+  // Rules that are only a way to write the grammar: they make no node, not
+  // even a hidden one.
+  inline: $ => [
+    $._name,
+    $._pair_name,
+    $._value_and_children,
+    $._nested,
+    $._inline_list_object,
+  ],
+
   rules: {
     document: $ => repeat(choice($.object, $.list_object)),
 
     // `name: value`, `name:`, `name!`
     object: $ => seq(
-      field('name', $.name),
+      field('name', $._name),
       choice(
         seq(alias($._colon, ':'), $._value_and_children),
         seq(alias($._colon, ':'), $._newline, field('value', $._nested)),
@@ -126,10 +136,11 @@ module.exports = grammar({
 
     nested: $ => repeat1(choice($.object, $.list_object)),
 
-    name: $ => choice(
-      seq($._plain_name, optional($._name_tail)),
-      $.quoted,
-    ),
+    // A plain name is one token, and it is the node. A quoted name, and
+    // `a!` before a `:`, are nodes with what they are made of in them.
+    _name: $ => choice(alias($._plain_name, $.name), $.name),
+
+    name: $ => choice(seq($._plain_name, $._name_tail), $.quoted),
 
     // A value on a line: told by its first and its last character together.
     _line_value: $ => choice(
@@ -185,17 +196,19 @@ module.exports = grammar({
 
     // `name: value` or `name!` inside brackets
     pair: $ => seq(
-      field('name', alias($.pair_name, $.name)),
+      field('name', $._pair_name),
       choice(
         seq(alias($._colon, ':'), field('value', $._inline_value)),
         '!',
       ),
     ),
 
-    pair_name: $ => choice(
-      seq($._plain_pair_name, optional($._name_tail)),
-      $.quoted,
+    _pair_name: $ => choice(
+      alias($._plain_pair_name, $.name),
+      alias($.pair_name, $.name),
     ),
+
+    pair_name: $ => choice(seq($._plain_pair_name, $._name_tail), $.quoted),
 
     // A value inside brackets: told by its first character alone.
     _inline_value: $ => choice(
