@@ -63,10 +63,6 @@
                   "value": ":"
                 },
                 {
-                  "type": "SYMBOL",
-                  "name": "_newline"
-                },
-                {
                   "type": "FIELD",
                   "name": "value",
                   "content": {
@@ -77,17 +73,8 @@
               ]
             },
             {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "STRING",
-                  "value": "!"
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "_newline"
-                }
-              ]
+              "type": "STRING",
+              "value": "!"
             }
           ]
         }
@@ -151,10 +138,6 @@
                 "type": "SYMBOL",
                 "name": "_line_value"
               }
-            },
-            {
-              "type": "SYMBOL",
-              "name": "_newline"
             },
             {
               "type": "CHOICE",
@@ -232,10 +215,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_newline"
-        },
-        {
-          "type": "SYMBOL",
           "name": "_indent"
         },
         {
@@ -280,10 +259,6 @@
           },
           "named": false,
           "value": "]"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_newline"
         }
       ]
     },
@@ -298,10 +273,6 @@
           },
           "named": false,
           "value": "{"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_newline"
         },
         {
           "type": "SYMBOL",
@@ -322,10 +293,6 @@
           },
           "named": false,
           "value": "}"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_newline"
         }
       ]
     },
@@ -881,6 +848,10 @@
     {
       "type": "SYMBOL",
       "name": "comment"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_line_end"
     }
   ],
   "conflicts": [],
@@ -888,7 +859,7 @@
   "externals": [
     {
       "type": "SYMBOL",
-      "name": "_newline"
+      "name": "_line_end"
     },
     {
       "type": "SYMBOL",

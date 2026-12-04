@@ -31,7 +31,7 @@ module.exports = grammar({
 
   // The order is the order of `TokenType` in src/scanner.c.
   externals: $ => [
-    $._newline,
+    $._line_end,
     $._indent,
     $._dedent,
     $.comment,
@@ -59,7 +59,7 @@ module.exports = grammar({
 
   // A line break gets here only before a line that starts with a quoted
   // name. The scanner takes every other one.
-  extras: $ => [/\s/, $.comment],
+  extras: $ => [/\s/, $.comment, $._line_end],
 
   // Rules that are only a way to write the grammar: they make no node, not
   // even a hidden one.
@@ -79,8 +79,8 @@ module.exports = grammar({
       field('name', $._name),
       choice(
         seq(alias($._colon, ':'), $._value_and_children),
-        seq(alias($._colon, ':'), $._newline, field('value', $._nested)),
-        seq('!', $._newline),
+        seq(alias($._colon, ':'), field('value', $._nested)),
+        '!',
       ),
     ),
 
@@ -97,7 +97,6 @@ module.exports = grammar({
     _value_and_children: $ => choice(
       seq(
         field('value', $._line_value),
-        $._newline,
         optional(field('children', $._nested)),
       ),
       seq(
@@ -111,24 +110,20 @@ module.exports = grammar({
     // what follows `- ` on a line.
     bracket_list: $ => seq(
       alias($._open_list, '['),
-      $._newline,
       $._indent,
       repeat(choice(
         seq($._item_object, $.object),
         seq($._item_value, $.value_object),
       )),
       alias($._close_list, ']'),
-      $._newline,
     ),
 
     // `{`, the lines in it, and a line with only `}`
     bracket_objects: $ => seq(
       alias($._open_objects, '{'),
-      $._newline,
       $._indent,
       repeat($.object),
       alias($._close_objects, '}'),
-      $._newline,
     ),
 
     // The lines one tab deeper than a line.

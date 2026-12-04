@@ -22,7 +22,7 @@
 
 // The order is the order of `externals` in grammar.js.
 enum TokenType {
-  NEWLINE,
+  LINE_END,
   INDENT,
   DEDENT,
   COMMENT,
@@ -155,16 +155,6 @@ static bool dedent(Scanner *scanner, TSLexer *lexer) {
   *lines_at(scanner, 0) = LINES;
   scanner->depth--;
   return accept(lexer, DEDENT);
-}
-
-// The end of a line is marked. Looks at what comes after it: before a line
-// that is more or less deep, a comment comes after the `_indent` or the
-// `_dedent`.
-static bool accept_newline(Scanner *scanner, TSLexer *lexer) {
-  bool comment = false;
-  uint32_t tabs = look_tabs(lexer, &comment);
-  scanner->unsettled = comment && tabs != scanner->depth;
-  return accept(lexer, NEWLINE);
 }
 
 static int hex_value(int32_t c) {
@@ -492,7 +482,7 @@ static bool scan_multi_line(Scanner *scanner, TSLexer *lexer) {
   if (lexer->eof(lexer)) {
     // Not closed. The value ends here, and the grammar sees the error.
     scanner->multi_line = false;
-    return accept(lexer, NEWLINE);
+    return accept(lexer, ERROR_SENTINEL);
   }
   if (lexer->lookahead != '\n') return false;
   advance(lexer);
@@ -522,21 +512,25 @@ static bool scan_multi_line(Scanner *scanner, TSLexer *lexer) {
   // error.
   scanner->multi_line = false;
   scanner->unsettled = false;
-  return accept(lexer, NEWLINE);
+  return accept(lexer, ERROR_SENTINEL);
 }
 
-static bool scan_end(Scanner *scanner, TSLexer *lexer, const bool *valid,
-                     bool recovery) {
-  if (valid[NEWLINE] && !recovery) return accept(lexer, NEWLINE);
-  if (scanner->depth > 0) {
-    return dedent(scanner, lexer);
-  }
-  return false;
+// At the end of the document: every line that is open ends.
+static bool scan_end(Scanner *scanner, TSLexer *lexer) {
+  if (scanner->depth == 0) return false;
+  return dedent(scanner, lexer);
 }
 
 // At the start of a line: passes over blank lines, and reads a comment, how
 // deep the line is, or the first token of the line.
-static bool scan_line_start(Scanner *scanner, TSLexer *lexer) {
+//
+// `after_line` says the end of a line was just passed. A comment that comes
+// then is not read yet: the line after the comments is looked at first, and
+// an empty token keeps whether it is as deep as the last line. Before a
+// line that is more or less deep, a comment comes after the `_indent` or
+// the `_dedent`.
+static bool scan_line_start(Scanner *scanner, TSLexer *lexer,
+                            bool after_line) {
   // `_indent` and `_dedent` are empty, and stay before the line.
   lexer->mark_end(lexer);
   for (;;) {
@@ -560,6 +554,11 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer) {
     if (at_line_break(lexer)) {
       take_line_break(lexer, true);
       continue;
+    }
+    if (lexer->lookahead == '#' && after_line) {
+      bool comment = false;
+      scanner->unsettled = look_tabs(lexer, &comment) != scanner->depth;
+      return accept(lexer, LINE_END);
     }
     if (lexer->lookahead == '#' && scanner->unsettled) {
       bool comment = false;
@@ -620,16 +619,17 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer) {
 static bool scan_in_line(Scanner *scanner, TSLexer *lexer, const bool *valid,
                          bool recovery) {
   while (is_whitespace(lexer->lookahead)) skip(lexer);
-  if (lexer->eof(lexer)) return scan_end(scanner, lexer, valid, recovery);
+  if (lexer->eof(lexer)) return scan_end(scanner, lexer);
   if (at_line_break(lexer)) {
-    take_line_break(lexer, false);
-    lexer->mark_end(lexer);
-    return accept_newline(scanner, lexer);
+    // The line ends, and no token says so: the next one is that of the
+    // line that follows.
+    take_line_break(lexer, true);
+    return scan_line_start(scanner, lexer, true);
   }
   if (recovery) return false;
   int32_t c = lexer->lookahead;
-  if (valid[PLAIN_NAME]) {
-    // After `- `, where an object follows.
+  if (valid[PLAIN_NAME] && !valid[DASH_VALUE] && !valid[CLOSE_OBJECTS]) {
+    // After `- `, where an object follows: only a name can come.
     if (c == '"') return false;
     return scan_name(scanner, lexer, 0);
   }
@@ -649,6 +649,11 @@ static bool scan_in_line(Scanner *scanner, TSLexer *lexer, const bool *valid,
            accept(lexer, COLON);
   }
   if (valid[LINE_STRING]) return scan_line_value(scanner, lexer);
+  // Where a line can start, the line before it is complete: nothing more
+  // can be on it.
+  if (valid[PLAIN_NAME] || valid[ITEM_VALUE] || valid[DEDENT]) {
+    return reject(lexer);
+  }
   return false;
 }
 
@@ -668,11 +673,13 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
     scanner->after_comment = false;
     if (at_line_break(lexer)) {
       take_line_break(lexer, true);
-      return scan_line_start(scanner, lexer);
+      return scan_line_start(scanner, lexer, false);
     }
   }
-  if (lexer->eof(lexer)) return scan_end(scanner, lexer, valid, recovery);
-  if (lexer->get_column(lexer) == 0) return scan_line_start(scanner, lexer);
+  if (lexer->eof(lexer)) return scan_end(scanner, lexer);
+  if (lexer->get_column(lexer) == 0) {
+    return scan_line_start(scanner, lexer, false);
+  }
   return scan_in_line(scanner, lexer, valid, recovery);
 }
 
