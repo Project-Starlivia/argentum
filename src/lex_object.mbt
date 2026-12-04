@@ -156,7 +156,7 @@ fn name_end(
 }
 
 ///|
-/// Fails if the plain name `s[at:to]` has whitespace in it.
+/// Fails if the plain name `s.unsafe_get(at:to)` has whitespace in it.
 fn check_no_whitespace(
   s : StringView,
   at : Int32,
@@ -164,7 +164,7 @@ fn check_no_whitespace(
   line : Int32,
 ) -> Unit raise ParseError {
   for i in at..<to {
-    if is_whitespace(s[i]) {
+    if is_whitespace(s.unsafe_get(i)) {
       raise fail(WhitespaceInName, line, i, skip_whitespace(s, i, to))
     }
   }

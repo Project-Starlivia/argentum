@@ -15,11 +15,11 @@ priv enum LineValueForm {
 }
 
 ///|
-/// Says how the value of a line, `s[start:end]`, is written. It is told by
+/// Says how the value of a line, `s.unsafe_get(start:end)`, is written. It is told by
 /// its first and its last character together: a value that only starts
 /// like a quoted or a bracketed one is plain. It is not empty.
 fn line_value_form(s : StringView, start : Int32, end : Int32) -> LineValueForm {
-  match (s[start], s[end - 1]) {
+  match (s.unsafe_get(start), s.unsafe_get(end - 1)) {
     ('"', _) if end - start == 1 => MultilineOpen
     ('"', '"') => Quoted
     ('[', ']') | ('{', '}') => Inline

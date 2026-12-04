@@ -182,7 +182,7 @@ priv struct InlineNext {
 
 ///|
 /// Reads what comes after the value or the pair that ends before
-/// `s[after]`, inside the brackets that open at `s[start]` and close with
+/// `s.unsafe_get(after)`, inside the brackets that open at `s.unsafe_get(start)` and close with
 /// `closer`. Anything but `,` or the closing bracket is an error.
 fn read_inline_next(
   s : StringView,
@@ -201,9 +201,9 @@ fn read_inline_next(
     }
     raise fail(kind, line, start, end)
   }
-  if s[i] == ',' {
+  if s.unsafe_get(i) == ',' {
     { closed: false, at: skip_whitespace(s, i + 1, end), }
-  } else if s[i] == closer {
+  } else if s.unsafe_get(i) == closer {
     { closed: true, at: i + 1, }
   } else {
     let kind = if closer == ']' {

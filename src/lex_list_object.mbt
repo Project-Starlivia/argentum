@@ -38,13 +38,13 @@ priv enum Dash {
 }
 
 ///|
-/// Says what the `-` at `s[at]` is, if one is there.
+/// Says what the `-` at `s.unsafe_get(at)` is, if one is there.
 fn read_dash(s : StringView, at : Int32, end : Int32) -> Dash {
-  if s[at] != '-' {
+  if s.unsafe_get(at) != '-' {
     NoDash
   } else if at + 1 == end {
     Alone
-  } else if is_whitespace(s[at + 1]) {
+  } else if is_whitespace(s.unsafe_get(at + 1)) {
     ListObject
   } else {
     NoDash

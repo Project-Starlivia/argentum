@@ -8,25 +8,25 @@
 fn is_number(s : StringView) -> Bool {
   let n = s.length()
   let mut i = 0
-  if i < n && s[i] == '-' {
+  if i < n && s.unsafe_get(i) == '-' {
     i += 1
   }
-  guard i < n && is_digit(s[i]) else { return false }
-  if s[i] == '0' {
+  guard i < n && is_digit(s.unsafe_get(i)) else { return false }
+  if s.unsafe_get(i) == '0' {
     i += 1
   } else {
     i = skip_digits(s, i)
   }
-  if i < n && s[i] == '.' {
-    guard i + 1 < n && is_digit(s[i + 1]) else { return false }
+  if i < n && s.unsafe_get(i) == '.' {
+    guard i + 1 < n && is_digit(s.unsafe_get(i + 1)) else { return false }
     i = skip_digits(s, i + 1)
   }
-  if i < n && (s[i] == 'e' || s[i] == 'E') {
+  if i < n && (s.unsafe_get(i) == 'e' || s.unsafe_get(i) == 'E') {
     i += 1
-    if i < n && (s[i] == '+' || s[i] == '-') {
+    if i < n && (s.unsafe_get(i) == '+' || s.unsafe_get(i) == '-') {
       i += 1
     }
-    guard i < n && is_digit(s[i]) else { return false }
+    guard i < n && is_digit(s.unsafe_get(i)) else { return false }
     i = skip_digits(s, i)
   }
   i == n
@@ -36,7 +36,7 @@ fn is_number(s : StringView) -> Bool {
 /// The index of the first unit at or after `from` that is not a digit.
 fn skip_digits(s : StringView, from : Int32) -> Int32 {
   for i = from {
-    if i < s.length() && is_digit(s[i]) {
+    if i < s.length() && is_digit(s.unsafe_get(i)) {
       continue i + 1
     }
     break i
