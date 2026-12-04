@@ -40,7 +40,7 @@ fn read_name(
 
 ///|
 /// Reads a line that starts with a quoted name. Only whitespace can be
-/// between the closing `"` and the `:`, and nothing before the `!`.
+/// between the closing `"` and the `:` or `!`.
 fn read_quoted_name(
   s : StringView,
   at : Int32,
@@ -57,9 +57,6 @@ fn read_quoted_name(
   }
   let ending = match s[mark] {
     '!' => {
-      if mark != close + 1 {
-        raise fail(WhitespaceBeforeBang, line, close + 1, mark)
-      }
       if mark + 1 != end {
         let rest = skip_whitespace(s, mark + 1, end)
         raise fail(TextAfterBang, line, rest, end)
@@ -106,7 +103,7 @@ fn read_plain_name(
   } else {
     raise no_ending(s, at, end, line)
   }
-  // Whitespace between the name and its `:` is not in the name.
+  // Whitespace between the name and its `:` or `!` is not in the name.
   let name_to = name_end(s, at, mark, line)
   if s[at] == '[' || s[at] == '{' {
     raise fail(NameStartsWith(substring(s, at, at + 1)), line, at, at + 1)
@@ -124,8 +121,8 @@ fn read_plain_name(
 
 ///|
 /// Where the plain name that starts at `s[at]` ends, when its `:` or `!` is
-/// at `s[mark]`. Whitespace before a `:` is not in the name. Fails if
-/// nothing is left, or if there is whitespace before a `!`.
+/// at `s[mark]`: the whitespace between them is not in the name. Fails if
+/// nothing is left.
 fn name_end(
   s : StringView,
   at : Int32,
@@ -135,9 +132,6 @@ fn name_end(
   let to = trim_end_at(s, at, mark)
   if to == at {
     raise fail(NoNameBefore(substring(s, mark, mark + 1)), line, mark, mark + 1)
-  }
-  if s[mark] == '!' && to != mark {
-    raise fail(WhitespaceBeforeBang, line, to, mark)
   }
   to
 }

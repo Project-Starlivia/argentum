@@ -49,7 +49,6 @@ priv enum ErrorKind {
   NoColonOrBangInPair
   NoNameBefore(String)
   NoPairValue
-  WhitespaceBeforeBang
   WhitespaceInName
   // space
   SpaceIndent
@@ -250,8 +249,6 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
         "no value after `:`",
         Some("inside `{…}`, a name without a value is written `name!`"),
       )
-    WhitespaceBeforeBang =>
-      (NotAnObject, "whitespace before `!`", Some("write `name!`"))
     WhitespaceInName =>
       (
         NotAnObject,

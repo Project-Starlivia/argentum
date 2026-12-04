@@ -99,9 +99,6 @@ fn read_quoted_pair_name(
   if s[mark] == ':' {
     return { text, ending: ValueAt(pair_value_start(s, at, mark, end, line)), }
   }
-  if mark != close + 1 {
-    raise fail(WhitespaceBeforeBang, line, close + 1, mark)
-  }
   let rest = skip_whitespace(s, mark + 1, end)
   if rest < end && s[rest] != ',' && s[rest] != '}' {
     let to = trim_end_at(s, rest + 1, inline_value_end(s, rest, end, '}'))
