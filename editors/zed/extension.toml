@@ -11,5 +11,5 @@ repository = "https://github.com/Project-Starlivia/argentum"
 # written for.
 [grammars.argentum]
 repository = "https://github.com/Project-Starlivia/argentum"
-rev = "9a325e7e082c39a67dcb281e5e24b1346bea8d23"
+rev = "98b183738563a292032160e57527941a79ccc8ef"
 path = "tree-sitter-argentum"
