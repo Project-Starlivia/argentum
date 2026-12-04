@@ -1,0 +1,15 @@
+id = "argentum"
+name = "Argentum"
+description = "Argentum (.ag) support."
+version = "0.1.0"
+schema_version = 1
+authors = ["Project Starlivia"]
+repository = "https://github.com/Project-Starlivia/argentum"
+
+# The grammar is in this repository, in tree-sitter-argentum/. `rev` is a
+# commit that has the generated parser of the grammar the queries here are
+# written for.
+[grammars.argentum]
+repository = "https://github.com/Project-Starlivia/argentum"
+rev = "7afc694d74c6055b20d20e7f902ac6823427bf53"
+path = "tree-sitter-argentum"

@@ -25,3 +25,33 @@ jobs:
         run: |
           moon run tests/list_cases.mbtx
           git diff --exit-code tests/CASES.md
+
+  grammar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tree-sitter-argentum
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: The generated parser is up to date
+        run: |
+          npx tree-sitter generate
+          git diff --exit-code src
+      - run: npx tree-sitter test
+      - name: The grammar agrees with the cases in tests/
+        run: npm run cases
+      - name: The queries of the Zed extension fit the grammar
+        run: |
+          for query in ../editors/zed/languages/argentum/*.scm; do
+            npx tree-sitter query "$query" ../tests/valid/058-sample/input.ag > /dev/null
+          done
+      - name: The Zed extension takes the grammar of this commit
+        run: |
+          rev=$(sed -n 's/^rev = "\(.*\)"$/\1/p' ../editors/zed/extension.toml)
+          git diff --exit-code "$rev" HEAD -- src
