@@ -1,0 +1,170 @@
+================================================================================
+Quoted
+================================================================================
+
+sep: ", "
+empty: ""
+say: "he said \"yes\"\n"
+t: "\t\\\u{41}\u{1F600}\u{10FFFF}"
+k: "true"
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (quoted))
+  (object
+    name: (name)
+    value: (quoted))
+  (object
+    name: (name)
+    value: (quoted
+      (escape)
+      (escape)
+      (escape)))
+  (object
+    name: (name)
+    value: (quoted
+      (escape)
+      (escape)
+      (escape)
+      (escape)
+      (escape)))
+  (object
+    name: (name)
+    value: (quoted)))
+
+================================================================================
+Multi-line quoted
+================================================================================
+
+text: "
+	\"line 1\"
+	line 2
+	"
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (multi_line_quoted
+      (value_line
+        (escape)
+        (escape))
+      (value_line))))
+
+================================================================================
+Multi-line quoted with no value line
+================================================================================
+
+t: "
+	"
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (multi_line_quoted)))
+
+================================================================================
+Blank lines and deeper lines in a multi-line quoted value
+================================================================================
+
+a: "  
+
+	x  
+	  y
+		z
+		
+
+	" 	
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (multi_line_quoted
+      (value_line)
+      (value_line)
+      (value_line))))
+
+================================================================================
+Nothing in a multi-line quoted value is a comment, an object or a list object
+================================================================================
+
+a: "
+	# not a comment
+	b: c
+	- d
+	[x]
+	end!
+	\"
+	"
+b: y
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (multi_line_quoted
+      (value_line)
+      (value_line)
+      (value_line)
+      (value_line)
+      (value_line)
+      (value_line
+        (escape))))
+  (object
+    name: (name)
+    value: (string)))
+
+================================================================================
+Children after a multi-line quoted value
+================================================================================
+
+shop:
+	item: "
+		a
+		b
+		"
+		count: 3
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (nested_objects
+      (object
+        name: (name)
+        value: (multi_line_quoted
+          (value_line)
+          (value_line))
+        children: (nested_objects
+          (object
+            name: (name)
+            value: (number)))))))
+
+================================================================================
+Multi-line quoted with CRLF
+================================================================================
+
+a: "
+	x
+
+	y
+	"
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (multi_line_quoted
+      (value_line)
+      (value_line))))

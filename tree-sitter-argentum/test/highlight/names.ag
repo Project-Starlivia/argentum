@@ -1,0 +1,48 @@
+a:b: 1
+# <- property
+# ^ property
+#  ^ punctuation.delimiter
+#    ^ number
+a!b!
+# <- property
+#^ property
+# ^ property
+#  ^ punctuation.special
+a! : 1
+# <- property
+#^ property
+#  ^ punctuation.delimiter
+#    ^ number
+name  : value
+#  ^ property
+#     ^ punctuation.delimiter
+#       ^ string
+#           ^ string
+closed !
+#    ^ property
+#      ^ punctuation.special
+-x: 1
+# <- property
+#^ property
+# ^ punctuation.delimiter
+"a b": 1
+# <- property
+# ^ property
+#   ^ property
+#    ^ punctuation.delimiter
+#      ^ number
+"a\tb" !
+# ^ string.special
+#  ^ string.special
+#   ^ property
+#      ^ punctuation.special
+a:
+	b: 1
+	# <- property
+	#^ punctuation.delimiter
+	#  ^ number
+	c! : 2
+	# <- property
+	#^ property
+	#  ^ punctuation.delimiter
+	#    ^ number

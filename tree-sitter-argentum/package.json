@@ -1,0 +1,15 @@
+{
+  "name": "tree-sitter-argentum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Argentum grammar for tree-sitter",
+  "license": "MIT",
+  "scripts": {
+    "generate": "tree-sitter generate",
+    "test": "tree-sitter test",
+    "cases": "node test/cases.mjs"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "^0.26.0"
+  }
+}

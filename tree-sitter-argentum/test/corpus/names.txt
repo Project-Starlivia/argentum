@@ -1,0 +1,143 @@
+================================================================================
+Plain names
+================================================================================
+
+runs-on: 1
+$ref: 2
+-x: 3
+2024: 4
+名前: 5
+-: 6
+-!
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)))
+
+================================================================================
+A colon or a bang inside a name
+================================================================================
+
+a:b: 1
+a:b!
+a!b!
+a!: 2
+a!!
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name))
+  (object
+    name: (name))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)))
+
+================================================================================
+Whitespace between a name and its colon or bang
+================================================================================
+
+name  : value
+closed !
+a! : 1
+b!  
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)))
+
+================================================================================
+Quoted names
+================================================================================
+
+"a b": 1
+"flag" !
+"": 2
+"a\"b\u{41}": 3
+"box":
+	"in side": 4
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name
+      (quoted))
+    value: (number))
+  (object
+    name: (name
+      (quoted)))
+  (object
+    name: (name
+      (quoted))
+    value: (number))
+  (object
+    name: (name
+      (quoted
+        (escape)
+        (escape)))
+    value: (number))
+  (object
+    name: (name
+      (quoted))
+    value: (nested_objects
+      (object
+        name: (name
+          (quoted))
+        value: (number)))))
+
+================================================================================
+A blank line before a quoted name
+================================================================================
+
+a: 1
+
+"b": 2
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name
+      (quoted))
+    value: (number)))

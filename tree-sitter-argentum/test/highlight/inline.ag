@@ -1,0 +1,33 @@
+t: [1, true, null, x y, "s"]
+#  ^ punctuation.bracket
+#   ^ number
+#    ^ punctuation.delimiter
+#      ^ constant.builtin
+#            ^ constant.builtin
+#                  ^ string
+#                    ^ string
+#                       ^ string
+#                         ^ string
+#                          ^ punctuation.bracket
+p: {a:b: 1, c!}
+#  ^ punctuation.bracket
+#   ^ property
+#     ^ property
+#      ^ punctuation.delimiter
+#        ^ number
+#           ^ property
+#            ^ punctuation.special
+#             ^ punctuation.bracket
+r: {"k 1": [a], d! : e}
+#   ^ property
+#       ^ property
+#        ^ punctuation.delimiter
+#          ^ punctuation.bracket
+#           ^ string
+#               ^ property
+#                ^ property
+#                  ^ punctuation.delimiter
+#                    ^ string
+l: [text](url)
+#  ^ string
+#            ^ string

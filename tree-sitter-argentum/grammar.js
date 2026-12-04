@@ -1,0 +1,187 @@
+/**
+ * @file Argentum grammar for tree-sitter
+ * @license MIT
+ */
+
+/// <reference types="tree-sitter-cli/dsl" />
+// @ts-check
+
+// The words are those of SPEC.md. What a line is, how deep it is, where a
+// name ends and how a value on a line is written are told by the scanner
+// (src/scanner.c): they depend on the whole line.
+
+const HEX = '[0-9a-fA-F]';
+
+// Four hex digits that are not half of a surrogate pair (D800 to DFFF).
+const NOT_SURROGATE = `([0-9a-cA-CeEfF]${HEX}{3}|[dD][0-7]${HEX}{2})`;
+
+// 1 to 6 hex digits, up to 10FFFF, and not half of a surrogate pair.
+const SCALAR_VALUE = new RegExp([
+  `${HEX}{1,3}`,
+  NOT_SURROGATE,
+  `[1-9a-fA-F]${HEX}{4}`,
+  `0${NOT_SURROGATE}`,
+  `10${HEX}{4}`,
+  `0[1-9a-fA-F]${HEX}{4}`,
+  `00${NOT_SURROGATE}`,
+].join('|'));
+
+module.exports = grammar({
+  name: 'argentum',
+
+  // The order is the order of `TokenType` in src/scanner.c.
+  externals: $ => [
+    $._newline,
+    $._indent,
+    $._dedent,
+    $.comment,
+    $._plain_name,
+    $._name_tail,
+    $._plain_pair_name,
+    $._colon,
+    $._dash_object,
+    $._dash_value,
+    $._line_string,
+    $._line_number,
+    $._line_boolean,
+    $._line_null,
+    $._multi_line_open,
+    $._value_line_break,
+    $._multi_line_close,
+    $._error_sentinel,
+  ],
+
+  // A line break gets here only before a line that starts with a quoted
+  // name. The scanner takes every other one.
+  extras: $ => [/\s/, $.comment],
+
+  rules: {
+    document: $ => repeat(choice($.object, $.list_object)),
+
+    // `name: value`, `name:`, `name!`
+    object: $ => seq(
+      field('name', $.name),
+      choice(
+        seq(
+          alias($._colon, ':'),
+          field('value', $._line_value),
+          $._newline,
+          optional(field('children', $._nested)),
+        ),
+        seq(alias($._colon, ':'), $._newline, field('value', $._nested)),
+        seq('!', $._newline),
+      ),
+    ),
+
+    // `- ` and an object, or `- ` and a value
+    list_object: $ => choice(
+      seq(alias($._dash_object, '-'), $.object),
+      seq(alias($._dash_value, '-'), $.value_object),
+    ),
+
+    value_object: $ => seq(
+      field('value', $._line_value),
+      $._newline,
+      optional(field('children', $._nested)),
+    ),
+
+    // The lines one tab deeper than a line.
+    _nested: $ => seq(
+      $._indent,
+      choice($.nested_objects, $.nested_list),
+      $._dedent,
+    ),
+
+    nested_objects: $ => repeat1($.object),
+
+    nested_list: $ => repeat1($.list_object),
+
+    name: $ => choice(
+      seq($._plain_name, optional($._name_tail)),
+      $.quoted,
+    ),
+
+    // A value on a line: told by its first and its last character together.
+    _line_value: $ => choice(
+      alias($._line_string, $.string),
+      alias($._line_number, $.number),
+      alias($._line_boolean, $.boolean),
+      alias($._line_null, $.null),
+      $.quoted,
+      $.multi_line_quoted,
+      $.inline_list,
+      $.inline_objects,
+    ),
+
+    quoted: $ => seq(
+      '"',
+      repeat(choice($._quoted_text, $.escape)),
+      '"',
+    ),
+
+    multi_line_quoted: $ => seq(
+      alias($._multi_line_open, '"'),
+      repeat1(seq($._value_line_break, optional($.value_line))),
+      alias($._multi_line_close, '"'),
+    ),
+
+    value_line: $ => repeat1(choice($._quoted_text, $.escape)),
+
+    _quoted_text: _ => token.immediate(prec(1, /[^"\\\r\n]+/)),
+
+    // `\u{…}` has 1 to 6 hex digits of a Unicode scalar value.
+    escape: _ => token.immediate(seq(
+      '\\',
+      choice(/["\\nt]/, seq('u{', SCALAR_VALUE, '}')),
+    )),
+
+    inline_list: $ => seq(
+      '[',
+      optional(seq($._inline_value, repeat(seq(',', $._inline_value)))),
+      ']',
+    ),
+
+    inline_objects: $ => seq(
+      '{',
+      optional(seq($.pair, repeat(seq(',', $.pair)))),
+      '}',
+    ),
+
+    // `name: value` or `name!` inside `{…}`
+    pair: $ => seq(
+      field('name', alias($.pair_name, $.name)),
+      choice(
+        seq(alias($._colon, ':'), field('value', $._inline_value)),
+        '!',
+      ),
+    ),
+
+    pair_name: $ => choice(
+      seq($._plain_pair_name, optional($._name_tail)),
+      $.quoted,
+    ),
+
+    // A value inside brackets: told by its first character alone.
+    _inline_value: $ => choice(
+      alias($._inline_number, $.number),
+      alias($._inline_boolean, $.boolean),
+      alias($._inline_null, $.null),
+      alias($._inline_string, $.string),
+      $.quoted,
+      $.inline_list,
+      $.inline_objects,
+    ),
+
+    // A plain value goes up to the next `,` or the closing bracket, without
+    // the whitespace around it. The longest of these four is taken, so
+    // `1 2` and `truer` are strings. Of two that are as long, a word wins
+    // over a pattern, and the number over the string: it is written first.
+    _inline_number: _ => /-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/,
+
+    _inline_boolean: _ => choice('true', 'false'),
+
+    _inline_null: _ => 'null',
+
+    _inline_string: _ => /[^\s,\[\]{}"]([^\r\n,\[\]{}]*[^\s,\[\]{}])?/,
+  },
+});
