@@ -8,32 +8,15 @@ export type Value =
   // The text of the number.
   | { kind: "number"; value: string }
   | { kind: "null" }
-  | { kind: "inline list"; of: Value[] }
-  | { kind: "inline objects"; of: Pair[] };
+  // `[…]`, `{…}`, or the lines nested in `name:`.
+  | { kind: "objects"; of: AgObject[] };
 
-export type Pair = { kind: "pair"; name: string; value: Value };
-
-export type Nested =
-  | { kind: "nested list"; of: ListObject[] }
-  | { kind: "nested objects"; of: NamedObject[] };
-
-/** An object. `list` is true when it is written after `- `. */
-export type NamedObject = {
-  kind: "object";
-  list: boolean;
-  name: string;
-  value: Value | Nested;
-  children: Nested | null;
-};
-
-export type ValueObject = {
-  kind: "value object";
+/** An object. `name` is null for `- value`. */
+export type AgObject = {
+  name: string | null;
   value: Value;
-  children: Nested | null;
+  children: AgObject[] | null;
 };
-
-export type ListObject = NamedObject | ValueObject;
-
 export type Position = { line: number; column: number };
 
 export type Diagnostic = {
@@ -45,7 +28,7 @@ export type Diagnostic = {
   rendered: string;
 };
 
-export type Result = { document: ListObject[] } | { error: Diagnostic };
+export type Result = { document: AgObject[] } | { error: Diagnostic };
 
 export function read(source: string): Result {
   return JSON.parse(readJson(source));

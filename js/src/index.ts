@@ -1,9 +1,8 @@
 // Argentum for TypeScript. The reading and the writing are the MoonBit ones:
 // ../moonbit/bridge.mbt says what `bridge` gives and takes.
 //
-// The types are the ones of ../../src/types.mbt, with `Ag` in front. Two
-// things are not as they are there: what holds things in order has `get` and
-// `getAll`, and a string, a boolean and null are the values of JavaScript.
+// The types are the ones of ../../src/types.mbt, with `Ag` in front. A
+// string, a boolean and null are the values of JavaScript.
 import * as bridge from "./bridge.js";
 
 // ---------------------------------------------------------------- numbers
@@ -69,117 +68,27 @@ export class AgNumber {
 /** A value that is not made of other values. */
 export type AgRawValue = string | boolean | AgNumber | null;
 
-/** A value written with brackets on one line: `[a, b]` or `{a: 1, b: 2}`. */
-export type AgInline = AgInlineList | AgInlineObjects;
-
-/** What is written on a line as its value. */
-export type AgValue = AgRawValue | AgInline;
-
-/** The lines nested in a line, one tab deeper. */
-export type AgNested = AgNestedList | AgNestedObjects;
-
-/** A name and its value, inside `{…}`. */
-export interface AgInlinePair {
-  name: string;
-  value: AgValue;
-}
-
 /**
- * A line with a name.
- *
- * `name: a` has a value on the line, and may have children: the lines nested
- * in it. `name:` has no value on the line: the lines nested in it are its
- * value, and it has no children.
+ * The value of an object: a raw value, or objects. `[a, b]`, `{x: 1}` and the
+ * lines nested in `name:` are objects.
  */
-export type AgObject =
-  | { name: string; value: AgValue; children?: AgNested }
-  | { name: string; value: AgNested; children?: undefined };
+export type AgValue = AgRawValue | AgObject[];
 
-/** `- a`: a line of a list that has no name. */
-export interface AgValueObject {
+/** An object: `name: value`, `name:`, `name!`, or `- value`. */
+export interface AgObject {
+  /**
+   * Not there for `- value`. The `- ` before a name changes nothing:
+   * `- name: a` is the same object as `name: a`.
+   */
+  name?: string;
+  /** What is written on the line. For `name:`, the lines nested in it. */
   value: AgValue;
-  children?: AgNested;
+  /** The lines nested in a line that has its value on it. */
+  children?: AgObject[];
 }
 
-/** A line of a list: `- name: a` or `- a`. An object is the one with a `name`. */
-export type AgListObject = AgObject | AgValueObject;
-
-/**
- * A line at the top of a file. Only there may objects and list objects be
- * written together, so each one says which it is.
- */
-export type AgRootObject = { object: AgObject } | { listObject: AgListObject };
-
-/** Things in the order they are written. It is read with `for…of`. */
-class InOrder<T> implements Iterable<T> {
-  readonly #of: readonly T[];
-
-  constructor(of: Iterable<T> = []) {
-    this.#of = [...of];
-  }
-
-  [Symbol.iterator](): Iterator<T> {
-    return this.#of[Symbol.iterator]();
-  }
-}
-
-/** Things with names, in the order they are written. */
-class Named<T extends { name: string }> extends InOrder<T> {
-  /** The first one with the name. */
-  get(name: string): T | undefined {
-    for (const one of this) if (one.name === name) return one;
-    return undefined;
-  }
-
-  /** Every one with the name, in the order they are written. */
-  getAll(name: string): T[] {
-    return [...this].filter((one) => one.name === name);
-  }
-}
-
-// Each of the four declares a field of its own, so that the types do not take
-// one for another: {…} is not nested objects.
-
-/** `[a, b]` */
-export class AgInlineList extends InOrder<AgValue> {
-  declare protected readonly inlineList: true;
-}
-
-/** `{a: 1, b: 2}` */
-export class AgInlineObjects extends Named<AgInlinePair> {
-  declare protected readonly inlineObjects: true;
-}
-
-/** Nested lines that start with `- `. */
-export class AgNestedList extends InOrder<AgListObject> {
-  declare protected readonly nestedList: true;
-}
-
-/** Nested lines that do not start with `- `. */
-export class AgNestedObjects extends Named<AgObject> {
-  declare protected readonly nestedObjects: true;
-}
-
-/** A file: the lines of its top, in the order they are written. */
-export class AgDocument extends InOrder<AgRootObject> {
-  /** The first object with the name. A list object is not looked at. */
-  get(name: string): AgObject | undefined {
-    for (const root of this) {
-      if ("object" in root && root.object.name === name) return root.object;
-    }
-    return undefined;
-  }
-
-  /** Every object with the name, in the order they are written. */
-  getAll(name: string): AgObject[] {
-    const found: AgObject[] = [];
-    for (const root of this) {
-      if ("object" in root && root.object.name === name) found.push(root.object);
-    }
-    return found;
-  }
-}
-
+/** What a document holds: its objects, in order. */
+export type AgDocument = AgObject[];
 // ---------------------------------------------------------------- errors
 
 /** The kinds of error. They are the codes of the Errors table in SPEC.md. */
@@ -195,7 +104,6 @@ export type AgErrorCode =
   | "inline-junk"
   | "inline-limit"
   | "nested-after-bang"
-  | "nested-mixed"
   | "nested-none"
   | "no-space"
   | "not-an-object"
@@ -257,29 +165,27 @@ export class AgWriteError extends Error {
 
 /** Reads the text of a file. Throws `AgParseError`. */
 export function parse(text: string): AgDocument {
-  const result: { document: WireNested[] } | { error: WireDiagnostic } = JSON.parse(
+  const result: { document: WireObject[] } | { error: WireDiagnostic } = JSON.parse(
     bridge.parse(text),
   );
   if ("error" in result) throw new AgParseError(result.error);
-  return new AgDocument(result.document.flatMap(rootObjectsFromWire));
+  return result.document.map(objectFromWire);
 }
 
 /**
- * Writes the tree as it is: `{…}` stays `{…}`, nested lines stay nested.
- * Throws `AgWriteError`.
+ * Writes a document. A value that is objects is written in brackets when the
+ * line is short, and on nested lines otherwise. Throws `AgWriteError`.
  */
 export function stringify(document: AgDocument): string {
-  const tree = [...document].map(rootObjectToWire);
   const result: { text: string } | { error: string } = JSON.parse(
-    bridge.stringify(JSON.stringify(tree)),
+    bridge.stringify(JSON.stringify(objectsToWire(document))),
   );
   if ("error" in result) throw new AgWriteError(result.error);
   return result.text;
 }
 
 // ---------------------------------------------------------------- the tree as JSON
-// As ../moonbit/tree_json.mbt writes it. There the top of a file is an array
-// of nested things: the lines of one kind that follow each other are one.
+// As ../moonbit/tree_json.mbt writes it.
 
 type WireNumber = { kind: "number"; value: string; double: boolean };
 
@@ -288,18 +194,9 @@ type WireValue =
   | { kind: "boolean"; value: boolean }
   | WireNumber
   | { kind: "null" }
-  | { kind: "inline list"; of: WireValue[] }
-  | { kind: "inline objects"; of: WirePair[] };
+  | { kind: "objects"; of: WireObject[] };
 
-type WirePair = { name: string; value: WireValue };
-
-type WireNested =
-  | { kind: "nested list"; of: WireListObject[] }
-  | { kind: "nested objects"; of: WireObject[] };
-
-type WireObject = { name: string; value: WireValue | WireNested; children: WireNested | null };
-
-type WireListObject = WireObject | { value: WireValue; children: WireNested | null };
+type WireObject = { name: string | null; value: WireValue; children: WireObject[] | null };
 
 type WireDiagnostic = {
   code: AgErrorCode;
@@ -323,49 +220,16 @@ function valueFromWire(wire: WireValue): AgValue {
       return newNumber(wire.value, wire.double);
     case "null":
       return null;
-    case "inline list":
-      return new AgInlineList(wire.of.map(valueFromWire));
-    case "inline objects":
-      return new AgInlineObjects(
-        wire.of.map((pair) => ({ name: pair.name, value: valueFromWire(pair.value) })),
-      );
+    case "objects":
+      return wire.of.map(objectFromWire);
   }
-}
-
-function nestedFromWire(wire: WireNested): AgNested {
-  return wire.kind === "nested list"
-    ? new AgNestedList(wire.of.map(listObjectFromWire))
-    : new AgNestedObjects(wire.of.map(objectFromWire));
-}
-
-function rootObjectsFromWire(wire: WireNested): AgRootObject[] {
-  return wire.kind === "nested list"
-    ? wire.of.map((listObject) => ({ listObject: listObjectFromWire(listObject) }))
-    : wire.of.map((object) => ({ object: objectFromWire(object) }));
-}
-
-function isWireNested(wire: WireValue | WireNested): wire is WireNested {
-  return wire.kind === "nested list" || wire.kind === "nested objects";
 }
 
 function objectFromWire(wire: WireObject): AgObject {
-  if (isWireNested(wire.value)) {
-    return { name: wire.name, value: nestedFromWire(wire.value) };
-  }
   const value = valueFromWire(wire.value);
-  return wire.children === null
-    ? { name: wire.name, value }
-    : { name: wire.name, value, children: nestedFromWire(wire.children) };
-}
-
-function listObjectFromWire(wire: WireListObject): AgListObject {
-  if ("name" in wire) return objectFromWire(wire);
-  const value = valueFromWire(wire.value);
-  return wire.children === null ? { value } : { value, children: nestedFromWire(wire.children) };
-}
-
-function isNested(value: unknown): value is AgNested {
-  return value instanceof AgNestedList || value instanceof AgNestedObjects;
+  const object: AgObject = wire.name === null ? { value } : { name: wire.name, value };
+  if (wire.children !== null) object.children = wire.children.map(objectFromWire);
+  return object;
 }
 
 function valueToWire(value: AgValue): WireValue {
@@ -375,50 +239,25 @@ function valueToWire(value: AgValue): WireValue {
   if (value instanceof AgNumber) {
     return { kind: "number", value: value.toString(), double: value.number !== undefined };
   }
-  if (value instanceof AgInlineList) {
-    return { kind: "inline list", of: [...value].map(valueToWire) };
-  }
-  if (value instanceof AgInlineObjects) {
-    return {
-      kind: "inline objects",
-      of: [...value].map((pair) => ({ name: pair.name, value: valueToWire(pair.value) })),
-    };
-  }
+  if (Array.isArray(value)) return { kind: "objects", of: objectsToWire(value) };
   if (typeof value === "number") {
     throw new TypeError("a number of JavaScript is not a value: make one with AgNumber.fromNumber");
   }
   throw new TypeError("not a value");
 }
 
-function nestedToWire(nested: AgNested): WireNested {
-  if (nested instanceof AgNestedList) {
-    return { kind: "nested list", of: [...nested].map(listObjectToWire) };
-  }
-  if (nested instanceof AgNestedObjects) {
-    return { kind: "nested objects", of: [...nested].map(objectToWire) };
-  }
-  throw new TypeError("not a nested list and not nested objects");
-}
-
-function rootObjectToWire(root: AgRootObject): WireNested {
-  if ("object" in root) return { kind: "nested objects", of: [objectToWire(root.object)] };
-  if ("listObject" in root) {
-    return { kind: "nested list", of: [listObjectToWire(root.listObject)] };
-  }
-  throw new TypeError("not an object and not a list object");
-}
-
-function childrenToWire(children: AgNested | undefined): WireNested | null {
-  return children === undefined ? null : nestedToWire(children);
+function objectsToWire(objects: AgObject[]): WireObject[] {
+  if (!Array.isArray(objects)) throw new TypeError("not an array of objects");
+  return objects.map(objectToWire);
 }
 
 function objectToWire(object: AgObject): WireObject {
-  if (typeof object.name !== "string") throw new TypeError("the name of an object is not a string");
-  const value = isNested(object.value) ? nestedToWire(object.value) : valueToWire(object.value);
-  return { name: object.name, value, children: childrenToWire(object.children) };
-}
-
-function listObjectToWire(listObject: AgListObject): WireListObject {
-  if ("name" in listObject) return objectToWire(listObject);
-  return { value: valueToWire(listObject.value), children: childrenToWire(listObject.children) };
+  if (object.name !== undefined && typeof object.name !== "string") {
+    throw new TypeError("the name of an object is not a string");
+  }
+  return {
+    name: object.name ?? null,
+    value: valueToWire(object.value),
+    children: object.children === undefined ? null : objectsToWire(object.children),
+  };
 }
