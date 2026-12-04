@@ -213,7 +213,12 @@ fn write_value_line(
   l : Line,
   tabs : Int32,
 ) -> Unit raise ParseError {
-  if l.end > 0 {
+  if l.end == 0 {
+    // A blank line: an empty line of the value.
+  } else if l.marks == 0 {
+    // Nothing in it is an escape: it is read as it is written.
+    out.write_view(l.text.unsafe_view(start=tabs, end=l.end))
+  } else {
     write_unescaped(out, l.text, tabs, l.end, l.number, false)
   }
 }

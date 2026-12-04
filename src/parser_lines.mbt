@@ -28,7 +28,7 @@ fn Lines::Lines(text : String) -> Lines {
     number: 0,
     last_depth: -1,
     // No line yet: this one is never looked at.
-    line: { text: "", number: 0, end: 0, depth: 0, next: start, },
+    line: { text: "", number: 0, end: 0, depth: 0, marks: 0, next: start, },
     waiting: false,
   }
 }

@@ -27,6 +27,9 @@ priv struct Line {
   end : Int32
   /// How many tabs it starts with.
   depth : Int32
+  /// How many `\` and `"` it has. Where there is none, the inside of quotes
+  /// is read as it is written.
+  marks : Int32
   /// Where the line after it starts in the whole text. After the last line,
   /// that is past the end of the text.
   next : Int32
@@ -43,32 +46,49 @@ fn Line::read(
   number : Int32,
 ) -> Line raise ParseError {
   let n = text.length()
-  // Where the line stops, and where its content ends: after the last unit
-  // that is not whitespace.
-  let (stop, end) = for i = from, end = from {
+  // The tabs it starts with.
+  let tabs = for i = from {
+    if i < n && text.unsafe_get(i) == '\t' {
+      continue i + 1
+    }
+    break i
+  }
+  // Where the line stops, and how many `\` and `"` it has. Nearly every
+  // unit is a printable ASCII character: a lower-case letter first, then a
+  // space, then the others.
+  let (stop, marks) = for i = tabs, marks = 0 {
     if i >= n {
-      break (i, end)
+      break (i, marks)
     }
     let c = text.unsafe_get(i)
-    // The printable ASCII characters first: nearly every unit is one.
-    if c is ('!'..<='~') {
-      continue i + 1, i + 1
+    if c is (']'..<='~') || c == ' ' || c is ('#'..<='[') {
+      continue i + 1, marks
     }
-    if c is (' ' | '\t') {
-      continue i + 1, end
+    if c is ('"' | '\\') {
+      continue i + 1, marks + 1
+    }
+    if c is ('!' | '\t') {
+      continue i + 1, marks
     }
     if c == '\n' || (c == '\r' && i + 1 < n && text.unsafe_get(i + 1) == '\n') {
-      break (i, end)
+      break (i, marks)
     }
     if c.is_leading_surrogate() &&
       i + 1 < n &&
       text.unsafe_get(i + 1).is_trailing_surrogate() {
-      continue i + 2, i + 2
+      continue i + 2, marks
     }
     if is_unwritable(c) || c.is_surrogate() {
       raise unwritable(c, number, i - from)
     }
-    continue i + 1, i + 1
+    continue i + 1, marks
+  }
+  // Where its content ends: after the last unit that is not whitespace.
+  let end = for i = stop {
+    if i > from && text.unsafe_get(i - 1) is (' ' | '\t') {
+      continue i - 1
+    }
+    break i
   }
   let next = if stop >= n {
     n + 1
@@ -77,12 +97,8 @@ fn Line::read(
   } else {
     stop + 2
   }
-  let depth = for i = from {
-    if i < end && text.unsafe_get(i) == '\t' {
-      continue i + 1
-    }
-    break i - from
-  }
+  // A line of whitespace only has no content, and so no depth.
+  let depth = if end == from { 0 } else { tabs - from }
   // `unsafe_view` only skips a check: it would refuse a line that starts
   // with the second half of a surrogate pair, but that was an error above.
   {
@@ -90,6 +106,7 @@ fn Line::read(
     number,
     end: end - from,
     depth,
+    marks,
     next,
   }
 }
