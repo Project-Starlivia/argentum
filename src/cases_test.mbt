@@ -151,3 +151,90 @@ fn report(failures : Array[String]) -> Unit raise {
     fail("\{failures.length()} failed:\n" + failures.join("\n"))
   }
 }
+
+///|
+test "cases: parse_flat reads tests/valid as the same tree as parse" {
+  let names = case_names("valid")
+  assert_true(names.length() > 0)
+  let failures : Array[String] = []
+  for name in names {
+    let text = read("tests/valid/\{name}/input.ag")
+    let expected = @json.parse(read("tests/valid/\{name}/expected.json"))
+    try @argentum.parse_flat(text) catch {
+      error => failures.push("valid/\{name}: \{error}")
+    } noraise {
+      flat => {
+        let actual = document_json(flat.to_document())
+        if actual != expected {
+          failures.push(
+            "valid/\{name}:\n  expected \{expected.stringify()}\n  actual   \{actual.stringify()}",
+          )
+        }
+      }
+    }
+  }
+  report(failures)
+}
+
+///|
+test "cases: parse_flat gives the same error as parse for tests/invalid" {
+  let names = case_names("invalid")
+  assert_true(names.length() > 0)
+  let failures : Array[String] = []
+  for name in names {
+    let text = read("tests/invalid/\{name}/input.ag")
+    let expected = try @argentum.parse(text) catch {
+      error => "\{error}"
+    } noraise {
+      _ => "read"
+    }
+    let actual = try @argentum.parse_flat(text) catch {
+      error => "\{error}"
+    } noraise {
+      _ => "read"
+    }
+    if actual != expected {
+      failures.push(
+        "invalid/\{name}:\n  parse      \{expected}\n  parse_flat \{actual}",
+      )
+    }
+  }
+  report(failures)
+}
+
+///|
+/// What `parse` and `parse_flat` make of a text, each as one string: the
+/// tree, or the error.
+fn both_read(text : String) -> (String, String) {
+  let tree = try @argentum.parse(text) catch {
+    error => "\{error}"
+  } noraise {
+    document => document_json(document).stringify()
+  }
+  let flat = try @argentum.parse_flat(text) catch {
+    error => "\{error}"
+  } noraise {
+    document => document_json(document.to_document()).stringify()
+  }
+  (tree, flat)
+}
+
+///|
+test "cases: parse_flat and parse agree on every case, cut off at every place" {
+  let failures : Array[String] = []
+  for dir in ["valid", "invalid"] {
+    for name in case_names(dir) {
+      let text = read("tests/\{dir}/\{name}/input.ag")
+      for cut in 0..<=text.length() {
+        let (tree, flat) = both_read(text.unsafe_substring(start=0, end=cut))
+        if tree != flat {
+          failures.push(
+            "\{dir}/\{name}, cut at \{cut}:\n  parse      \{tree}\n  parse_flat \{flat}",
+          )
+          break
+        }
+      }
+    }
+  }
+  report(failures)
+}

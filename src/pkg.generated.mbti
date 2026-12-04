@@ -8,6 +8,8 @@ import {
 // Values
 pub fn parse(String) -> Array[Object] raise ParseError
 
+pub fn parse_flat(String) -> FlatDocument raise ParseError
+
 pub fn stringify(Array[Object]) -> String raise WriteError
 
 // Errors
@@ -58,6 +60,42 @@ pub enum ErrorCode {
 }
 pub fn ErrorCode::to_string(Self) -> String
 pub impl Show for ErrorCode
+
+pub struct FlatDocument {
+  // private fields
+}
+pub fn FlatDocument::objects(Self) -> FlatObjects
+pub fn FlatDocument::to_document(Self) -> Array[Object]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FlatKind {
+  String
+  Boolean
+  Number
+  Null
+  Objects
+}
+
+pub struct FlatObject {
+  // private fields
+}
+pub fn FlatObject::boolean(Self) -> Bool
+pub fn FlatObject::children(Self) -> FlatObjects
+pub fn FlatObject::double(Self) -> Double
+pub fn FlatObject::has_name(Self) -> Bool
+pub fn FlatObject::kind(Self) -> FlatKind
+pub fn FlatObject::name(Self) -> StringView
+pub fn FlatObject::number(Self) -> Number?
+pub fn FlatObject::objects(Self) -> FlatObjects
+pub fn FlatObject::string(Self) -> StringView
+
+pub struct FlatObjects {
+  // private fields
+}
+pub fn FlatObjects::head(Self) -> FlatObject
+pub fn FlatObjects::is_empty(Self) -> Bool
+pub fn FlatObjects::iter(Self) -> Iter[FlatObject]
+pub fn FlatObjects::rest(Self) -> Self
 
 #derive(Eq, @debug.Debug)
 pub enum Number {
