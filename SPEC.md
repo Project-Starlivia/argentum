@@ -228,23 +228,23 @@ So are objects, as inline objects or nested.
 
 | Code | Error | Example |
 |---|---|---|
+| `after-bang` | Text or nested lines after `name!` | `closed! x` |
 | `bad-char` | A character that cannot be written directly | control characters, CR without LF |
+| `bad-escape` | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |
+| `bare-quote` | Unescaped `"` inside quotes | `"yes" and "no"` |
+| `empty-list-object` | Nothing in a list object | a line with only `-` |
+| `inline-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain value or a plain name inside brackets | `[todo] later [done]`, `{a: x{y}` |
+| `inline-empty` | An empty value in an inline list, or an empty pair in inline objects | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
+| `inline-junk` | Text after a quoted value, an inline list, or inline objects | `["a" b]`, `[[1] 2]`, `{a: "x" y}` |
+| `list-object-in-list-object` | A list object directly inside a list object | `- - a`, `- -` |
+| `mixed` | Objects and list objects nested in one line | `name: blue` next to `- red` under `tags:` |
+| `no-nested` | `name:` with nothing nested in it | a line ending with `title:` |
+| `no-space` | No whitespace after `:` or `-` | `name:value`, `-red` |
+| `not-an-object` | Not an object | `a b: 1`; `{a: 1}` as a line; neither `:` nor `!` after the name; `{a, b: 1}`; `{a: }` |
 | `space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
 | `too-deep` | Too deep | two or more tabs deeper than the previous line; tabs on the first line |
 | `too-nested` | Nested beyond the limit | a line with 129 tabs; an inline list 129 deep |
-| `not-an-object` | Not an object | `a b: 1`; `{a: 1}` as a line; neither `:` nor `!` after the name; `{a, b: 1}`; `{a: }` |
-| `no-space` | No whitespace after `:` or `-` | `name:value`, `-red` |
-| `no-nested` | `name:` with nothing nested in it | a line ending with `title:` |
-| `after-bang` | Text or nested lines after `name!` | `closed! x` |
-| `empty-list-object` | Nothing in a list object | a line with only `-` |
-| `list-object-in-list-object` | A list object directly inside a list object | `- - a`, `- -` |
-| `mixed` | Objects and list objects nested in one line | `name: blue` next to `- red` under `tags:` |
 | `unclosed-quote` | Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the document, before the closing `"` |
-| `bare-quote` | Unescaped `"` inside quotes | `"yes" and "no"` |
-| `bad-escape` | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |
-| `inline-empty` | An empty value in an inline list, or an empty pair in inline objects | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
-| `inline-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain value or a plain name inside brackets | `[todo] later [done]`, `{a: x{y}` |
-| `inline-junk` | Text after a quoted value, an inline list, or inline objects | `["a" b]`, `[[1] 2]`, `{a: "x" y}` |
 
 An error has a line number and a code.
 An unclosed multi-line value is reported on the line that has too few tabs,

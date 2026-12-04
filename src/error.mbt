@@ -2,46 +2,46 @@
 /// The kinds of error. They are the codes of the Errors table in SPEC.md.
 #derive(Eq, Debug)
 pub enum ErrorCode {
+  AfterBang
   BadChar
+  BadEscape
+  BareQuote
+  EmptyListObject
+  InlineBracket
+  InlineEmpty
+  InlineJunk
+  ListObjectInListObject
+  Mixed
+  NoNested
+  NoSpace
+  NotAnObject
   Space
   TooDeep
   TooNested
-  NotAnObject
-  NoSpace
-  NoNested
-  AfterBang
-  EmptyListObject
-  ListObjectInListObject
-  Mixed
   UnclosedQuote
-  BareQuote
-  BadEscape
-  InlineEmpty
-  InlineBracket
-  InlineJunk
 }
 
 ///|
 /// The code as SPEC.md writes it, such as `bad-char`.
 pub fn ErrorCode::to_string(self : ErrorCode) -> String {
   match self {
+    AfterBang => "after-bang"
     BadChar => "bad-char"
+    BadEscape => "bad-escape"
+    BareQuote => "bare-quote"
+    EmptyListObject => "empty-list-object"
+    InlineBracket => "inline-bracket"
+    InlineEmpty => "inline-empty"
+    InlineJunk => "inline-junk"
+    ListObjectInListObject => "list-object-in-list-object"
+    Mixed => "mixed"
+    NoNested => "no-nested"
+    NoSpace => "no-space"
+    NotAnObject => "not-an-object"
     Space => "space"
     TooDeep => "too-deep"
     TooNested => "too-nested"
-    NotAnObject => "not-an-object"
-    NoSpace => "no-space"
-    NoNested => "no-nested"
-    AfterBang => "after-bang"
-    EmptyListObject => "empty-list-object"
-    ListObjectInListObject => "list-object-in-list-object"
-    Mixed => "mixed"
     UnclosedQuote => "unclosed-quote"
-    BareQuote => "bare-quote"
-    BadEscape => "bad-escape"
-    InlineEmpty => "inline-empty"
-    InlineBracket => "inline-bracket"
-    InlineJunk => "inline-junk"
   }
 }
 

@@ -38,23 +38,23 @@ pub impl Show for Diagnostic
 
 #derive(Eq, @debug.Debug)
 pub enum ErrorCode {
+  AfterBang
   BadChar
+  BadEscape
+  BareQuote
+  EmptyListObject
+  InlineBracket
+  InlineEmpty
+  InlineJunk
+  ListObjectInListObject
+  Mixed
+  NoNested
+  NoSpace
+  NotAnObject
   Space
   TooDeep
   TooNested
-  NotAnObject
-  NoSpace
-  NoNested
-  AfterBang
-  EmptyListObject
-  ListObjectInListObject
-  Mixed
   UnclosedQuote
-  BareQuote
-  BadEscape
-  InlineEmpty
-  InlineBracket
-  InlineJunk
 }
 pub fn ErrorCode::to_string(Self) -> String
 pub impl Show for ErrorCode
