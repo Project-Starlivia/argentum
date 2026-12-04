@@ -33,7 +33,7 @@ const MAX_NESTING : Int32 = 128
 /// }
 /// ```
 pub fn parse(input : String) -> Document raise ParseError {
-  let lines : Lines = { all: split_lines(input), at: 0, last_depth: -1, }
+  let lines = Lines(input)
   let document : Array[RootObject] = []
   while true {
     guard next_at(lines, 0) is Some((l, kind)) else { break }
@@ -122,7 +122,16 @@ fn next_at(lines : Lines, depth : Int32) -> (Line, LineKind)? raise ParseError {
   if l.depth < depth {
     return None
   }
-  Some((l, read_kind(l.text, depth, l.end, l.number)))
+  // The kind of a line is read once, however often the line is looked at.
+  let kind = match lines.kind {
+    Some(kind) => kind
+    None => {
+      let kind = read_kind(l.text, depth, l.end, l.number)
+      lines.kind = Some(kind)
+      kind
+    }
+  }
+  Some((l, kind))
 }
 
 ///|
