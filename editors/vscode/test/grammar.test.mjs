@@ -135,6 +135,45 @@ test('inline objects: a pair is read as a name and a value', () => {
   ]);
 });
 
+test('an inline list: what is exactly an object is a name and a value', () => {
+  const LIST = 'meta.inline-list';
+  assert.deepEqual(read('- [red, a:b: x: y, "c d"!, e !, 1: [f: 2]]')[0].slice(1), [
+    ['[', `${LIST} punctuation.definition.inline-list.begin`],
+    ['red', `${LIST} string.unquoted`],
+    [',', `${LIST} punctuation.separator.inline-list`],
+    ['a:b', `${LIST} ${NAME}`],
+    [':', `${LIST} ${COLON}`],
+    ['x: y', `${LIST} string.unquoted`],
+    [',', `${LIST} punctuation.separator.inline-list`],
+    ['"c d"', `${LIST} ${NAME}`],
+    ['!', `${LIST} keyword.operator.null`],
+    [',', `${LIST} punctuation.separator.inline-list`],
+    ['e', `${LIST} ${NAME}`],
+    ['!', `${LIST} keyword.operator.null`],
+    [',', `${LIST} punctuation.separator.inline-list`],
+    ['1', `${LIST} ${NAME}`],
+    [':', `${LIST} ${COLON}`],
+    ['[', `${LIST} ${LIST} punctuation.definition.inline-list.begin`],
+    ['f', `${LIST} ${LIST} ${NAME}`],
+    [':', `${LIST} ${LIST} ${COLON}`],
+    ['2', `${LIST} ${LIST} constant.numeric`],
+    [']', `${LIST} ${LIST} punctuation.definition.inline-list.end`],
+    [']', `${LIST} punctuation.definition.inline-list.end`],
+  ]);
+});
+
+test('an inline list: what is not exactly an object is a value', () => {
+  const texts = [
+    'http://example.com', '9:00', 'done!x', 'Hello world!', 'a b: c', '- a', ': x', '!',
+  ];
+  for (const text of texts) {
+    assert.deepEqual(read(`a: [${text}]`)[0][3], [text, 'meta.inline-list string.unquoted'], text);
+  }
+  assert.deepEqual(read('a: ["todo: buy milk"]')[0][4], [
+    'todo: buy milk', 'meta.inline-list string.quoted.double',
+  ]);
+});
+
 test('a line that is not an object has no color', () => {
   for (const line of ['a b: 1', 'name:value', '-red', '{a: 1}', ' # no comment']) {
     assert.deepEqual(read(line)[0], [[line, '']], line);

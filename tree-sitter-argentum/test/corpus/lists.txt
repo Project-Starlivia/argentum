@@ -11,7 +11,7 @@ tags:
 (document
   (object
     name: (name)
-    value: (nested_list
+    value: (nested
       (list_object
         (value_object
           value: (string)))
@@ -37,7 +37,7 @@ l:
 (document
   (object
     name: (name)
-    value: (nested_list
+    value: (nested
       (list_object
         (value_object
           value: (string)))
@@ -51,7 +51,7 @@ l:
       (list_object
         (object
           name: (name)
-          value: (nested_objects
+          value: (nested
             (object
               name: (name)
               value: (number)))))
@@ -59,7 +59,7 @@ l:
         (object
           name: (name)
           value: (string)
-          children: (nested_objects
+          children: (nested
             (object
               name: (name)
               value: (string))))))))
@@ -154,7 +154,7 @@ Names after a dash
     (object
       name: (name
         (quoted))
-      value: (nested_objects
+      value: (nested
         (object
           name: (name)
           value: (number)))))
@@ -210,7 +210,7 @@ A multi-line quoted value object, and its children
       value: (multi_line_quoted
         (value_line)
         (value_line))
-      children: (nested_objects
+      children: (nested
         (object
           name: (name)
           value: (string)))))
@@ -238,16 +238,56 @@ b:
   (list_object
     (value_object
       value: (string)
-      children: (nested_objects
+      children: (nested
         (object
           name: (name)
           value: (number)))))
   (object
     name: (name)
-    value: (nested_list
+    value: (nested
       (list_object
         (value_object
           value: (string)))))
   (list_object
     (value_object
       value: (string))))
+
+================================================================================
+Objects and list objects nested in one line
+================================================================================
+
+a:
+	- b
+	c: 1
+	- d: 2
+e: [x]
+	f: 1
+	- g
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (nested
+      (list_object
+        (value_object
+          value: (string)))
+      (object
+        name: (name)
+        value: (number))
+      (list_object
+        (object
+          name: (name)
+          value: (number)))))
+  (object
+    name: (name)
+    value: (inline_list
+      (string))
+    children: (nested
+      (object
+        name: (name)
+        value: (number))
+      (list_object
+        (value_object
+          value: (string))))))

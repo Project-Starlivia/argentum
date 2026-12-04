@@ -117,7 +117,7 @@ Quoted names
   (object
     name: (name
       (quoted))
-    value: (nested_objects
+    value: (nested
       (object
         name: (name
           (quoted))
