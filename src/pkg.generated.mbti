@@ -40,20 +40,22 @@ pub impl Show for Diagnostic
 pub enum ErrorCode {
   AfterBang
   BadChar
-  BadEscape
-  BareQuote
   EmptyListObject
+  IndentDeep
+  IndentLimit
+  IndentSpace
   InlineBracket
   InlineEmpty
   InlineJunk
-  Mixed
-  NoNested
+  InlineLimit
+  NestedAfterBang
+  NestedMixed
+  NestedNone
   NoSpace
   NotAnObject
-  Space
-  TooDeep
-  TooNested
-  UnclosedQuote
+  QuoteBare
+  QuoteEscape
+  QuoteUnclosed
 }
 pub fn ErrorCode::to_string(Self) -> String
 pub impl Show for ErrorCode

@@ -2,7 +2,7 @@
 /// The error with the line it points at, to show to a person:
 ///
 /// ```text
-/// error[bad-escape]: unknown escape `\U`
+/// error[quote-escape]: unknown escape `\U`
 ///  --> shop.ag:2:11
 ///   |
 /// 2 | 	path: "C:\Users"
