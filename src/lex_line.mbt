@@ -3,69 +3,41 @@
 // Everything the format gives a meaning to is one unit.
 
 ///|
-/// Splits the text into lines. A line break is LF or CRLF; a CR that is not
-/// followed by LF stays in its line. A leading U+FEFF is dropped.
-fn split_lines(text : String) -> Array[StringView] {
+/// The line of `text` that starts at `from`, and where the line after it
+/// starts. A line break is LF or CRLF; a CR that is not followed by LF stays
+/// in its line. After the last line, the next one would start past the end
+/// of the text.
+fn cut_line(text : StringView, from : Int32) -> (StringView, Int32) {
   // `unsafe_view` only skips a check: it would refuse a line that starts
   // with the second half of a surrogate pair. Such a line has to be read, so
-  // that it is reported as an error. `start` and `end` are inside the text.
-  let lines : Array[StringView] = []
+  // that it is reported as an error. `from` and `end` are inside the text.
   let n = text.length()
-  let mut start = if n > 0 && text.at(0) == '\u{FEFF}' { 1 } else { 0 }
-  for i in start..<n {
-    if text.at(i) == '\n' {
-      let end = if i > start && text.at(i - 1) == '\r' { i - 1 } else { i }
-      lines.push(text.unsafe_view(start~, end~))
-      start = i + 1
-    }
-  }
-  lines.push(text.unsafe_view(start~, end=n))
-  lines
-}
-
-///|
-/// Where the content of a line ends: trailing whitespace is ignored.
-fn content_end(s : StringView) -> Int32 {
-  s.trim_end(chars=" \t").length()
-}
-
-///|
-/// How many tabs `s[:end]` starts with: how deep the line is.
-fn leading_tabs(s : StringView, end : Int32) -> Int32 {
-  for depth = 0 {
-    if depth < end && s[depth] == '\t' {
-      continue depth + 1
-    }
-    break depth
-  }
-}
-
-///|
-/// Fails on a character that cannot be written directly, or on half of a
-/// surrogate pair, which is not a character.
-fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
-  let n = s.length()
-  for i = 0 {
+  for i = from {
     if i >= n {
-      break
+      break (text.unsafe_view(start=from, end=n), n + 1)
     }
-    let c = s[i]
-    if is_unwritable(c) && c != '\t' {
-      let kind = match c.to_int() {
-        0xFEFF => LateByteOrderMark
-        0xFFFE | 0xFFFF as code => NotACharacter(code)
-        code => ControlChar(code)
+    if text.unsafe_get(i) == '\n' {
+      let end = if i > from && text.unsafe_get(i - 1) == '\r' {
+        i - 1
+      } else {
+        i
       }
-      raise fail(kind, line, i, i + 1)
-    }
-    if c.is_leading_surrogate() && i + 1 < n && s[i + 1].is_trailing_surrogate() {
-      continue i + 2
-    }
-    if c.is_surrogate() {
-      raise fail(HalfPair(c.to_int()), line, i, i + 1)
+      break (text.unsafe_view(start=from, end~), i + 1)
     }
     continue i + 1
   }
+}
+
+///|
+/// The error for a unit of a line that cannot be written directly, or that
+/// is half of a surrogate pair.
+fn unwritable(c : UInt16, line : Int32, at : Int32) -> ParseError {
+  let kind = match c.to_int() {
+    0xFEFF => LateByteOrderMark
+    0xFFFE | 0xFFFF as code => NotACharacter(code)
+    code => if c.is_surrogate() { HalfPair(code) } else { ControlChar(code) }
+  }
+  fail(kind, line, at, at + 1)
 }
 
 ///|
@@ -81,12 +53,45 @@ priv struct Line {
 }
 
 ///|
-/// Measures a line of the text. Fails on a character that cannot be written
-/// directly.
+/// Measures a line of the text, in one pass over it. Fails on a character
+/// that cannot be written directly, or on half of a surrogate pair, which is
+/// not a character.
 fn Line::read(text : StringView, number : Int32) -> Line raise ParseError {
-  check_chars(text, number)
-  let end = content_end(text)
-  { text, number, end, depth: leading_tabs(text, end), }
+  let n = text.length()
+  // Where the content ends: after the last unit that is not whitespace.
+  let mut end = 0
+  for i = 0 {
+    if i >= n {
+      break
+    }
+    let c = text.unsafe_get(i)
+    // The printable ASCII characters first: nearly every unit is one.
+    if c is ('!'..<='~') {
+      end = i + 1
+      continue i + 1
+    }
+    if c is (' ' | '\t') {
+      continue i + 1
+    }
+    if c.is_leading_surrogate() &&
+      i + 1 < n &&
+      text.unsafe_get(i + 1).is_trailing_surrogate() {
+      end = i + 2
+      continue i + 2
+    }
+    if is_unwritable(c) || c.is_surrogate() {
+      raise unwritable(c, number, i)
+    }
+    end = i + 1
+    continue i + 1
+  }
+  let depth = for depth = 0 {
+    if depth < end && text.unsafe_get(depth) == '\t' {
+      continue depth + 1
+    }
+    break depth
+  }
+  { text, number, end, depth, }
 }
 
 ///|
