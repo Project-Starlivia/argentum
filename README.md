@@ -7,6 +7,8 @@
 Argentum is a simple data format built to make structure easy to see.
 The file extension is `.ag`.
 
+> [!WARNING]
+> Argentum is in beta. Breaking changes may be made without notice.
 
 ## Sample
 
