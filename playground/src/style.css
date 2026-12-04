@@ -1,0 +1,205 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --panel: #f5f5f4;
+  --line: #d6d3d1;
+  --text: #1c1917;
+  --dim: #78716c;
+  --name: #005cc5;
+  --string: #0a7d33;
+  --constant: #b3540a;
+  --error: #b91c1c;
+  --error-bg: #fef2f2;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e1e;
+    --panel: #252526;
+    --line: #3f3f46;
+    --text: #e7e5e4;
+    --dim: #a8a29e;
+    --name: #79c0ff;
+    --string: #a5d6a7;
+    --constant: #ffab70;
+    --error: #fca5a5;
+    --error-bg: #3b1f1f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+header a {
+  margin-left: auto;
+  color: inherit;
+}
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#source {
+  border-right: 1px solid var(--line);
+}
+
+#editor {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#editor .cm-editor {
+  height: 100%;
+}
+
+#editor .cm-gutters {
+  border-right-color: var(--line);
+  background: var(--panel);
+  color: var(--dim);
+}
+
+#editor .cm-scroller {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+#error {
+  max-height: 40%;
+  overflow: auto;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#error.ok {
+  color: var(--dim);
+}
+
+#error.error {
+  background: var(--error-bg);
+}
+
+#error .code {
+  font-weight: 600;
+  color: var(--error);
+}
+
+#error button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#error .help {
+  margin-top: 4px;
+}
+
+pre,
+code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  tab-size: 4;
+}
+
+pre {
+  margin: 8px 0 0;
+  overflow-x: auto;
+}
+
+h2 {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: normal;
+}
+
+#json {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+  padding: 8px 16px;
+}
+
+.json-key {
+  color: var(--name);
+}
+
+.json-string {
+  color: var(--string);
+}
+
+.json-number,
+.json-boolean,
+.json-null {
+  color: var(--constant);
+}
+
+.json-punctuation {
+  color: var(--dim);
+}
+
+.stale {
+  opacity: 0.4;
+}
+
+/* Narrow screens: the editor above, the result below. */
+@media (max-width: 768px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  #source {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
