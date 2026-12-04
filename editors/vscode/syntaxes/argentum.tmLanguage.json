@@ -376,7 +376,7 @@
                   "name": "punctuation.separator.key-value.argentum"
                 }
               },
-              "end": "(?=[,\\]])|$",
+              "end": "(?=[,\\]}])|$",
               "patterns": [
                 {
                   "include": "#inline-value"
@@ -384,7 +384,7 @@
               ]
             },
             {
-              "match": "(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*[,\\]])",
+              "match": "(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*[,\\]}])",
               "captures": {
                 "1": {
                   "name": "support.type.property-name.argentum",
@@ -409,7 +409,7 @@
                   "name": "punctuation.separator.key-value.argentum"
                 }
               },
-              "end": "(?=[,\\]])|$",
+              "end": "(?=[,\\]}])|$",
               "patterns": [
                 {
                   "include": "#inline-value"
@@ -417,7 +417,7 @@
               ]
             },
             {
-              "match": "([^ \\t\\r\\n,\\[\\]{}\"][^ \\t\\r\\n,\\[\\]{}]*?)[ \\t]*(!)(?=[ \\t]*[,\\]])",
+              "match": "([^ \\t\\r\\n,\\[\\]{}\"][^ \\t\\r\\n,\\[\\]{}]*?)[ \\t]*(!)(?=[ \\t]*[,\\]}])",
               "captures": {
                 "1": {
                   "name": "support.type.property-name.argentum"
@@ -466,7 +466,7 @@
                   "name": "punctuation.separator.key-value.argentum"
                 }
               },
-              "end": "(?=[,}])|$",
+              "end": "(?=[,\\]}])|$",
               "patterns": [
                 {
                   "include": "#inline-value"
@@ -474,7 +474,7 @@
               ]
             },
             {
-              "match": "(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*[,}])",
+              "match": "(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*[,\\]}])",
               "captures": {
                 "1": {
                   "name": "support.type.property-name.argentum",
@@ -499,7 +499,7 @@
                   "name": "punctuation.separator.key-value.argentum"
                 }
               },
-              "end": "(?=[,}])|$",
+              "end": "(?=[,\\]}])|$",
               "patterns": [
                 {
                   "include": "#inline-value"
@@ -507,7 +507,7 @@
               ]
             },
             {
-              "match": "([^ \\t\\r\\n,\\[\\]{}\"][^ \\t\\r\\n,\\[\\]{}]*?)[ \\t]*(!)(?=[ \\t]*[,}])",
+              "match": "([^ \\t\\r\\n,\\[\\]{}\"][^ \\t\\r\\n,\\[\\]{}]*?)[ \\t]*(!)(?=[ \\t]*[,\\]}])",
               "captures": {
                 "1": {
                   "name": "support.type.property-name.argentum"
@@ -593,7 +593,7 @@
                   "name": "punctuation.separator.key-value.argentum"
                 }
               },
-              "end": "(?=[,\\]])|$",
+              "end": "(?=[,\\]}])|$",
               "patterns": [
                 {
                   "include": "#inline-value"
@@ -601,7 +601,7 @@
               ]
             },
             {
-              "match": "(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*[,\\]])",
+              "match": "(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*[,\\]}])",
               "captures": {
                 "1": {
                   "name": "support.type.property-name.argentum",
@@ -626,7 +626,7 @@
                   "name": "punctuation.separator.key-value.argentum"
                 }
               },
-              "end": "(?=[,\\]])|$",
+              "end": "(?=[,\\]}])|$",
               "patterns": [
                 {
                   "include": "#inline-value"
@@ -634,7 +634,7 @@
               ]
             },
             {
-              "match": "([^ \\t\\r\\n,\\[\\]{}\"][^ \\t\\r\\n,\\[\\]{}]*?)[ \\t]*(!)(?=[ \\t]*[,\\]])",
+              "match": "([^ \\t\\r\\n,\\[\\]{}\"][^ \\t\\r\\n,\\[\\]{}]*?)[ \\t]*(!)(?=[ \\t]*[,\\]}])",
               "captures": {
                 "1": {
                   "name": "support.type.property-name.argentum"
@@ -683,7 +683,7 @@
                   "name": "punctuation.separator.key-value.argentum"
                 }
               },
-              "end": "(?=[,}])|$",
+              "end": "(?=[,\\]}])|$",
               "patterns": [
                 {
                   "include": "#inline-value"
@@ -691,7 +691,7 @@
               ]
             },
             {
-              "match": "(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*[,}])",
+              "match": "(\"(?:[^\"\\\\\\r\\n]|\\\\.)*\")[ \\t]*(!)(?=[ \\t]*[,\\]}])",
               "captures": {
                 "1": {
                   "name": "support.type.property-name.argentum",
@@ -716,7 +716,7 @@
                   "name": "punctuation.separator.key-value.argentum"
                 }
               },
-              "end": "(?=[,}])|$",
+              "end": "(?=[,\\]}])|$",
               "patterns": [
                 {
                   "include": "#inline-value"
@@ -724,7 +724,7 @@
               ]
             },
             {
-              "match": "([^ \\t\\r\\n,\\[\\]{}\"][^ \\t\\r\\n,\\[\\]{}]*?)[ \\t]*(!)(?=[ \\t]*[,}])",
+              "match": "([^ \\t\\r\\n,\\[\\]{}\"][^ \\t\\r\\n,\\[\\]{}]*?)[ \\t]*(!)(?=[ \\t]*[,\\]}])",
               "captures": {
                 "1": {
                   "name": "support.type.property-name.argentum"

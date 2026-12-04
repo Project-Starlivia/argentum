@@ -502,96 +502,12 @@
       "type": "CHOICE",
       "members": [
         {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "list_pair"
-          },
-          "named": true,
-          "value": "pair"
+          "type": "SYMBOL",
+          "name": "pair"
         },
         {
           "type": "SYMBOL",
           "name": "_inline_value"
-        }
-      ]
-    },
-    "list_pair": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
-              "name": "list_name"
-            },
-            "named": true,
-            "value": "name"
-          }
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_colon"
-                  },
-                  "named": false,
-                  "value": ":"
-                },
-                {
-                  "type": "FIELD",
-                  "name": "value",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_inline_value"
-                  }
-                }
-              ]
-            },
-            {
-              "type": "STRING",
-              "value": "!"
-            }
-          ]
-        }
-      ]
-    },
-    "list_name": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "_plain_list_name"
-            },
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "_name_tail"
-                },
-                {
-                  "type": "BLANK"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "SYMBOL",
-          "name": "quoted"
         }
       ]
     },
@@ -839,10 +755,6 @@
     {
       "type": "SYMBOL",
       "name": "_plain_pair_name"
-    },
-    {
-      "type": "SYMBOL",
-      "name": "_plain_list_name"
     },
     {
       "type": "SYMBOL",

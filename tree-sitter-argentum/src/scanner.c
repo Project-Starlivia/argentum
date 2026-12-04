@@ -10,9 +10,7 @@
 //   together, and what a plain one is read as.
 // - A multi-line quoted value: its lines, and the line that closes it.
 //
-// Inside brackets the grammar reads by itself, except for a plain name: that
-// of a pair in `{…}`, and that of an object in `[…]`, where what is not
-// exactly an object is a value.
+// Inside brackets the grammar reads by itself, except for a plain name.
 
 #include "tree_sitter/parser.h"
 
@@ -29,7 +27,6 @@ enum TokenType {
   PLAIN_NAME,
   NAME_TAIL,
   PLAIN_PAIR_NAME,
-  PLAIN_LIST_NAME,
   COLON,
   DASH_OBJECT,
   DASH_VALUE,
@@ -74,6 +71,13 @@ static inline bool at_line_break(TSLexer *lexer) {
 
 static inline bool at_line_end(TSLexer *lexer) {
   return at_line_break(lexer) || lexer->eof(lexer);
+}
+
+// Where an object ends: at the end of the line, and inside brackets (`pair`)
+// at `,` or a closing bracket too.
+static inline bool at_object_end(TSLexer *lexer, bool pair) {
+  int32_t c = lexer->lookahead;
+  return at_line_end(lexer) || (pair && (c == ',' || c == ']' || c == '}'));
 }
 
 static inline bool accept(TSLexer *lexer, enum TokenType type) {
@@ -196,29 +200,23 @@ static bool is_word(const char *word, uint32_t length, const char *expected) {
 // is here is not `name: …`, `name:` or `name!`. The token ends where the
 // name ends; `length` is how much of the name is already taken.
 //
-// `closer` is 0 on a line. Inside brackets it is the bracket that closes
-// them, `}` or `]`: the name ends at `,` or the closer too, and has no
-// bracket in it. A `:` right before `,` or the closer ends the name as well:
-// no value follows it, and the grammar sees the error.
+// `pair` says the name is inside brackets: it ends at `,` or a closing
+// bracket too, and has no bracket in it. A `:` right before one of them ends
+// the name as well: no value follows it, and the grammar sees the error.
 // `look` says nothing is marked: the name is only looked at.
-static bool scan_plain_name(Scanner *scanner, TSLexer *lexer, int32_t closer,
+static bool scan_plain_name(Scanner *scanner, TSLexer *lexer, bool pair,
                             bool look, uint32_t length) {
-  bool pair = closer != 0;
   // Whether the last character taken is `!`. The end of the token is then
   // marked before it.
   bool bang = false;
   for (;;) {
     int32_t c = lexer->lookahead;
-    if (is_whitespace(c) || at_line_end(lexer)) break;
-    if (pair) {
-      if (c == ',' || c == closer) break;
-      if (c == '[' || c == ']' || c == '{' || c == '}') return false;
-    }
+    if (is_whitespace(c) || at_object_end(lexer, pair)) break;
+    if (pair && (c == '[' || c == '{')) return false;
     if (c == ':') {
       if (!look) lexer->mark_end(lexer);
       advance(lexer);
-      if (is_whitespace(lexer->lookahead) || at_line_end(lexer) ||
-          (pair && (lexer->lookahead == ',' || lexer->lookahead == closer))) {
+      if (is_whitespace(lexer->lookahead) || at_object_end(lexer, pair)) {
         return length > 0;
       }
       length++;
@@ -239,19 +237,15 @@ static bool scan_plain_name(Scanner *scanner, TSLexer *lexer, int32_t closer,
   if (length == 0) return false;
   if (!is_whitespace(lexer->lookahead)) {
     // The line or the pair ends here: `name!`.
-    if (pair && at_line_end(lexer)) return false;
     return bang && length >= 2;
   }
   // Whitespace, and then the `:` or the `!`, or the end after a `!`.
   if (!bang && !look) lexer->mark_end(lexer);
   while (is_whitespace(lexer->lookahead)) advance(lexer);
-  bool ended = pair ? (lexer->lookahead == ',' || lexer->lookahead == closer)
-                    : at_line_end(lexer);
-  if (bang && ended) return length >= 2;
+  if (bang && at_object_end(lexer, pair)) return length >= 2;
   if (lexer->lookahead == ':') {
     advance(lexer);
-    if (!is_whitespace(lexer->lookahead) && !at_line_end(lexer) &&
-        !(pair && (lexer->lookahead == ',' || lexer->lookahead == closer))) {
+    if (!is_whitespace(lexer->lookahead) && !at_object_end(lexer, pair)) {
       return false;
     }
     // `a! : 1`: the `!` is in the name, and it is the next token.
@@ -262,43 +256,27 @@ static bool scan_plain_name(Scanner *scanner, TSLexer *lexer, int32_t closer,
   if (lexer->lookahead == '!') {
     advance(lexer);
     while (is_whitespace(lexer->lookahead)) advance(lexer);
-    return pair ? (lexer->lookahead == ',' || lexer->lookahead == closer)
-                : at_line_end(lexer);
+    return at_object_end(lexer, pair);
   }
   return false;
 }
 
-// What is here is not a name. The rest of the line, or of the pair, is a
-// token the grammar has no place for: an error. Without it, the parser
-// could go on as if a name were there.
-static bool reject(TSLexer *lexer, bool pair) {
-  while (!at_line_end(lexer) &&
-         !(pair && (lexer->lookahead == ',' || lexer->lookahead == '}'))) {
-    advance(lexer);
-  }
+// What is here is not a name. The rest of the line is a token the grammar
+// has no place for: an error. Without it, the parser could go on as if a
+// name were there.
+static bool reject(TSLexer *lexer) {
+  while (!at_line_end(lexer)) advance(lexer);
   lexer->mark_end(lexer);
   return accept(lexer, ERROR_SENTINEL);
 }
 
-// Reads a plain name, or what is there instead of one. `pair` says the name
-// is inside `{…}`.
-static bool scan_name(Scanner *scanner, TSLexer *lexer, bool pair,
-                      uint32_t length) {
-  if (scan_plain_name(scanner, lexer, pair ? '}' : 0, false, length)) {
-    return accept(lexer, pair ? PLAIN_PAIR_NAME : PLAIN_NAME);
+// Reads the plain name of a line, or what is there instead of one.
+static bool scan_name(Scanner *scanner, TSLexer *lexer, uint32_t length) {
+  if (scan_plain_name(scanner, lexer, false, false, length)) {
+    return accept(lexer, PLAIN_NAME);
   }
   scanner->name_tail = false;
-  return reject(lexer, pair);
-}
-
-// Reads the plain name of an object inside `[…]`. `false` if what is here
-// is not exactly an object: it is a value, and the grammar reads it.
-static bool scan_list_name(Scanner *scanner, TSLexer *lexer) {
-  if (scan_plain_name(scanner, lexer, ']', false, 0)) {
-    return accept(lexer, PLAIN_LIST_NAME);
-  }
-  scanner->name_tail = false;
-  return false;
+  return reject(lexer);
 }
 
 // Whether what follows `- ` and starts with `"` is exactly an object with a
@@ -352,7 +330,7 @@ static bool scan_dash(Scanner *scanner, TSLexer *lexer) {
     object = look_quoted_name(lexer);
   } else if (lexer->lookahead != '[' && lexer->lookahead != '{' &&
              !at_line_end(lexer)) {
-    object = scan_plain_name(scanner, lexer, 0, true, 0);
+    object = scan_plain_name(scanner, lexer, false, true, 0);
   }
   return accept(lexer, object ? DASH_OBJECT : DASH_VALUE);
 }
@@ -539,14 +517,14 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer) {
         return scan_dash(scanner, lexer);
       }
       // `-x: 1`: a name.
-      return scan_name(scanner, lexer, false, 1);
+      return scan_name(scanner, lexer, 1);
     }
     // A quoted name is read by the grammar.
     if (lexer->lookahead == '"') return false;
     if (lexer->lookahead == '[' || lexer->lookahead == '{') {
-      return reject(lexer, false);
+      return reject(lexer);
     }
-    return scan_name(scanner, lexer, false, 0);
+    return scan_name(scanner, lexer, 0);
   }
 }
 
@@ -565,16 +543,16 @@ static bool scan_in_line(Scanner *scanner, TSLexer *lexer, const bool *valid,
   if (valid[PLAIN_NAME]) {
     // After `- `, where an object follows.
     if (c == '"') return false;
-    return scan_name(scanner, lexer, false, 0);
+    return scan_name(scanner, lexer, 0);
   }
   if (valid[PLAIN_PAIR_NAME]) {
-    if (c == '"' || c == ',' || c == '}') return false;
-    return scan_name(scanner, lexer, true, 0);
-  }
-  if (valid[PLAIN_LIST_NAME]) {
-    // A quoted name, a quoted value and brackets are read by the grammar.
-    if (c == '"' || c == ',' || c == '[' || c == ']' || c == '{') return false;
-    return scan_list_name(scanner, lexer);
+    // What is not exactly `name: …` or `name!` is left to the grammar: a
+    // value in `[…]`, and an error in `{…}`.
+    if (c != '"' && scan_plain_name(scanner, lexer, true, false, 0)) {
+      return accept(lexer, PLAIN_PAIR_NAME);
+    }
+    scanner->name_tail = false;
+    return false;
   }
   if (valid[COLON] && c == ':') {
     advance(lexer);

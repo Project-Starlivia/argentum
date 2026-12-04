@@ -38,7 +38,6 @@ module.exports = grammar({
     $._plain_name,
     $._name_tail,
     $._plain_pair_name,
-    $._plain_list_name,
     $._colon,
     $._dash_object,
     $._dash_value,
@@ -140,24 +139,7 @@ module.exports = grammar({
     ),
 
     // What follows `- ` on a line, inside `[…]`: an object or a value.
-    _inline_list_object: $ => choice(
-      alias($.list_pair, $.pair),
-      $._inline_value,
-    ),
-
-    // `name: value` or `name!` inside `[…]`
-    list_pair: $ => seq(
-      field('name', alias($.list_name, $.name)),
-      choice(
-        seq(alias($._colon, ':'), field('value', $._inline_value)),
-        '!',
-      ),
-    ),
-
-    list_name: $ => choice(
-      seq($._plain_list_name, optional($._name_tail)),
-      $.quoted,
-    ),
+    _inline_list_object: $ => choice($.pair, $._inline_value),
 
     inline_objects: $ => seq(
       '{',
@@ -165,7 +147,7 @@ module.exports = grammar({
       '}',
     ),
 
-    // `name: value` or `name!` inside `{…}`
+    // `name: value` or `name!` inside brackets
     pair: $ => seq(
       field('name', alias($.pair_name, $.name)),
       choice(
