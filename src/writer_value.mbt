@@ -15,7 +15,7 @@ fn write_value(
     Raw(Boolean(flag)) => out.write_string(if flag { "true" } else { "false" })
     Raw(Null) => out.write_string("null")
     Raw(Number(number)) => out.write_string(number.to_string())
-    Inline(inline) => write_inline(out, inline, 1)
+    Objects(objects) => write_inline(out, objects, 1)
   }
 }
 

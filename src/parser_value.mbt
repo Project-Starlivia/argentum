@@ -22,9 +22,9 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
     Plain => read_plain(s.unsafe_view(start~, end=l.end))
     Inline => {
       let inside = Inside::{ s, end: l.end, line: l.number, at: start, }
-      let inline = read_inline(inside, 1)
+      let objects = read_inline(inside, 1)
       check_inline_ends_line(s, start, inside.at, l.end, l.number)
-      Inline(inline)
+      Objects(objects)
     }
   }
 }

@@ -8,10 +8,9 @@
 const MAX_NESTING : Int32 = 128
 
 ///|
-/// Reads the text of a file: its lines without a tab, in order, each with
-/// what is below it.
+/// Reads the text of a file: its objects without a tab, in order, each with
+/// what is nested in it.
 ///
-/// At the top level, objects and list objects can follow each other.
 /// A file without lines is an empty document.
 ///
 /// Turning the bytes of a file into text is left to the caller: decode them as
@@ -25,75 +24,38 @@ const MAX_NESTING : Int32 = 128
 ///   assert_true(
 ///     document
 ///     is [
-///       Object(Value(name="name", value=Raw(String("Argentum")), children=None)),
-///       Object(Value(name="tags", value=Inline(List([_, _])), children=None)),
-///       ListObject(ValueObject(value=Raw(Number(_)), children=None)),
+///       { name: Some("name"), value: Raw(String("Argentum")), children: None, },
+///       { name: Some("tags"), value: Objects([_, _]), children: None, },
+///       { name: None, value: Raw(Number(_)), children: None, },
 ///     ],
 ///   )
 /// }
 /// ```
 pub fn parse(input : String) -> Document raise ParseError {
   let lines = Lines(input)
-  let document : Array[RootObject] = []
-  while true {
-    guard next_at(lines, 0) is Some(kind) else { break }
-    document.push(
-      match kind {
-        Object => Object(read_object(lines))
-        ListObject => ListObject(read_list_object(lines))
-      },
-    )
-  }
-  document
+  read_objects(lines, 0)
 }
 
 ///|
 /// Reads what is nested in a line: the lines that are `depth` tabs deep.
-/// `None` if no line is that deep. The lines are all of one kind.
-fn read_nested(lines : Lines, depth : Int32) -> Nested? raise ParseError {
-  // The first line says which kind they are.
-  guard next_at(lines, depth) is Some(first) else { return None }
-  let nested : Nested = match first {
-    Object => Objects(read_objects(lines, depth))
-    ListObject => List(read_list_objects(lines, depth))
-  }
-  // A line that is still this deep is of the other kind.
-  if next_at(lines, depth) is Some(kind) {
-    let l = lines.line
-    check_line(l, kind)
-    raise fail(
-      if kind is Object {
-        ObjectAmongListObjects
-      } else {
-        ListObjectAmongObjects
-      },
-      l.number,
-      depth,
-      l.end,
-    )
-  }
-  Some(nested)
+/// `None` if no line is that deep.
+fn read_nested(lines : Lines, depth : Int32) -> Array[Object]? raise ParseError {
+  guard next_at(lines, depth) is Some(_) else { return None }
+  Some(read_objects(lines, depth))
 }
 
 ///|
-/// Reads objects, for as long as the next line that deep is one.
+/// Reads objects, for as long as the next line is `depth` tabs deep. Objects
+/// and list objects can follow each other.
 fn read_objects(lines : Lines, depth : Int32) -> Array[Object] raise ParseError {
   let all : Array[Object] = []
-  while next_at(lines, depth) is Some(Object) {
-    all.push(read_object(lines))
-  }
-  all
-}
-
-///|
-/// Reads list objects, for as long as the next line that deep is one.
-fn read_list_objects(
-  lines : Lines,
-  depth : Int32,
-) -> Array[ListObject] raise ParseError {
-  let all : Array[ListObject] = []
-  while next_at(lines, depth) is Some(ListObject) {
-    all.push(read_list_object(lines))
+  while next_at(lines, depth) is Some(kind) {
+    all.push(
+      match kind {
+        Object => read_object(lines)
+        ListObject => read_list_object(lines)
+      },
+    )
   }
   all
 }
@@ -139,7 +101,7 @@ fn read_object(lines : Lines) -> Object raise ParseError {
 ///|
 /// Takes the line that `next_at` showed, which is a list object, and reads
 /// it, with what is nested in it.
-fn read_list_object(lines : Lines) -> ListObject raise ParseError {
+fn read_list_object(lines : Lines) -> Object raise ParseError {
   let l = lines.line
   let at = after_dash(l.text, l.depth, l.end)
   // What follows `- ` is an object only if all of it reads as one.
@@ -148,13 +110,13 @@ fn read_list_object(lines : Lines) -> ListObject raise ParseError {
     try read_name(l.text, at, l.end, 0) catch {
       _ => ()
     } noraise {
-      name => return Object(read_named(lines, l, name))
+      name => return read_named(lines, l, name)
     }
   }
   lines.take(l.depth)
   let value = read_value(lines, l, at)
   let children = read_nested(lines, l.depth + 1)
-  ValueObject(value~, children~)
+  { name: None, value, children, }
 }
 
 ///|
@@ -170,18 +132,18 @@ fn read_named(lines : Lines, l : Line, name : Name) -> Object raise ParseError {
         check_line(nested, kind)
         raise fail(LineBelowBang, nested.number, l.depth + 1, nested.end)
       }
-      Value(name~, value=null_value, children=None)
+      { name: Some(name), value: null_value, children: None, }
     }
     Nested => {
-      guard read_nested(lines, l.depth + 1) is Some(value) else {
+      guard read_nested(lines, l.depth + 1) is Some(nested) else {
         raise fail(NothingNested(name), l.number, from, to)
       }
-      Nested(name~, value~)
+      { name: Some(name), value: Objects(nested), children: None, }
     }
     Value => {
       let value = read_value(lines, l, start)
       let children = read_nested(lines, l.depth + 1)
-      Value(name~, value~, children~)
+      { name: Some(name), value, children, }
     }
   }
 }

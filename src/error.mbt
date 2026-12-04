@@ -13,7 +13,6 @@ pub enum ErrorCode {
   InlineJunk
   InlineLimit
   NestedAfterBang
-  NestedMixed
   NestedNone
   NoSpace
   NotAnObject
@@ -37,7 +36,6 @@ pub fn ErrorCode::to_string(self : ErrorCode) -> String {
     InlineJunk => "inline-junk"
     InlineLimit => "inline-limit"
     NestedAfterBang => "nested-after-bang"
-    NestedMixed => "nested-mixed"
     NestedNone => "nested-none"
     NoSpace => "no-space"
     NotAnObject => "not-an-object"

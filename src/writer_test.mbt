@@ -18,25 +18,25 @@ fn written(value : String) -> @argentum.Value {
 ///|
 /// `name: 1`
 fn one(name : String) -> @argentum.Object {
-  Value(name~, value=number(1), children=None)
+  { name: Some(name), value: number(1), children: None, }
 }
 
 ///|
 /// `name: value`
-fn line(name : String, value : @argentum.Value) -> @argentum.RootObject {
-  Object(Value(name~, value~, children=None))
+fn line(name : String, value : @argentum.Value) -> @argentum.Object {
+  { name: Some(name), value, children: None, }
 }
 
 ///|
 /// `name!`
 fn flag(name : String) -> @argentum.Object {
-  Value(name~, value=Raw(Null), children=None)
+  { name: Some(name), value: Raw(Null), children: None, }
 }
 
 ///|
 /// `- value`
-fn value_object(value : @argentum.Value) -> @argentum.RootObject {
-  ListObject(ValueObject(value~, children=None))
+fn value_object(value : @argentum.Value) -> @argentum.Object {
+  { name: None, value, children: None, }
 }
 
 ///|
@@ -49,16 +49,20 @@ fn message(document : @argentum.Document) -> String {
 }
 
 ///|
+/// `- value`, with the objects of a value.
+fn objects(all : Array[@argentum.Object]) -> @argentum.Value {
+  Objects(all)
+}
+
+///|
 test "stringify: a name without whitespace is written as it is" {
   let names = [
     "abc", "2024", "名前", "a-b", "a_b", "$ref", "-x", "-", "a:b", "a:", "a!",
     "a\"b",
   ]
   let document : @argentum.Document = [
-    ..names.map(name => @argentum.RootObject::Object(one(name))),
-    ..["c++", "a:", "a!", "-"].map(name => {
-      @argentum.RootObject::Object(flag(name))
-    }),
+    ..names.map(one),
+    ..["c++", "a:", "a!", "-"].map(flag),
   ]
   inspect(
     @argentum.stringify(document),
@@ -87,12 +91,7 @@ test "stringify: a name without whitespace is written as it is" {
 ///|
 test "stringify: any other name is quoted" {
   let names = ["", "a b", "a\tb", "a\"b\\c\nd\te", "\"a", "#a", "[a]", "{a}"]
-  let document : @argentum.Document = [
-    ..names.map(name => @argentum.RootObject::Object(one(name))),
-    Object(flag("")),
-    ListObject(Object(one("x y"))),
-    ListObject(Object(one(""))),
-  ]
+  let document : @argentum.Document = [..names.map(one), flag("")]
   inspect(
     @argentum.stringify(document),
     content=(
@@ -106,8 +105,35 @@ test "stringify: any other name is quoted" {
       #|"{a}": 1
       #|""!
       #|
-      #|- "x y": 1
-      #|- "": 1
+    ),
+  )
+}
+
+///|
+test "stringify: an object without a name is written after `- `, and one with a name is not" {
+  let document : @argentum.Document = [
+    one("a"),
+    value_object(text("b")),
+    flag("c"),
+    value_object(number(2)),
+  ]
+  inspect(
+    @argentum.stringify(document),
+    content=(
+      #|a: 1
+      #|- b
+      #|c!
+      #|- 2
+      #|
+    ),
+  )
+  // The `- ` before a name is not kept: it is the same object.
+  inspect(
+    @argentum.stringify(@argentum.parse("- a: 1\n- b\n- c!")),
+    content=(
+      #|a: 1
+      #|- b
+      #|c!
       #|
     ),
   )
@@ -138,6 +164,23 @@ test "stringify: a string after `- ` that looks like an object is quoted" {
       #|
     ),
   )
+  // The same inside `[…]`. The children make the value stay in brackets.
+  let in_brackets : @argentum.Document = [
+    {
+      name: Some("l"),
+      value: objects(values.map(value => value_object(text(value)))),
+      children: Some([one("c")]),
+    },
+  ]
+  inspect(
+    @argentum.stringify(in_brackets),
+    content=(
+      #|l: ["Key: v", "\"a b\": 1", "a-b: 1", "closed !", "done!", "a:", Hello world!, a b: c, 9:00, -x, - a, -, - b: c]
+      #|	c: 1
+      #|
+    ),
+  )
+  assert_eq(@argentum.parse(@argentum.stringify(in_brackets)), in_brackets)
 }
 
 ///|
@@ -147,16 +190,30 @@ test "stringify: what is written is read back as the same names" {
     "!", "", "a:b", "a:", "a!", "a!b", "::", "!!", "\"a", "#a", "[a]", "{a}", "a\tb",
     " a", "a ", "$ref", "a\"b", "a,b", "a]", "}", "true", "1",
   ]
-  let pairs = fn(make : (String) -> @argentum.Value) -> @argentum.Value {
-    Inline(Objects(names.map(name => { name, value: make(name), })))
-  }
   let document : @argentum.Document = [
-    ..names.map(name => @argentum.RootObject::Object(one(name))),
-    ..names.map(name => @argentum.RootObject::Object(flag(name))),
-    ..names.map(name => @argentum.RootObject::ListObject(Object(one(name)))),
-    ..names.map(name => @argentum.RootObject::ListObject(Object(flag(name)))),
-    line("with values", pairs(_ => number(1))),
-    line("without values", pairs(_ => Raw(Null))),
+    ..names.map(one),
+    ..names.map(flag),
+    // In `{…}`, with values and without.
+    {
+      name: Some("with values"),
+      value: objects(names.map(one)),
+      children: Some([one("c")]),
+    },
+    {
+      name: Some("without values"),
+      value: objects(names.map(flag)),
+      children: Some([one("c")]),
+    },
+    // In `[…]`, next to an object without a name.
+    {
+      name: Some("in a list"),
+      value: objects(
+        [value_object(text("x")), ..names.map(one), ..names.map(flag)],
+      ),
+      children: Some([one("c")]),
+    },
+    // On nested lines: the line would be too long in brackets.
+    line("nested", objects([..names.map(one), ..names.map(flag)])),
   ]
   assert_eq(@argentum.parse(@argentum.stringify(document)), document)
 }
@@ -174,9 +231,14 @@ test "stringify: a string that would be read as another type is quoted" {
     line("h", number(1.5)),
     line(
       "i",
-      Inline(List([text("false"), Raw(Boolean(false)), text("0"), number(0)])),
+      objects([
+        value_object(text("false")),
+        value_object(Raw(Boolean(false))),
+        value_object(text("0")),
+        value_object(number(0)),
+      ]),
     ),
-    line("j", Inline(Objects([{ name: "k", value: text("null"), }]))),
+    line("j", objects([line("k", text("null"))])),
     value_object(text("false")),
     value_object(Raw(Boolean(false))),
     value_object(text("0")),
@@ -196,7 +258,6 @@ test "stringify: a string that would be read as another type is quoted" {
       #|h: 1.5
       #|i: ["false", false, "0", 0]
       #|j: {k: "null"}
-      #|
       #|- "false"
       #|- false
       #|- "0"
@@ -208,16 +269,15 @@ test "stringify: a string that would be read as another type is quoted" {
 }
 
 ///|
-test "stringify: null with nothing below is `name!`, and the lines below say which they are" {
-  let x : @argentum.Nested = Objects([one("x")])
+test "stringify: null with nothing nested is `name!`, and children are not the value" {
+  let x = [one("x")]
   let document : @argentum.Document = [
-    Object(flag("a")),
-    Object(Value(name="b", value=Raw(Null), children=Some(x))),
-    Object(Nested(name="c", value=x)),
-    Object(Value(name="d", value=text("v"), children=Some(x))),
-    line("e", Inline(Objects([{ name: "x", value: Raw(Null), }]))),
-    line("f", Inline(List([Raw(Null)]))),
-    ListObject(Object(flag("g"))),
+    flag("a"),
+    { name: Some("b"), value: Raw(Null), children: Some(x), },
+    line("c", objects(x)),
+    { name: Some("d"), value: text("v"), children: Some(x), },
+    line("e", objects([flag("x")])),
+    line("f", objects([value_object(Raw(Null))])),
   ]
   inspect(
     @argentum.stringify(document),
@@ -225,14 +285,11 @@ test "stringify: null with nothing below is `name!`, and the lines below say whi
       #|a!
       #|b: null
       #|	x: 1
-      #|c:
-      #|	x: 1
+      #|c: {x: 1}
       #|d: v
       #|	x: 1
       #|e: {x!}
       #|f: [null]
-      #|
-      #|- g!
       #|
     ),
   )
@@ -275,38 +332,100 @@ test "stringify: values in brackets" {
   let document : @argentum.Document = [
     line(
       "a",
-      Inline(
-        List([
-          text("x"),
-          text("y, z"),
-          text("[w]"),
-          text(""),
-          text(" s"),
-          text("a: b"),
-          text("stop!"),
-          text("line 1\nline 2"),
-          Inline(List([number(1), Inline(List([]))])),
-          Inline(
-            Objects([
-              { name: "k", value: text("v w"), },
-              { name: "a,b", value: number(1), },
-              { name: "on", value: Raw(Null), },
-              { name: "n", value: Inline(Objects([])), },
-            ]),
-          ),
-        ]),
+      objects(["x", "y, z", "[w]", "", " s"].map(s => value_object(text(s)))),
+    ),
+    line(
+      "b",
+      objects(
+        ["a: b", "stop!", "line 1\nline 2"].map(s => value_object(text(s))),
       ),
     ),
-    value_object(Inline(Objects([{ name: "name", value: text("build"), }]))),
-    value_object(Inline(List([text("a")]))),
+    // `[…]` when an object has no name, and `{…}` when all have one. Nothing
+    // in it has no name, so it is `{}`.
+    line(
+      "c",
+      objects([
+        value_object(number(1)),
+        value_object(objects([])),
+        value_object(objects([value_object(text("a"))])),
+      ]),
+    ),
+    line(
+      "d",
+      objects([
+        line("k", text("v w")),
+        line("a,b", number(1)),
+        flag("on"),
+        line("n", objects([])),
+      ]),
+    ),
+    line("e", objects([value_object(text("x")), one("k"), flag("f")])),
+    line("g", objects([])),
+    value_object(objects([line("name", text("build"))])),
+    value_object(objects([value_object(text("a"))])),
   ]
   inspect(
     @argentum.stringify(document),
     content=(
-      #|a: [x, "y, z", "[w]", "", " s", a: b, stop!, "line 1\nline 2", [1, []], {k: v w, "a,b": 1, on!, n: {}}]
-      #|
+      #|a: [x, "y, z", "[w]", "", " s"]
+      #|b: ["a: b", "stop!", "line 1\nline 2"]
+      #|c: [1, {}, [a]]
+      #|d: {k: v w, "a,b": 1, on!, n: {}}
+      #|e: [x, k: 1, f!]
+      #|g: {}
       #|- {name: build}
       #|- [a]
+      #|
+    ),
+  )
+}
+
+///|
+test "stringify: a value is in brackets when the line is at most 80 long" {
+  let list = fn(length : Int32) -> @argentum.Value {
+    objects([value_object(text("x".repeat(length)))])
+  }
+  // `n: [` and `]` are five.
+  let document : @argentum.Document = [
+    line("n", list(75)),
+    line("n", list(76)),
+    // The tab counts.
+    line("p", objects([line("n", list(74))])),
+    line("p", objects([line("n", list(75))])),
+  ]
+  inspect(
+    @argentum.stringify(document),
+    content=(
+      #|n: [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+      #|n:
+      #|	- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      #|p:
+      #|	n: [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+      #|p:
+      #|	n:
+      #|		- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      #|
+    ),
+  )
+}
+
+///|
+test "stringify: a value that cannot be in brackets is on nested lines" {
+  let with_children : @argentum.Object = {
+    name: Some("r"),
+    value: number(1),
+    children: Some([one("s")]),
+  }
+  let document : @argentum.Document = [
+    line("q", objects([with_children, value_object(text("t"))])),
+  ]
+  inspect(
+    @argentum.stringify(document),
+    content=(
+      #|q:
+      #|	r: 1
+      #|		s: 1
+      #|	- t
       #|
     ),
   )
@@ -343,19 +462,30 @@ test "stringify: a string with the shape of something else is quoted" {
 }
 
 ///|
-test "stringify: lines below a value in brackets, and below a multi-line value" {
-  let b : @argentum.Nested = Objects([one("b")])
+test "stringify: children below a value in brackets, and below a multi-line value" {
+  let b = [one("b")]
+  let long = objects([
+    value_object(text("a".repeat(45))),
+    value_object(text("b".repeat(45))),
+  ])
   let document : @argentum.Document = [
-    Object(Value(name="a", value=Inline(List([text("x")])), children=Some(b))),
-    Object(
-      Value(
-        name="p",
-        value=Inline(Objects([{ name: "x", value: number(1), }])),
-        children=Some(List([ValueObject(value=text("c"), children=None)])),
-      ),
-    ),
-    Object(Value(name="t", value=text("line 1\nline 2 "), children=Some(b))),
-    ListObject(ValueObject(value=text("line 1\n\nline 3"), children=Some(b))),
+    {
+      name: Some("a"),
+      value: objects([value_object(text("x"))]),
+      children: Some(b),
+    },
+    {
+      name: Some("p"),
+      value: objects([one("x")]),
+      children: Some([value_object(text("c"))]),
+    },
+    // With children, the value stays in brackets however long the line is:
+    // the nested lines are the children.
+    { name: Some("l"), value: long, children: Some(b), },
+    // So does the value of an object without a name.
+    value_object(long),
+    { name: Some("t"), value: text("line 1\nline 2 "), children: Some(b), },
+    { name: None, value: text("line 1\n\nline 3"), children: Some(b), },
   ]
   inspect(
     @argentum.stringify(document),
@@ -364,12 +494,14 @@ test "stringify: lines below a value in brackets, and below a multi-line value" 
       #|	b: 1
       #|p: {x: 1}
       #|	- c
+      #|l: [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]
+      #|	b: 1
+      #|- [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]
       #|t: "
       #|	line 1
       #|	line 2\u{20}
       #|	"
       #|	b: 1
-      #|
       #|- "
       #|	line 1
       #|
@@ -384,22 +516,14 @@ test "stringify: lines below a value in brackets, and below a multi-line value" 
 ///|
 test "stringify: what no text reads back as is an error" {
   inspect(
-    message([Object(Nested(name="a", value=Objects([])))]),
-    content="nothing below a line that has to have lines below it",
-  )
-  inspect(
-    message([Object(Nested(name="a", value=List([])))]),
-    content="nothing below a line that has to have lines below it",
-  )
-  inspect(
-    message([Object(Value(name="a", value=text("v"), children=Some(List([]))))]),
-    content="nothing below a line that has to have lines below it",
+    message([{ name: Some("a"), value: text("v"), children: Some([]), }]),
+    content="children with nothing in them",
   )
   let half = StringBuilder()
   half.write_string("a")
   half.write_char((0xDC00).unsafe_to_char())
   inspect(
-    message([Object(one(half.to_string()))]),
+    message([one(half.to_string())]),
     content="a name has half of a surrogate pair",
   )
   inspect(
@@ -407,17 +531,37 @@ test "stringify: what no text reads back as is an error" {
     content="a value has half of a surrogate pair",
   )
   inspect(
-    message([line("a", Inline(List([text(half.to_string())])))]),
+    message([line("a", objects([value_object(text(half.to_string()))]))]),
     content="a value has half of a surrogate pair",
+  )
+  // Nothing is nested in brackets, and these values can only be in brackets.
+  let with_children : @argentum.Object = {
+    name: Some("r"),
+    value: number(1),
+    children: Some([one("s")]),
+  }
+  inspect(
+    message([
+      {
+        name: Some("a"),
+        value: objects([with_children]),
+        children: Some([one("b")]),
+      },
+    ]),
+    content="an object that has to be written in brackets has children",
+  )
+  inspect(
+    message([value_object(objects([with_children]))]),
+    content="an object that has to be written in brackets has children",
   )
 }
 
 ///|
-/// `a:` lines one below the other, the last one `depth` tabs deep.
+/// `a:` lines one nested in the other, the last one `depth` tabs deep.
 fn stairs_of(depth : Int32) -> @argentum.Object {
   let mut object = one("a")
   for _ in 0..<depth {
-    object = Nested(name="a", value=Objects([object]))
+    object = line("a", objects([object]))
   }
   object
 }
@@ -425,25 +569,34 @@ fn stairs_of(depth : Int32) -> @argentum.Object {
 ///|
 /// `[[…]]` with `depth` brackets.
 fn brackets_of(depth : Int32) -> @argentum.Value {
-  let mut value : @argentum.Value = Inline(List([]))
+  let mut value : @argentum.Value = objects([])
   for _ in 1..<depth {
-    value = Inline(List([value]))
+    value = objects([value_object(value)])
   }
   value
 }
 
 ///|
 test "stringify: lines and brackets are written up to 128 deep" {
-  let deepest : @argentum.Document = [Object(stairs_of(128))]
+  let deepest : @argentum.Document = [stairs_of(128)]
   assert_eq(@argentum.parse(@argentum.stringify(deepest)), deepest)
-  inspect(
-    message([Object(stairs_of(129))]),
-    content="lines more than 128 tabs deep",
+  inspect(message([stairs_of(129)]), content="lines more than 128 tabs deep")
+  // The children make the value stay in brackets.
+  let in_brackets = fn(depth : Int32) -> @argentum.Document {
+    [
+      {
+        name: Some("a"),
+        value: brackets_of(depth),
+        children: Some([one("b")]),
+      },
+    ]
+  }
+  assert_eq(
+    @argentum.parse(@argentum.stringify(in_brackets(128))),
+    in_brackets(128),
   )
-  let nested : @argentum.Document = [line("a", brackets_of(128))]
-  assert_eq(@argentum.parse(@argentum.stringify(nested)), nested)
   inspect(
-    message([line("a", brackets_of(129))]),
+    message(in_brackets(129)),
     content="values in brackets more than 128 deep",
   )
 }
@@ -456,7 +609,7 @@ test "stringify: a character that cannot be written directly is escaped" {
   }
   let document : @argentum.Document = [
     line("a", text(hidden.to_string())),
-    Object(one(hidden.to_string())),
+    one(hidden.to_string()),
   ]
   inspect(
     @argentum.stringify(document),

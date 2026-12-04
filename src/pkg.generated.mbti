@@ -6,9 +6,9 @@ import {
 }
 
 // Values
-pub fn parse(String) -> Array[RootObject] raise ParseError
+pub fn parse(String) -> Array[Object] raise ParseError
 
-pub fn stringify(Array[RootObject]) -> String raise WriteError
+pub fn stringify(Array[Object]) -> String raise WriteError
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -49,7 +49,6 @@ pub enum ErrorCode {
   InlineJunk
   InlineLimit
   NestedAfterBang
-  NestedMixed
   NestedNone
   NoSpace
   NotAnObject
@@ -59,30 +58,6 @@ pub enum ErrorCode {
 }
 pub fn ErrorCode::to_string(Self) -> String
 pub impl Show for ErrorCode
-
-#derive(Eq, @debug.Debug)
-pub(all) enum Inline {
-  List(Array[Value])
-  Objects(Array[InlinePair])
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct InlinePair {
-  name : String
-  value : Value
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum ListObject {
-  Object(Object)
-  ValueObject(value~ : Value, children~ : Nested?)
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum Nested {
-  List(Array[ListObject])
-  Objects(Array[Object])
-}
 
 #derive(Eq, @debug.Debug)
 pub enum Number {
@@ -96,11 +71,11 @@ pub fn Number::to_string(Self) -> String
 pub impl Show for Number
 
 #derive(Eq, @debug.Debug)
-pub(all) enum Object {
-  Value(name~ : String, value~ : Value, children~ : Nested?)
-  Nested(name~ : String, value~ : Nested)
+pub(all) struct Object {
+  name : String?
+  value : Value
+  children : Array[Object]?
 }
-pub fn Object::name(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub struct Position {
@@ -117,12 +92,6 @@ pub(all) enum RawValue {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum RootObject {
-  Object(Object)
-  ListObject(ListObject)
-}
-
-#derive(Eq, @debug.Debug)
 pub struct Span {
   start : Position
   end : Position
@@ -131,10 +100,10 @@ pub struct Span {
 #derive(Eq, @debug.Debug)
 pub(all) enum Value {
   Raw(RawValue)
-  Inline(Inline)
+  Objects(Array[Object])
 }
 
 // Type aliases
-pub type Document = Array[RootObject]
+pub type Document = Array[Object]
 
 // Traits
