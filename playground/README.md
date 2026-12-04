@@ -6,10 +6,10 @@ It runs the MoonBit parser of this repository, built for JavaScript. `moonbit/` 
 
 ```
 pnpm install
-pnpm dev      # builds the parser, then serves the page
-pnpm build    # builds the parser and the page into dist/
+pnpm dev      # builds the parser and the grammar, then serves the page
+pnpm build    # builds the parser, the grammar and the page into dist/
 ```
 
-It needs [MoonBit](https://www.moonbitlang.com/download/) and [pnpm](https://pnpm.io/).
+It needs [MoonBit](https://www.moonbitlang.com/download/), [pnpm](https://pnpm.io/) and npm. The first build of the grammar downloads the wasi-sdk, which is large.
 
-The editor is [CodeMirror](https://codemirror.net/). It has no colours yet: they will come from the tree-sitter grammar, run in the page by `web-tree-sitter`.
+The editor is [CodeMirror](https://codemirror.net/). Its colours come from the tree-sitter grammar in [`tree-sitter-argentum/`](../tree-sitter-argentum), run in the page by `web-tree-sitter`: what `queries/highlights.scm` captures is marked in the editor.

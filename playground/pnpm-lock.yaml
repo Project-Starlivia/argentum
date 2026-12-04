@@ -32,6 +32,9 @@ importers:
       vite:
         specifier: ^8.4.1
         version: 8.4.1
+      web-tree-sitter:
+        specifier: ^0.27.2
+        version: 0.27.2
 
 packages:
 
@@ -485,6 +488,9 @@ packages:
   w3c-keyname@2.2.8:
     resolution: {integrity: sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ==}
 
+  web-tree-sitter@0.27.2:
+    resolution: {integrity: sha512-ZRo86GKI4aOSBAqOrPmCtriExI3xIzu1sNw/V6v3b4QGxrEmO19FGwbMNdyhw3MJLAZIw0xAV0oSpqX361eAyQ==}
+
 snapshots:
 
   '@codemirror/autocomplete@6.20.4':
@@ -813,3 +819,5 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
 
   w3c-keyname@2.2.8: {}
+
+  web-tree-sitter@0.27.2: {}

@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "moon": "moon -C .. build --target js --release",
-    "dev": "pnpm moon && vite",
-    "build": "pnpm moon && tsc --noEmit && vite build",
+    "grammar": "cd ../tree-sitter-argentum && npm ci && npx tree-sitter build --wasm",
+    "dev": "pnpm moon && pnpm grammar && vite",
+    "build": "pnpm moon && pnpm grammar && tsc --noEmit && vite build",
     "preview": "vite preview"
   },
   "devDependencies": {
@@ -16,7 +17,8 @@
     "@codemirror/view": "^6.44.2",
     "codemirror": "^6.0.2",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "web-tree-sitter": "^0.27.2"
   },
   "packageManager": "pnpm@11.23.0"
 }
