@@ -87,6 +87,9 @@ pub struct FlatDocument {
   priv mut nodes : FixedArray[Int32]
   /// How many numbers of `nodes` are used.
   priv mut used : Int32
+  /// How far the text had been read when the last line was taken: it says
+  /// how much room the rest of the text will need.
+  priv mut read_to : Int32
   /// The names and strings that are not written as they read.
   priv strings : Array[String]
 }
@@ -323,6 +326,7 @@ fn FlatDocument::new(text : String) -> FlatDocument {
     text,
     nodes: FixedArray::make(text.length() / 4 + NODE * 4, 0),
     used: 0,
+    read_to: 0,
     strings: [],
   }
 }
@@ -340,7 +344,7 @@ fn FlatDocument::add(
 ) -> Int32 {
   let at = self.used
   if at + NODE > self.nodes.length() {
-    let larger = FixedArray::make(self.nodes.length() * 2, 0)
+    let larger = FixedArray::make(self.room_needed(), 0)
     FixedArray::unsafe_blit(larger, 0, self.nodes, 0, at)
     self.nodes = larger
   }
@@ -353,6 +357,31 @@ fn FlatDocument::add(
   nodes[at + END] = at + NODE
   self.used = at + NODE
   at
+}
+
+///|
+/// How many numbers `nodes` should have room for, when it is full: enough
+/// for the rest of the text, if it goes on as it has so far, and some more.
+/// Copying the nodes is slow, so it should not be done often.
+fn FlatDocument::room_needed(self : FlatDocument) -> Int32 {
+  let double = self.nodes.length() * 2
+  if self.read_to <= 0 {
+    return double
+  }
+  let all = self.used.to_double() *
+    self.text.length().to_double() /
+    self.read_to.to_double()
+  // A text can be at most 2^31 units long, and a node is at least 2 units:
+  // more numbers than an array can have. Then doubling is all that is left.
+  if all > 300000000.0 {
+    return double
+  }
+  let room = all.to_int() + all.to_int() / 8 + NODE * 16
+  if room > self.nodes.length() + NODE {
+    room
+  } else {
+    double
+  }
 }
 
 ///|

@@ -76,6 +76,7 @@ fn flat_after_dash(
     }
   }
   lines.take(l.depth)
+  document.read_to = l.next
   let node = flat_value(lines, l, at, document, no_name)
   flat_objects(lines, l.depth + 1, document)
   document.end_node(node)
@@ -91,6 +92,7 @@ fn flat_named(
   document : FlatDocument,
 ) -> Unit raise ParseError {
   lines.take(l.depth)
+  document.read_to = l.next
   let s = l.text
   let quoted = s.unsafe_get(name.from) == '"'
   let name_to = if quoted { 0 } else { name.plain_end(s) }
