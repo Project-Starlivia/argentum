@@ -61,9 +61,10 @@ Blank lines are skipped. A comment may have any number of tabs.
 - A plain name ends at the first `:` that is followed by whitespace or the end of the line.
   A `:` followed by anything else is part of the name: `a:b: 1` has the name `a:b`.
 - When the line has no such `:` and ends with `!`, the name is everything before that `!`: `a!b!` has the name `a!b`.
-- Whitespace between a name and its `:` or `!` is ignored: `name  : value` has the name `name`, and `closed !` the name `closed`.
+- Whitespace between a name and its `:` is ignored: `name  : value` has the name `name`.
+- Nothing can be between a name and its `!`: `closed !` is not an object.
 - Any other name is quoted: `"a b": 1`, `"#a": 1`, `"[x]"!`. It is written like a quoted value, with the same escapes,
-  and only whitespace may come between the closing `"` and the `:` or `!`.
+  and only whitespace may come between the closing `"` and the `:`. The `!` follows the closing `"` directly.
   The name is the text inside the quotes. It may be empty: `"": 1`.
 - A name is always a string. The name of `1: a` is the string `1`, and that of `true: a` is the string `true`.
 - No symbol is set aside for later use.
@@ -240,7 +241,7 @@ So are objects, as inline objects or nested.
 | `mixed` | Objects and list objects nested in one line | `name: blue` next to `- red` under `tags:` |
 | `no-nested` | `name:` with nothing nested in it | a line ending with `title:` |
 | `no-space` | No whitespace after `:` or `-` | `name:value`, `-red` |
-| `not-an-object` | Not an object | `a b: 1`; `{a: 1}` as a line; neither `:` nor `!` after the name; `{a, b: 1}`; `{a: }` |
+| `not-an-object` | Not an object | `a b: 1`; `{a: 1}` as a line; neither `:` nor `!` after the name; `closed !`; `{a, b: 1}`; `{a: }` |
 | `space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
 | `too-deep` | Too deep | two or more tabs deeper than the previous line; tabs on the first line |
 | `too-nested` | Nested beyond the limit | a line with 129 tabs; an inline list 129 deep |

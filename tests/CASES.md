@@ -61,9 +61,7 @@ a!!
 
 ```text
 name  : value
-closed !
 "a b" : 1
-"flag" !
 
 ```
 
@@ -717,7 +715,7 @@ pos: {x: 1, y: 2}
 empty: {}
 flags: {on!, name: a b, "k 1": v}
 same: {a: 1, a: 2}
-spaces: {  a :   1  ,  b !  }
+spaces: {  a :   1  ,  b!  }
 
 ```
 
@@ -902,7 +900,7 @@ a b: c
 
 ```
 
-## 017-not-an-object-space-before-bang
+## 017-not-an-object-space-in-name-bang
 
 ```text
 a b!
@@ -1600,6 +1598,34 @@ a: "\u{12"
 
 ```text
 a: ["x" y ]
+
+```
+
+## 093-not-an-object-whitespace-before-bang
+
+```text
+closed !
+
+```
+
+## 094-not-an-object-quoted-name-whitespace-before-bang
+
+```text
+"flag" !
+
+```
+
+## 095-inline-whitespace-before-bang
+
+```text
+a: {b !}
+
+```
+
+## 096-inline-quoted-name-whitespace-before-bang
+
+```text
+a: {"b" !}
 
 ```
 
