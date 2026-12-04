@@ -5,7 +5,7 @@
 /// What a plain value is read as, by its whole text: `true` and `false` are
 /// booleans, `null` is null, a text in the form of a number is a number, and
 /// anything else is a string.
-fn read_plain(text : String) -> RawValue {
+fn read_plain(text : StringView) -> RawValue {
   match text {
     "true" => Boolean(true)
     "false" => Boolean(false)
@@ -13,7 +13,7 @@ fn read_plain(text : String) -> RawValue {
     _ =>
       match Number::parse(text) {
         Some(number) => Number(number)
-        None => String(text)
+        None => String(text.to_owned())
       }
   }
 }

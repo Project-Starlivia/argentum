@@ -34,7 +34,8 @@ fn read_one_line(
       let (inline, after) = read_inline(s, at, end, line, depth + 1)
       (Inline(inline), after)
     }
-    Plain(to~, after~) => (Raw(read_plain(substring(s, at, to))), after)
+    Plain(to~, after~) =>
+      (Raw(read_plain(s.unsafe_view(start=at, end=to))), after)
   }
 }
 
