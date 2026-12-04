@@ -3,3 +3,6 @@ target/
 .mooncakes/
 .moonagent/
 node_modules/
+
+# The grammar built for the playground
+tree-sitter-argentum/*.wasm

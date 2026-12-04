@@ -5,9 +5,11 @@
   --line: #d6d3d1;
   --text: #1c1917;
   --dim: #78716c;
+  --comment: #6a737d;
   --name: #005cc5;
   --string: #0a7d33;
   --constant: #b3540a;
+  --escape: #a02c8f;
   --error: #b91c1c;
   --error-bg: #fef2f2;
   font-family: system-ui, sans-serif;
@@ -21,9 +23,11 @@
     --line: #3f3f46;
     --text: #e7e5e4;
     --dim: #a8a29e;
+    --comment: #8b949e;
     --name: #79c0ff;
     --string: #a5d6a7;
     --constant: #ffab70;
+    --escape: #f0a4e6;
     --error: #fca5a5;
     --error-bg: #3b1f1f;
   }
@@ -96,6 +100,33 @@ section {
 #editor .cm-gutters {
   border-right-color: var(--line);
   background: var(--panel);
+  color: var(--dim);
+}
+
+/* The names are those of the query of the grammar (queries/highlights.scm). */
+.ts-comment {
+  color: var(--comment);
+  font-style: italic;
+}
+
+.ts-property {
+  color: var(--name);
+}
+
+.ts-string {
+  color: var(--string);
+}
+
+.ts-string-special {
+  color: var(--escape);
+}
+
+.ts-number,
+.ts-constant {
+  color: var(--constant);
+}
+
+.ts-punctuation {
   color: var(--dim);
 }
 

@@ -5,9 +5,7 @@ import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import type { Diagnostic, Position } from "./argentum";
-
-// No colours yet: they will come from the tree-sitter grammar, run by
-// web-tree-sitter, once the grammar is in the repository.
+import { highlighting } from "./highlight";
 
 export function createEditor(
   parent: HTMLElement,
@@ -16,6 +14,7 @@ export function createEditor(
 ) {
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const scheme = new Compartment();
+  const colours = highlighting();
   const view = new EditorView({
     parent,
     doc: source,
@@ -30,11 +29,15 @@ export function createEditor(
       indentUnit.of("\t"),
       keymap.of([indentWithTab]),
       lintGutter(),
+      colours.extension,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) onChange(update.state.doc.toString());
       }),
     ],
   });
+
+  // Without the grammar the text is shown without colours.
+  colours.start(view).catch((error) => console.error(error));
 
   dark.addEventListener("change", () => {
     view.dispatch({
