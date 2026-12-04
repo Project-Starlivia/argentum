@@ -1,0 +1,253 @@
+================================================================================
+A nested list
+================================================================================
+
+tags:
+	- red
+	- blue
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (nested_list
+      (list_object
+        (value_object
+          value: (string)))
+      (list_object
+        (value_object
+          value: (string))))))
+
+================================================================================
+Objects and value objects in one list
+================================================================================
+
+l:
+	- red
+	- color: blue
+	- stop!
+	- group:
+		a: 1
+	- size: large
+		unit: cm
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (nested_list
+      (list_object
+        (value_object
+          value: (string)))
+      (list_object
+        (object
+          name: (name)
+          value: (string)))
+      (list_object
+        (object
+          name: (name)))
+      (list_object
+        (object
+          name: (name)
+          value: (nested_objects
+            (object
+              name: (name)
+              value: (number)))))
+      (list_object
+        (object
+          name: (name)
+          value: (string)
+          children: (nested_objects
+            (object
+              name: (name)
+              value: (string))))))))
+
+================================================================================
+Text that is not exactly an object is a value
+================================================================================
+
+- http://example.com
+- 9:00
+- done!x
+- a b: c
+- "a b":c
+- -5
+- : x
+- !
+- "todo: buy milk"
+- Hello world!
+- [a]: 1
+- "a\q": 1
+
+--------------------------------------------------------------------------------
+
+(document
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (number)))
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (quoted)))
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (string))))
+
+================================================================================
+Names after a dash
+================================================================================
+
+- Key: v
+- "a b": 1
+- "stop it"!
+- "group 1":
+	a: 1
+- -x: 1
+- closed !
+-	k:	v
+
+--------------------------------------------------------------------------------
+
+(document
+  (list_object
+    (object
+      name: (name)
+      value: (string)))
+  (list_object
+    (object
+      name: (name
+        (quoted))
+      value: (number)))
+  (list_object
+    (object
+      name: (name
+        (quoted))))
+  (list_object
+    (object
+      name: (name
+        (quoted))
+      value: (nested_objects
+        (object
+          name: (name)
+          value: (number)))))
+  (list_object
+    (object
+      name: (name)
+      value: (number)))
+  (list_object
+    (object
+      name: (name)))
+  (list_object
+    (object
+      name: (name)
+      value: (string))))
+
+================================================================================
+Only the first dash makes a list object
+================================================================================
+
+- - a
+- -
+- - b: c
+
+--------------------------------------------------------------------------------
+
+(document
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (string)))
+  (list_object
+    (value_object
+      value: (string))))
+
+================================================================================
+A multi-line quoted value object, and its children
+================================================================================
+
+- "
+	line 1
+	line 2
+	"
+	note: x
+- b
+
+--------------------------------------------------------------------------------
+
+(document
+  (list_object
+    (value_object
+      value: (multi_line_quoted
+        (value_line)
+        (value_line))
+      children: (nested_objects
+        (object
+          name: (name)
+          value: (string)))))
+  (list_object
+    (value_object
+      value: (string))))
+
+================================================================================
+Objects and list objects at the top level
+================================================================================
+
+a: 1
+- x
+	n: 1
+b:
+	- y
+- z
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (number))
+  (list_object
+    (value_object
+      value: (string)
+      children: (nested_objects
+        (object
+          name: (name)
+          value: (number)))))
+  (object
+    name: (name)
+    value: (nested_list
+      (list_object
+        (value_object
+          value: (string)))))
+  (list_object
+    (value_object
+      value: (string))))

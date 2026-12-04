@@ -1,0 +1,142 @@
+================================================================================
+Booleans, null and numbers
+================================================================================
+
+a: true
+b: false
+c: null
+d: 0
+e: -1
+f: 1.5
+g: 1e3
+h: -0.5E-2
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (boolean))
+  (object
+    name: (name)
+    value: (boolean))
+  (object
+    name: (name)
+    value: (null))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number)))
+
+================================================================================
+Not read as a type
+================================================================================
+
+a: True
+b: 010
+c: +1
+d: .5
+e: 1.
+f: 1e
+g: -
+h: 1.2.3
+i: true story
+j: 1 2
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string)))
+
+================================================================================
+A value that only starts like a quoted or a bracketed one is plain
+================================================================================
+
+say: "yes" he said
+link: [text](https://example.com)
+a: {x} y
+b: {
+c: x # y "q" [z] \n
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string)))
+
+================================================================================
+Whitespace around a value
+================================================================================
+
+a:   b  
+c:	 	d
+e: 1 	
+f!  
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)))

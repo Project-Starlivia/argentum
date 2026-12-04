@@ -1,0 +1,124 @@
+================================================================================
+Only comments
+================================================================================
+
+# a
+
+	# b
+
+--------------------------------------------------------------------------------
+
+(document
+  (comment)
+  (comment))
+
+================================================================================
+A comment before nested lines, at any depth
+================================================================================
+
+a:
+			# deep
+	b: 1
+# c
+	c: 2
+# d
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    (comment)
+    value: (nested_objects
+      (object
+        name: (name)
+        value: (number))
+      (comment)
+      (object
+        name: (name)
+        value: (number))))
+  (comment))
+
+================================================================================
+A comment starts only at the start of a line
+================================================================================
+
+a: value # x
+- # y
+b: [#c, d]
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (string))
+  (list_object
+    (value_object
+      value: (string)))
+  (object
+    name: (name)
+    value: (inline_list
+      (string)
+      (string))))
+
+================================================================================
+Blank lines and comments between top-level lines
+================================================================================
+
+a: 1
+
+- x
+# c
+- y
+
+b: 2
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (number))
+  (list_object
+    (value_object
+      value: (string)))
+  (comment)
+  (list_object
+    (value_object
+      value: (string)))
+  (object
+    name: (name)
+    value: (number)))
+
+================================================================================
+A comment before a line less deep
+================================================================================
+
+a:
+	b:
+		c: 1
+		# d
+# e
+
+	# f
+g: 2
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (nested_objects
+      (object
+        name: (name)
+        value: (nested_objects
+          (object
+            name: (name)
+            value: (number))))))
+  (comment)
+  (comment)
+  (comment)
+  (object
+    name: (name)
+    value: (number)))

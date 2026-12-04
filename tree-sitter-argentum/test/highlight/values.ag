@@ -1,0 +1,38 @@
+say: "yes" he said
+#    ^ string
+#        ^ string
+#                ^ string
+q: "a\tb"
+#  ^ string
+#   ^ string
+#    ^ string.special
+#     ^ string.special
+#      ^ string
+#       ^ string
+u: "\u{1F600}x"
+#   ^ string.special
+#           ^ string.special
+#            ^ string
+v: 1.5  
+#  ^ number
+#    ^ number
+w: 1.5 x
+#  ^ string
+#      ^ string
+x: true
+#  ^ constant.builtin
+#     ^ constant.builtin
+y: null
+#  ^ constant.builtin
+z: nulls
+#  ^ string
+m: "
+	x\ty
+	"
+#^ string
+# a comment
+# <- comment
+#         ^ comment
+c: x # y
+#    ^ string
+#      ^ string

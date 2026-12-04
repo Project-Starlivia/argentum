@@ -2,3 +2,10 @@
 *.ag text eol=lf
 # Test inputs are kept byte for byte (CRLF, BOM, invalid UTF-8).
 tests/** -text
+# The inputs of the corpus are kept byte for byte (CRLF).
+tree-sitter-argentum/test/corpus/** -text
+# Written by `tree-sitter generate`.
+tree-sitter-argentum/src/parser.c linguist-generated
+tree-sitter-argentum/src/grammar.json linguist-generated
+tree-sitter-argentum/src/node-types.json linguist-generated
+tree-sitter-argentum/src/tree_sitter/** linguist-generated

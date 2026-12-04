@@ -1,0 +1,26 @@
+- - a
+# <- punctuation.special
+# ^ string
+#   ^ string
+- k: v
+# <- punctuation.special
+# ^ property
+#  ^ punctuation.delimiter
+#    ^ string
+- "a b":c
+# ^ string
+#       ^ string
+- "a b": c
+# ^ property
+#     ^ property
+#      ^ punctuation.delimiter
+#        ^ string
+- "c"
+# ^ string
+#   ^ string
+- stop!
+# ^ property
+#     ^ punctuation.special
+- Hello world!
+# ^ string
+#            ^ string

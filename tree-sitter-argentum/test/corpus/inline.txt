@@ -1,0 +1,241 @@
+================================================================================
+An inline list
+================================================================================
+
+tags: [red, blue]
+none: []
+x: [ ]
+mix: [New York, "Tokyo, Japan", "", say "hi"]
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (inline_list
+      (string)
+      (string)))
+  (object
+    name: (name)
+    value: (inline_list))
+  (object
+    name: (name)
+    value: (inline_list))
+  (object
+    name: (name)
+    value: (inline_list
+      (string)
+      (quoted)
+      (quoted)
+      (string))))
+
+================================================================================
+Types in an inline list
+================================================================================
+
+a: [1, true, null, "1", yes, -2.5, 1 2, truer, 010]
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (inline_list
+      (number)
+      (boolean)
+      (null)
+      (quoted)
+      (string)
+      (number)
+      (string)
+      (string)
+      (string))))
+
+================================================================================
+Inline lists inside one another
+================================================================================
+
+m: [[1, 2], [3, 4], []]
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (inline_list
+      (inline_list
+        (number)
+        (number))
+      (inline_list
+        (number)
+        (number))
+      (inline_list))))
+
+================================================================================
+A plain value in an inline list is never an object
+================================================================================
+
+a: [color: blue, stop!, k:]
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (inline_list
+      (string)
+      (string)
+      (string))))
+
+================================================================================
+Inline objects
+================================================================================
+
+pos: {x: 1, y: 2}
+empty: {}
+flags: {on!, name: a b, "k 1": v}
+spaces: {  a :   1  ,  b !  }
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (inline_objects
+      (pair
+        name: (name)
+        value: (number))
+      (pair
+        name: (name)
+        value: (number))))
+  (object
+    name: (name)
+    value: (inline_objects))
+  (object
+    name: (name)
+    value: (inline_objects
+      (pair
+        name: (name))
+      (pair
+        name: (name)
+        value: (string))
+      (pair
+        name: (name
+          (quoted))
+        value: (string))))
+  (object
+    name: (name)
+    value: (inline_objects
+      (pair
+        name: (name)
+        value: (number))
+      (pair
+        name: (name)))))
+
+================================================================================
+Names of pairs
+================================================================================
+
+a: {a:b: 1, c!d!, -x: 2, e!: 4, f: g: h, i! : 5}
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (inline_objects
+      (pair
+        name: (name)
+        value: (number))
+      (pair
+        name: (name))
+      (pair
+        name: (name)
+        value: (number))
+      (pair
+        name: (name)
+        value: (number))
+      (pair
+        name: (name)
+        value: (string))
+      (pair
+        name: (name)
+        value: (number)))))
+
+================================================================================
+Inline objects and inline lists inside one another
+================================================================================
+
+a: {p: {x: 1}, l: [1, {y: 2}], q: "x, y", e: {}, n: []}
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (inline_objects
+      (pair
+        name: (name)
+        value: (inline_objects
+          (pair
+            name: (name)
+            value: (number))))
+      (pair
+        name: (name)
+        value: (inline_list
+          (number)
+          (inline_objects
+            (pair
+              name: (name)
+              value: (number)))))
+      (pair
+        name: (name)
+        value: (quoted))
+      (pair
+        name: (name)
+        value: (inline_objects))
+      (pair
+        name: (name)
+        value: (inline_list)))))
+
+================================================================================
+Inline values after a dash, and children under inline values
+================================================================================
+
+- [y]
+	d: 2
+- {k: v}
+	- e
+- n: [z]
+	f: 4
+
+--------------------------------------------------------------------------------
+
+(document
+  (list_object
+    (value_object
+      value: (inline_list
+        (string))
+      children: (nested_objects
+        (object
+          name: (name)
+          value: (number)))))
+  (list_object
+    (value_object
+      value: (inline_objects
+        (pair
+          name: (name)
+          value: (string)))
+      children: (nested_list
+        (list_object
+          (value_object
+            value: (string))))))
+  (list_object
+    (object
+      name: (name)
+      value: (inline_list
+        (string))
+      children: (nested_objects
+        (object
+          name: (name)
+          value: (number))))))
