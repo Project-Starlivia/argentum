@@ -76,16 +76,14 @@ fn read_nested(
   // A line that is still this deep is of the other kind.
   if next_at(lines, depth, Anything) is Some((l, kind)) {
     raise fail(
-      Mixed,
+      if kind is Object(_) {
+        ObjectAmongListObjects
+      } else {
+        ListObjectAmongObjects
+      },
       l.number,
       depth,
       l.end,
-      if kind is Object(_) {
-        "a line without `- ` among list objects"
-      } else {
-        "a list object among lines without `- `"
-      },
-      help="below a line, the lines all start with `- `, or none does",
     )
   }
   Some(nested)
@@ -152,50 +150,22 @@ fn next_at(
       }
       break i
     }
-    raise fail(
-      Space,
-      l.number,
-      l.depth,
-      after,
-      "a space in the indentation",
-      help="indent with tabs",
-    )
+    raise fail(SpaceIndent, l.number, l.depth, after)
   }
   let allowed = lines.last_depth + 1
   if l.depth > allowed {
-    raise fail(
-      TooDeep,
-      l.number,
-      allowed,
-      l.depth,
-      "\{l.depth - allowed} tab(s) too deep",
-      help="a line can be at most one tab deeper than the line before it",
-    )
+    raise fail(TabsTooDeep(l.depth - allowed), l.number, allowed, l.depth)
   }
   // A shallower line belongs further up.
   if l.depth < depth {
     return None
   }
   if depth > MAX_NESTING {
-    raise fail(
-      TooNested,
-      l.number,
-      0,
-      depth,
-      "more than \{MAX_NESTING} tabs deep",
-      help="a line can have at most \{MAX_NESTING} tabs",
-    )
+    raise fail(TooManyTabs, l.number, 0, depth)
   }
   let kind = read_kind(s, depth, l.end, l.number)
   if below is NothingAfterBang {
-    raise fail(
-      AfterBang,
-      l.number,
-      depth,
-      l.end,
-      "a line below `name!`",
-      help="`name!` has nothing below it; write `name:` to put lines below",
-    )
+    raise fail(LineBelowBang, l.number, depth, l.end)
   }
   Some((l, kind))
 }
@@ -211,14 +181,7 @@ fn read_object(lines : Lines, l : Line, name : Name) -> Object raise ParseError 
     }
     Nested => {
       guard read_nested(lines, l.depth + 1, Anything) is Some(value) else {
-        raise fail(
-          NoNested,
-          l.number,
-          from,
-          to,
-          "`\{name}:` has nothing below it",
-          help="write `\{name}!` if there is nothing",
-        )
+        raise fail(NothingNested(name), l.number, from, to)
       }
       Nested(name~, value~)
     }

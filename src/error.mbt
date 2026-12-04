@@ -131,13 +131,12 @@ pub impl Show for WriteError with fn output(self, logger) {
 ///|
 /// An error that points at `s[start:end]` of a line.
 fn fail(
-  code : ErrorCode,
+  kind : ErrorKind,
   line : Int32,
   start : Int32,
   end : Int32,
-  message : String,
-  help? : String,
 ) -> ParseError {
+  let (code, message, help) = kind.describe()
   let last = if end > start { end } else { start + 1 }
   ParseError({
     code,

@@ -32,14 +32,7 @@ fn unescape(
     let c = s[i]
     i += 1
     if c == '"' {
-      raise fail(
-        BareQuote,
-        line,
-        i - 1,
-        i,
-        "`\"` inside quotes",
-        help="write `\\\"`",
-      )
+      raise fail(QuoteInsideQuotes, line, i - 1, i)
     }
     if c != '\\' {
       write_unit(out, c)
@@ -48,23 +41,9 @@ fn unescape(
     let slash = i - 1
     if i == end {
       if closing {
-        raise fail(
-          UnclosedQuote,
-          line,
-          slash,
-          end + 1,
-          "the closing `\"` is escaped",
-          help="write `\\\\` for a `\\` at the end",
-        )
+        raise fail(ClosingQuoteEscaped, line, slash, end + 1)
       }
-      raise fail(
-        BadEscape,
-        line,
-        slash,
-        end,
-        "nothing after `\\`",
-        help="write `\\\\` for a `\\`",
-      )
+      raise fail(NothingAfterBackslash, line, slash, end)
     }
     let e = s[i]
     i += 1
@@ -79,26 +58,16 @@ fn unescape(
             out.write_char(char)
             i = after
           }
-          Err(after) =>
-            raise fail(
-              BadEscape,
-              line,
-              slash,
-              after,
-              "not a `\\u{…}` escape",
-              help="write 1 to 6 hex digits of a Unicode scalar value, as in `\\u{1F600}`",
-            )
+          Err(after) => raise fail(NotUnicodeEscape, line, slash, after)
         }
       _ => {
         // The whole character after the `\\`, which may be two units.
         let after = if e.is_leading_surrogate() && i < end { i + 1 } else { i }
         raise fail(
-          BadEscape,
+          UnknownEscape(substring(s, slash, after)),
           line,
           slash,
           after,
-          "unknown escape `\{substring(s, slash, after)}`",
-          help="the escapes are `\\\\`, `\\\"`, `\\n`, `\\t`, and `\\u{…}`",
         )
       }
     }

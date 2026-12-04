@@ -32,14 +32,7 @@ fn read_inline_list(
   depth : Int32,
 ) -> (Int32, Array[Value]) raise ParseError {
   if depth > MAX_NESTING {
-    raise fail(
-      TooNested,
-      line,
-      start,
-      start + 1,
-      "an inline list more than \{MAX_NESTING} deep",
-      help="an inline list can be nested at most \{MAX_NESTING} deep",
-    )
+    raise fail(InlineListTooDeep, line, start, start + 1)
   }
   let values : Array[Value] = []
   let mut i = skip_whitespace(s, start + 1, end)
@@ -53,27 +46,12 @@ fn read_inline_list(
     // After a value: `,` and another value, or the `]` that ends the list.
     i = skip_whitespace(s, after, end)
     if i >= end {
-      raise fail(
-        InlineBracket,
-        line,
-        start,
-        end,
-        "the inline list is not closed",
-        help="add `]`, or quote the value if it is not a list",
-      )
+      raise fail(InlineListNotClosed, line, start, end)
     }
     match s[i] {
       ',' => i = skip_whitespace(s, i + 1, end)
       ']' => break
-      _ =>
-        raise fail(
-          InlineJunk,
-          line,
-          i,
-          junk_end(s, i, end, ']'),
-          "text after a quoted value, an inline list, or inline objects",
-          help="only `,` or `]` can follow it",
-        )
+      _ => raise fail(JunkInInlineList, line, i, junk_end(s, i, end, ']'))
     }
   }
   (i + 1, values)
@@ -90,14 +68,7 @@ fn read_inline_objects(
   depth : Int32,
 ) -> (Int32, Array[InlinePair]) raise ParseError {
   if depth > MAX_NESTING {
-    raise fail(
-      TooNested,
-      line,
-      start,
-      start + 1,
-      "inline objects more than \{MAX_NESTING} deep",
-      help="values in brackets can be nested at most \{MAX_NESTING} deep",
-    )
+    raise fail(InlineObjectsTooDeep, line, start, start + 1)
   }
   let pairs : Array[InlinePair] = []
   let mut i = skip_whitespace(s, start + 1, end)
@@ -109,14 +80,7 @@ fn read_inline_objects(
     if i >= end || s[i] == ',' || s[i] == '}' {
       // Past the end, the inline objects are not closed: that is said below.
       if i < end {
-        raise fail(
-          InlineEmpty,
-          line,
-          i,
-          i + 1,
-          "empty pair in inline objects",
-          help="write `name: value` or `name!` between the `,`",
-        )
+        raise fail(EmptyPair, line, i, i + 1)
       }
     } else {
       let { text: name, ending, } = read_pair_name(s, i, end, line)
@@ -135,27 +99,12 @@ fn read_inline_objects(
     // After a value: `,` and another value, or the `}` that ends them.
     i = skip_whitespace(s, i, end)
     if i >= end {
-      raise fail(
-        InlineBracket,
-        line,
-        start,
-        end,
-        "the inline objects are not closed",
-        help="add `}`, or quote the value if it is not inline objects",
-      )
+      raise fail(InlineObjectsNotClosed, line, start, end)
     }
     match s[i] {
       ',' => i = skip_whitespace(s, i + 1, end)
       '}' => break
-      _ =>
-        raise fail(
-          InlineJunk,
-          line,
-          i,
-          junk_end(s, i, end, '}'),
-          "text after a quoted value, an inline list, or inline objects",
-          help="only `,` or `}` can follow it",
-        )
+      _ => raise fail(JunkInInlineObjects, line, i, junk_end(s, i, end, '}'))
     }
   }
   (i + 1, pairs)
@@ -181,16 +130,14 @@ fn read_inline_value(
   if at < end && s[at] == '"' {
     guard closing_quote(s, at, end) is Some(close) else {
       raise fail(
-        UnclosedQuote,
+        if closer == ']' {
+          QuoteInInlineListNotClosed
+        } else {
+          QuoteInInlineObjectsNotClosed
+        },
         line,
         at,
         end,
-        if closer == ']' {
-          "a quote in an inline list is not closed"
-        } else {
-          "a quote in inline objects is not closed"
-        },
-        help="close it with `\"`",
       )
     }
     return (Raw(String(unescape(s, at + 1, close, line, false))), close + 1)
@@ -203,30 +150,21 @@ fn read_inline_value(
     }
     if s[i] is ('[' | ']' | '{' | '}') {
       raise fail(
-        InlineBracket,
+        if closer == ']' {
+          BracketInInlineListValue(substring(s, i, i + 1))
+        } else {
+          BracketInInlineObjectsValue(substring(s, i, i + 1))
+        },
         line,
         i,
         i + 1,
-        if closer == ']' {
-          "`\{substring(s, i, i + 1)}` in a value of an inline list"
-        } else {
-          "`\{substring(s, i, i + 1)}` in a value inside `{…}`"
-        },
-        help=if closer == ']' { "quote the value" } else { "quote the value" },
       )
     }
     continue i + 1
   }
   let to = trim_end_at(s, at, after)
   if to == at {
-    raise fail(
-      InlineEmpty,
-      line,
-      after,
-      after + 1,
-      "empty value in an inline list",
-      help="write `\"\"` for an empty string",
-    )
+    raise fail(EmptyInlineValue, line, after, after + 1)
   }
   (Raw(read_plain(substring(s, at, to))), after)
 }

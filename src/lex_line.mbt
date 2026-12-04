@@ -132,26 +132,13 @@ fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
     }
     let c = s[i]
     if is_control(c) && c != '\t' {
-      raise fail(
-        BadChar,
-        line,
-        i,
-        i + 1,
-        "control character U+\{hex(c.to_int(), 4)}",
-        help="write it as `\\u{\{hex(c.to_int(), 1)}}` inside quotes",
-      )
+      raise fail(ControlChar(c.to_int()), line, i, i + 1)
     }
     if c.is_leading_surrogate() && i + 1 < n && s[i + 1].is_trailing_surrogate() {
       continue i + 2
     }
     if c.is_surrogate() {
-      raise fail(
-        BadChar,
-        line,
-        i,
-        i + 1,
-        "half of a surrogate pair, U+\{hex(c.to_int(), 4)}",
-      )
+      raise fail(HalfPair(c.to_int()), line, i, i + 1)
     }
     continue i + 1
   }

@@ -16,20 +16,14 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
     if after != l.end {
       let rest = skip_whitespace(s, after, l.end)
       raise fail(
-        InlineBracket,
+        if first == '[' {
+          TextAfterInlineList
+        } else {
+          TextAfterInlineObjects
+        },
         l.number,
         rest,
         l.end,
-        if first == '[' {
-          "text after the inline list"
-        } else {
-          "text after the inline objects"
-        },
-        help=if first == '[' {
-          "quote the value if it is not a list"
-        } else {
-          "quote the value if it is not inline objects"
-        },
       )
     }
     Inline(inline)
@@ -53,28 +47,14 @@ fn read_multiline(
   let start = opener.depth + 1
   while true {
     guard lines.next() is Some(l) else {
-      raise fail(
-        UnclosedQuote,
-        opener.number,
-        at,
-        at + 1,
-        "the multi-line value is not closed",
-        help="close it with a line of only `\"`, one tab deeper than this line",
-      )
+      raise fail(MultilineNotClosedAtEnd, opener.number, at, at + 1)
     }
     if l.end == 0 {
       value.push("")
       continue
     }
     if l.depth < start {
-      raise fail(
-        UnclosedQuote,
-        l.number,
-        l.depth,
-        l.end,
-        "the multi-line value is not closed",
-        help="its lines are at least \{start} tab(s) deep, and it ends with a line of only `\"`",
-      )
+      raise fail(MultilineNotClosedBy(start), l.number, l.depth, l.end)
     }
     if l.end == start + 1 && l.text[start] == '"' {
       break

@@ -51,26 +51,11 @@ fn read_kind(
 ) -> LineKind raise ParseError {
   let at = match read_dash(s, start, end) {
     NoDash => return Object(read_name(s, start, end, line))
-    Alone =>
-      raise fail(
-        EmptyListObject,
-        line,
-        start,
-        end,
-        "nothing after `-`",
-        help="write `- value`; the empty string is `- \"\"`",
-      )
+    Alone => raise fail(NothingAfterDash, line, start, end)
     ListObject(at) => at
   }
   if !(read_dash(s, at, end) is NoDash) {
-    raise fail(
-      ListObjectInListObject,
-      line,
-      at,
-      at + 1,
-      "`- ` after `- `",
-      help="write a list in a list as `- [a, b]`, and the text as `- \"- a\"`",
-    )
+    raise fail(DashAfterDash, line, at, at + 1)
   }
   match object_form(s, at, end) {
     Some(name) => ListObject(Object(name))
@@ -144,39 +129,18 @@ fn read_quoted_name(
   line : Int32,
 ) -> Name raise ParseError {
   guard closing_quote(s, at, end) is Some(close) else {
-    raise fail(
-      UnclosedQuote,
-      line,
-      at,
-      end,
-      "the name has no closing `\"`",
-      help="write `\"name\": value`",
-    )
+    raise fail(NameNotClosed, line, at, end)
   }
   let text = unescape(s, at + 1, close, line, true)
   let mark = skip_whitespace(s, close + 1, end)
   if mark == end {
-    raise fail(
-      NotAnObject,
-      line,
-      at,
-      close + 1,
-      "no `:` or `!` after the name",
-      help="write `name: value`, `name:`, or `name!`",
-    )
+    raise fail(NoColonOrBang, line, at, close + 1)
   }
   let ending = match s[mark] {
     '!' => {
       if mark + 1 != end {
         let rest = skip_whitespace(s, mark + 1, end)
-        raise fail(
-          AfterBang,
-          line,
-          rest,
-          end,
-          "text after `name!`",
-          help="`name!` has no value; write `name: value` to give one",
-        )
+        raise fail(TextAfterBang, line, rest, end)
       }
       Bang
     }
@@ -186,24 +150,9 @@ fn read_quoted_name(
       } else if is_whitespace(s[mark + 1]) {
         Value(skip_whitespace(s, mark + 1, end))
       } else {
-        raise fail(
-          NoSpace,
-          line,
-          mark + 1,
-          mark + 2,
-          "no whitespace after `:`",
-          help="write `name: value`",
-        )
+        raise fail(NoSpaceAfterColon, line, mark + 1, mark + 2)
       }
-    _ =>
-      raise fail(
-        NotAnObject,
-        line,
-        mark,
-        mark + 1,
-        "no `:` or `!` after the name",
-        help="only whitespace can be between the closing `\"` and the `:` or `!`",
-      )
+    _ => raise fail(NoColonOrBangAfterQuoted, line, mark, mark + 1)
   }
   { text, from: at, to: mark + 1, ending, }
 }
@@ -238,14 +187,7 @@ fn read_plain_name(
   // Whitespace between the name and its `:` or `!` is not in the name.
   let name_to = name_end(s, at, mark, line)
   if s[at] == '[' || s[at] == '{' {
-    raise fail(
-      NotAnObject,
-      line,
-      at,
-      at + 1,
-      "a name cannot start with `\{substring(s, at, at + 1)}`",
-      help="quote the name, as in `\"[x]\": 1`",
-    )
+    raise fail(NameStartsWith(substring(s, at, at + 1)), line, at, at + 1)
   }
   check_no_whitespace(s, at, name_to, line)
   let ending = if s[mark] == '!' {
@@ -270,14 +212,7 @@ fn name_end(
 ) -> Int32 raise ParseError {
   let to = trim_end_at(s, at, mark)
   if to == at {
-    raise fail(
-      NotAnObject,
-      line,
-      mark,
-      mark + 1,
-      "no name before `\{substring(s, mark, mark + 1)}`",
-      help="the empty name is written `\"\"`",
-    )
+    raise fail(NoNameBefore(substring(s, mark, mark + 1)), line, mark, mark + 1)
   }
   to
 }
@@ -292,14 +227,7 @@ fn check_no_whitespace(
 ) -> Unit raise ParseError {
   for i in at..<to {
     if is_whitespace(s[i]) {
-      raise fail(
-        NotAnObject,
-        line,
-        i,
-        skip_whitespace(s, i, to),
-        "whitespace in the name",
-        help="quote the name, as in `\"a b\": 1`",
-      )
+      raise fail(WhitespaceInName, line, i, skip_whitespace(s, i, to))
     }
   }
 }
@@ -315,47 +243,19 @@ fn no_ending(
   line : Int32,
 ) -> ParseError {
   if s[at] == '-' {
-    return fail(
-      NoSpace,
-      line,
-      at + 1,
-      at + 2,
-      "no whitespace after `-`",
-      help="write `- value`",
-    )
+    return fail(NoSpaceAfterDash, line, at + 1, at + 2)
   }
   for i in at..<end {
     if s[i] == ':' {
-      return fail(
-        NoSpace,
-        line,
-        i + 1,
-        i + 2,
-        "no whitespace after `:`",
-        help="write `name: value`",
-      )
+      return fail(NoSpaceAfterColon, line, i + 1, i + 2)
     }
   }
   for i in at..<end {
     if s[i] == '!' && is_whitespace(s[i + 1]) {
-      return fail(
-        AfterBang,
-        line,
-        skip_whitespace(s, i + 1, end),
-        end,
-        "text after `name!`",
-        help="`name!` has no value; write `name: value` to give one",
-      )
+      return fail(TextAfterBang, line, skip_whitespace(s, i + 1, end), end)
     }
   }
-  fail(
-    NotAnObject,
-    line,
-    at,
-    end,
-    "no `:` or `!` after the name",
-    help="write `name: value`, `name:`, or `name!`",
-  )
+  fail(NoColonOrBang, line, at, end)
 }
 
 ///|
@@ -395,14 +295,7 @@ fn read_pair_name(
       break (i, false)
     }
     if s[i] is ('[' | ']' | '{') {
-      raise fail(
-        InlineBracket,
-        line,
-        i,
-        i + 1,
-        "`\{substring(s, i, i + 1)}` in a name inside `{…}`",
-        help="quote the name",
-      )
+      raise fail(BracketInPairName(substring(s, i, i + 1)), line, i, i + 1)
     }
     if s[i] == ':' && i + 1 < end && is_whitespace(s[i + 1]) {
       break (i, true)
@@ -428,36 +321,15 @@ fn read_pair_name(
   }
   for i in at..<to {
     if s[i] == ':' {
-      raise fail(
-        NoSpace,
-        line,
-        i + 1,
-        i + 2,
-        "no whitespace after `:`",
-        help="write `name: value`",
-      )
+      raise fail(NoSpaceAfterColon, line, i + 1, i + 2)
     }
   }
   for i in at..<to {
     if s[i] == '!' && is_whitespace(s[i + 1]) {
-      raise fail(
-        AfterBang,
-        line,
-        skip_whitespace(s, i + 1, to),
-        to,
-        "text after `name!`",
-        help="`name!` has no value; write `name: value` to give one",
-      )
+      raise fail(TextAfterBang, line, skip_whitespace(s, i + 1, to), to)
     }
   }
-  raise fail(
-    NotAnObject,
-    line,
-    at,
-    to,
-    "no `:` or `!` after the name",
-    help="inside `{…}`, write `name: value` or `name!`",
-  )
+  raise fail(NoColonOrBangInPair, line, at, to)
 }
 
 ///|
@@ -470,28 +342,14 @@ fn read_quoted_pair_name(
   line : Int32,
 ) -> PairName raise ParseError {
   guard closing_quote(s, at, end) is Some(close) else {
-    raise fail(
-      UnclosedQuote,
-      line,
-      at,
-      end,
-      "the name has no closing `\"`",
-      help="write `\"name\": value`",
-    )
+    raise fail(NameNotClosed, line, at, end)
   }
   let text = unescape(s, at + 1, close, line, true)
   let mark = skip_whitespace(s, close + 1, end)
   // The bracket that closes the inline objects is still ahead, so `mark` is
   // inside the line.
   guard s[mark] is (':' | '!') else {
-    raise fail(
-      NotAnObject,
-      line,
-      mark,
-      mark + 1,
-      "no `:` or `!` after the name",
-      help="only whitespace can be between the closing `\"` and the `:` or `!`",
-    )
+    raise fail(NoColonOrBangAfterQuoted, line, mark, mark + 1)
   }
   if s[mark] == ':' {
     return { text, ending: ValueAt(pair_value_start(s, at, mark, end, line)), }
@@ -499,14 +357,7 @@ fn read_quoted_pair_name(
   let rest = skip_whitespace(s, mark + 1, end)
   if rest < end && s[rest] != ',' && s[rest] != '}' {
     let to = trim_end_at(s, rest + 1, inline_value_end(s, rest, end, '}'))
-    raise fail(
-      AfterBang,
-      line,
-      rest,
-      to,
-      "text after `name!`",
-      help="`name!` has no value; write `name: value` to give one",
-    )
+    raise fail(TextAfterBang, line, rest, to)
   }
   { text, ending: BangThen(mark + 1), }
 }
@@ -526,14 +377,7 @@ fn pair_value_start(
     raise no_pair_value(at, mark + 1, line)
   }
   if !is_whitespace(s[mark + 1]) {
-    raise fail(
-      NoSpace,
-      line,
-      mark + 1,
-      mark + 2,
-      "no whitespace after `:`",
-      help="write `name: value`",
-    )
+    raise fail(NoSpaceAfterColon, line, mark + 1, mark + 2)
   }
   let start = skip_whitespace(s, mark + 1, end)
   if start >= end || s[start] == ',' || s[start] == '}' {
@@ -546,14 +390,7 @@ fn pair_value_start(
 /// The error for a `name:` inside `{…}`, at `[at, to)`, that no value
 /// follows.
 fn no_pair_value(at : Int32, to : Int32, line : Int32) -> ParseError {
-  fail(
-    NotAnObject,
-    line,
-    at,
-    to,
-    "no value after `:`",
-    help="inside `{…}`, a name without a value is written `name!`",
-  )
+  fail(NoPairValue, line, at, to)
 }
 
 ///|
