@@ -190,6 +190,23 @@ fn brackets_json(i : Int32) -> String {
 }
 
 ///|
+/// A list on one line whose objects have names: the same as a list of
+/// objects with one pair each. Argentum and YAML write it the same way.
+fn named(i : Int32) -> String {
+  "[id: \{i}, ratio: 2.5, on: true, name: word, text: \"two words\"]"
+}
+
+///|
+fn named_toml(i : Int32) -> String {
+  "[{id = \{i}}, {ratio = 2.5}, {on = true}, {name = \"word\"}, {text = \"two words\"}]"
+}
+
+///|
+fn named_json(i : Int32) -> String {
+  "[{\"id\":\{i}},{\"ratio\":2.5},{\"on\":true},{\"name\":\"word\"},{\"text\":\"two words\"}]"
+}
+
+///|
 /// How deep the objects of `nested` go.
 const NESTED_DEPTH : Int32 = 16
 
@@ -368,6 +385,15 @@ let brackets_toml_text : String = lines(2000, "row", " = ", brackets_toml)
 
 ///|
 let brackets_json_text : String = lines_json(2000, "row", brackets_json)
+
+///|
+let named_plain : String = lines(2000, "row", ": ", named)
+
+///|
+let named_toml_text : String = lines(2000, "row", " = ", named_toml)
+
+///|
+let named_json_text : String = lines_json(2000, "row", named_json)
 
 ///|
 let nested_argentum : String = nested(300, "\t")

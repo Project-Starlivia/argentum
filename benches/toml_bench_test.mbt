@@ -31,6 +31,11 @@ test "brackets 2000: toml" (it : @bench.T) {
 }
 
 ///|
+test "named 2000: toml" (it : @bench.T) {
+  it.bench(() => ignore(try! @toml.parse(named_toml_text)))
+}
+
+///|
 test "nested 300x16: toml" (it : @bench.T) {
   it.bench(() => ignore(try! @toml.parse(nested_toml_text)))
 }

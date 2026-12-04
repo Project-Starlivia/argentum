@@ -36,6 +36,11 @@ test "brackets 2000: yaml (bobzhang)" (it : @bench.T) {
 }
 
 ///|
+test "named 2000: yaml (bobzhang)" (it : @bench.T) {
+  it.bench(() => ignore(try! @yaml_bobzhang.parse_yaml(named_plain)))
+}
+
+///|
 test "nested 300x16: yaml (bobzhang)" (it : @bench.T) {
   it.bench(() => ignore(try! @yaml_bobzhang.parse_yaml(nested_yaml)))
 }

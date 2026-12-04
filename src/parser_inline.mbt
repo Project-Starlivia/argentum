@@ -66,16 +66,28 @@ fn read_inline_list_object(
   depth : Int32,
 ) -> Object raise ParseError {
   let { s, end, line, at, } = inside
-  match read_inline_list_name(s, at, end, line) {
-    Some({ text, ending, at, }) => {
-      inside.at = at
-      let value = match ending {
-        Bang => null_value
-        Value => read_inline_value(inside, depth, ']')
-      }
-      { name: Some(text), value, children: None, }
+  let head = read_inline_list_head(s, at, end, line)
+  match head.form {
+    Named => {
+      inside.at = head.at
+      let value = read_inline_value(inside, depth, ']')
+      { name: Some(head.name), value, children: None, }
     }
-    None =>
+    NamedNull => {
+      inside.at = head.at
+      { name: Some(head.name), value: null_value, children: None, }
+    }
+    Plain => {
+      inside.at = head.at
+      let value = read_plain(s.unsafe_view(start=at, end=head.to))
+      { name: None, value, children: None, }
+    }
+    Quoted => {
+      inside.at = head.at
+      let value = Raw(String(unescape(s, at + 1, head.to, line, true)))
+      { name: None, value, children: None, }
+    }
+    Unread =>
       {
         name: None,
         value: read_inline_value(inside, depth, ']'),
