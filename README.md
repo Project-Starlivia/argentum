@@ -4,7 +4,7 @@
 
 # About
 
-Argentum is a simple data format built to make structure easy to see.
+Argentum is a simple structured data format that can be written without stumbling over syntax, and is easy for programs to use.
 The file extension is `.ag`.
 
 > [!WARNING]
