@@ -1,0 +1,5 @@
+node_modules/
+dist/
+
+# The MoonBit build, copied by `pnpm moon`
+src/bridge.js

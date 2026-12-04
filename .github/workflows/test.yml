@@ -56,6 +56,30 @@ jobs:
           rev=$(sed -n 's/^rev = "\(.*\)"$/\1/p' ../editors/zed/extension.toml)
           git diff --exit-code "$rev" HEAD -- src
 
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon update
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: js/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: js/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: js
+      - run: pnpm test
+        working-directory: js
+      - run: pnpm build
+        working-directory: js
+
   playground:
     runs-on: ubuntu-latest
     steps:
