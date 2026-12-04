@@ -54,31 +54,64 @@ fn is_digit(c : UInt16) -> Bool {
 /// The index of the first unit at or after `from` that is not whitespace, or
 /// `end`.
 fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
-  let mut i = from
-  while i < end && is_whitespace(s[i]) {
-    i += 1
+  for i = from {
+    if i >= end {
+      break i
+    }
+    match s[i] {
+      ' ' | '\t' => continue i + 1
+      _ => break i
+    }
   }
-  i
+}
+
+///|
+/// Where `s[from:to]` ends without the whitespace at its end: the index
+/// after its last unit that is not whitespace, or `from`.
+fn trim_end_at(s : StringView, from : Int32, to : Int32) -> Int32 {
+  for i = to {
+    if i <= from {
+      break i
+    }
+    match s[i - 1] {
+      ' ' | '\t' => continue i - 1
+      _ => break i
+    }
+  }
+}
+
+///|
+/// The index of the first `,` or `closer` at or after `from`, or `end`:
+/// where an item inside brackets ends.
+fn item_end(
+  s : StringView,
+  from : Int32,
+  end : Int32,
+  closer : UInt16,
+) -> Int32 {
+  for i = from {
+    if i >= end || s[i] == ',' || s[i] == closer {
+      break i
+    }
+    continue i + 1
+  }
 }
 
 ///|
 /// Where the content of a line ends: trailing whitespace is ignored.
 fn content_end(s : StringView) -> Int32 {
-  let mut end = s.length()
-  while end > 0 && is_whitespace(s[end - 1]) {
-    end -= 1
-  }
-  end
+  s.trim_end(chars=" \t").length()
 }
 
 ///|
 /// How many tabs `s[:end]` starts with: how deep the line is.
 fn leading_tabs(s : StringView, end : Int32) -> Int32 {
-  let mut depth = 0
-  while depth < end && s[depth] == '\t' {
-    depth += 1
+  for depth = 0 {
+    if depth < end && s[depth] == '\t' {
+      continue depth + 1
+    }
+    break depth
   }
-  depth
 }
 
 ///|
@@ -93,8 +126,10 @@ fn is_control(c : UInt16) -> Bool {
 /// or half of a surrogate pair, which is not a character.
 fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
   let n = s.length()
-  let mut i = 0
-  while i < n {
+  for i = 0 {
+    if i >= n {
+      break
+    }
     let c = s[i]
     if is_control(c) && c != '\t' {
       raise fail(
@@ -107,8 +142,7 @@ fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
       )
     }
     if c.is_leading_surrogate() && i + 1 < n && s[i + 1].is_trailing_surrogate() {
-      i += 2
-      continue
+      continue i + 2
     }
     if c.is_surrogate() {
       raise fail(
@@ -119,7 +153,7 @@ fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
         "half of a surrogate pair, U+\{hex(c.to_int(), 4)}",
       )
     }
-    i += 1
+    continue i + 1
   }
 }
 
@@ -127,21 +161,21 @@ fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
 /// Whether a string has half of a surrogate pair, which no text can hold.
 fn has_half_pair(s : String) -> Bool {
   let n = s.length()
-  let mut i = 0
-  while i < n {
+  for i = 0 {
+    if i >= n {
+      break false
+    }
     let c = s.at(i)
     if c.is_leading_surrogate() &&
       i + 1 < n &&
       s.at(i + 1).is_trailing_surrogate() {
-      i += 2
-      continue
+      continue i + 2
     }
     if c.is_surrogate() {
-      return true
+      break true
     }
-    i += 1
+    continue i + 1
   }
-  false
 }
 
 ///|

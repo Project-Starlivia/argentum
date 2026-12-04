@@ -211,16 +211,22 @@ fn read_plain_name(
   end : Int32,
   line : Int32,
 ) -> Name raise ParseError {
-  let mut mark = at
-  while mark < end &&
-        !(s[mark] == ':' && (mark + 1 == end || is_whitespace(s[mark + 1]))) {
-    mark += 1
-  }
-  if mark == end {
-    if s[end - 1] != '!' {
-      raise no_ending(s, at, end, line)
+  // The first `:` that whitespace or the end of the line follows.
+  let colon = for i = at {
+    if i >= end {
+      break i
     }
-    mark = end - 1
+    if s[i] == ':' && (i + 1 == end || is_whitespace(s[i + 1])) {
+      break i
+    }
+    continue i + 1
+  }
+  let mark = if colon < end {
+    colon
+  } else if s[end - 1] == '!' {
+    end - 1
+  } else {
+    raise no_ending(s, at, end, line)
   }
   // Whitespace between the name and its `:` or `!` is not in the name.
   let name_to = name_end(s, at, mark, line)
@@ -255,10 +261,7 @@ fn name_end(
   mark : Int32,
   line : Int32,
 ) -> Int32 raise ParseError {
-  let mut to = mark
-  while to > at && is_whitespace(s[to - 1]) {
-    to -= 1
-  }
+  let to = trim_end_at(s, at, mark)
   if to == at {
     raise fail(
       NotANode,
@@ -380,25 +383,24 @@ fn read_inline_name(
     return read_quoted_inline_name(s, at, end, line)
   }
   // Up to the `:` of the name, or to where the item ends.
-  let mut stop = at
-  let mut colon = false
-  while stop < end && s[stop] != ',' && s[stop] != '}' {
-    let c = s[stop]
-    if c is ('[' | ']' | '{') {
+  let (stop, colon) = for i = at {
+    if i >= end || s[i] is (',' | '}') {
+      break (i, false)
+    }
+    if s[i] is ('[' | ']' | '{') {
       raise fail(
         ListBracket,
         line,
-        stop,
-        stop + 1,
-        "`\{substring(s, stop, stop + 1)}` in a name inside `{…}`",
+        i,
+        i + 1,
+        "`\{substring(s, i, i + 1)}` in a name inside `{…}`",
         help="quote the name",
       )
     }
-    if c == ':' && stop + 1 < end && is_whitespace(s[stop + 1]) {
-      colon = true
-      break
+    if s[i] == ':' && i + 1 < end && is_whitespace(s[i + 1]) {
+      break (i, true)
     }
-    stop += 1
+    continue i + 1
   }
   if colon {
     let name_to = name_end(s, at, stop, line)
@@ -406,10 +408,7 @@ fn read_inline_name(
     let start = inline_value_start(s, at, stop, end, line)
     return { text: substring(s, at, name_to), ending: ValueAt(start), }
   }
-  let mut to = stop
-  while to > at && is_whitespace(s[to - 1]) {
-    to -= 1
-  }
+  let to = trim_end_at(s, at, stop)
   if s[to - 1] == '!' {
     let name_to = name_end(s, at, to - 1, line)
     check_no_whitespace(s, at, name_to, line)
@@ -495,13 +494,7 @@ fn read_quoted_inline_name(
   }
   let rest = skip_whitespace(s, mark + 1, end)
   if rest < end && s[rest] != ',' && s[rest] != '}' {
-    let mut to = rest
-    while to < end && s[to] != ',' && s[to] != '}' {
-      to += 1
-    }
-    while to > rest + 1 && is_whitespace(s[to - 1]) {
-      to -= 1
-    }
+    let to = trim_end_at(s, rest + 1, item_end(s, rest, end, '}'))
     raise fail(
       AfterBang,
       line,

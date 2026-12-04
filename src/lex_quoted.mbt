@@ -3,17 +3,18 @@
 ///|
 /// The index of the `"` that closes the quotes opened at `s[from]`, if any.
 fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32? {
-  let mut i = from + 1
-  while i < end {
+  for i = from + 1 {
+    if i >= end {
+      break None
+    }
     match s[i] {
-      '"' => return Some(i)
+      '"' => break Some(i)
       // Only `\"` and `\\` need the two steps. Any other character can be
       // taken with the `\` too: it changes nothing, and this is shorter.
-      '\\' => i += 2
-      _ => i += 1
+      '\\' => continue i + 2
+      _ => continue i + 1
     }
   }
-  None
 }
 
 ///|
@@ -116,14 +117,12 @@ fn read_braced_code(
   end : Int32,
 ) -> Result[(Char, Int32), Int32] {
   guard at < end && s[at] == '{' else { return Err(at) }
-  let mut code = 0
-  let mut digits = 0
-  let mut i = at + 1
   // One digit more than is allowed, to tell 7 digits from 6.
-  while i < end && digits < 7 && hex_value(s[i]) >= 0 {
-    code = code * 16 + hex_value(s[i])
-    digits += 1
-    i += 1
+  let (i, code, digits) = for i = at + 1, code = 0, digits = 0 {
+    if i < end && digits < 7 && hex_value(s[i]) >= 0 {
+      continue i + 1, code * 16 + hex_value(s[i]), digits + 1
+    }
+    break (i, code, digits)
   }
   guard i < end && s[i] == '}' else { return Err(i) }
   if digits >= 1 && digits <= 6 && is_scalar_value(code) {

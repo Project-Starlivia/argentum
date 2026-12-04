@@ -197,29 +197,27 @@ fn read_inline_value(
   }
   // Plain: up to the next `,` or the closing bracket, without the
   // whitespace around it.
-  let mut after = at
-  while after < end && s[after] != ',' && s[after] != closer {
-    let c = s[after]
-    if c is ('[' | ']' | '{' | '}') {
+  let after = for i = at {
+    if i >= end || s[i] == ',' || s[i] == closer {
+      break i
+    }
+    if s[i] is ('[' | ']' | '{' | '}') {
       raise fail(
         ListBracket,
         line,
-        after,
-        after + 1,
+        i,
+        i + 1,
         if closer == ']' {
-          "`\{substring(s, after, after + 1)}` in an item of a value list"
+          "`\{substring(s, i, i + 1)}` in an item of a value list"
         } else {
-          "`\{substring(s, after, after + 1)}` in a value inside `{…}`"
+          "`\{substring(s, i, i + 1)}` in a value inside `{…}`"
         },
         help=if closer == ']' { "quote the item" } else { "quote the value" },
       )
     }
-    after += 1
+    continue i + 1
   }
-  let mut to = after
-  while to > at && is_whitespace(s[to - 1]) {
-    to -= 1
-  }
+  let to = trim_end_at(s, at, after)
   if to == at {
     raise fail(
       ListEmptyItem,
@@ -242,12 +240,5 @@ fn junk_end(
   end : Int32,
   closer : UInt16,
 ) -> Int32 {
-  let mut to = from
-  while to < end && s[to] != ',' && s[to] != closer {
-    to += 1
-  }
-  while to > from + 1 && is_whitespace(s[to - 1]) {
-    to -= 1
-  }
-  to
+  trim_end_at(s, from + 1, item_end(s, from, end, closer))
 }

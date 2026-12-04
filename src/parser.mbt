@@ -149,9 +149,11 @@ fn next_in_block(
   // The indentation comes first: without it, nothing says where the line
   // belongs.
   if s[l.depth] == ' ' {
-    let mut after = l.depth
-    while after < l.end && s[after] == ' ' {
-      after += 1
+    let after = for i = l.depth {
+      if i < l.end && s[i] == ' ' {
+        continue i + 1
+      }
+      break i
     }
     raise fail(
       Space,
