@@ -719,6 +719,31 @@ test "error: not-an-object" {
       #|
     ),
   )
+  // WhitespaceBeforeBang
+  inspect(
+    rendered("closed !"),
+    content=(
+      #|error[not-an-object]: whitespace before `!`
+      #| --> 1:7
+      #|  |
+      #|1 | closed !
+      #|  |       ^
+      #|  = help: write `name!`
+      #|
+    ),
+  )
+  inspect(
+    rendered("\"flag\"  !"),
+    content=(
+      #|error[not-an-object]: whitespace before `!`
+      #| --> 1:7
+      #|  |
+      #|1 | "flag"  !
+      #|  |       ^^
+      #|  = help: write `name!`
+      #|
+    ),
+  )
   // WhitespaceInName
   inspect(
     rendered("ab c: 1"),

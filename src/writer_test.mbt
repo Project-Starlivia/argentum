@@ -125,7 +125,7 @@ test "stringify: a string after `- ` that looks like an object is quoted" {
       #|- "Key: v"
       #|- "\"a b\": 1"
       #|- "a-b: 1"
-      #|- "closed !"
+      #|- closed !
       #|- "done!"
       #|- "a:"
       #|- Hello world!
