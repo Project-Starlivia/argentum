@@ -152,7 +152,8 @@ Multi-line:
 - Objects and value objects can be mixed in one list.
 - Something must follow `- `. A line with only `-` is an error.
 - Any other line that starts with `-` is read like every other line: `-x: 1` has the name `-x`, and `-red` is an error.
-- `- ` cannot be followed by another list object: `- - a` and `- -` are errors. Write the value as `- "- a"`.
+- Only the first `- ` of a line makes a list object. What follows it is read once, as an object or a value:
+  `- - a` has the value `- a`, and `- -` the value `-`.
   For a list inside a list, use an inline list (`- [a, b]`) or nest a list in the list object.
 
 ## Inline list
@@ -236,7 +237,6 @@ So are objects, as inline objects or nested.
 | `inline-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain value or a plain name inside brackets | `[todo] later [done]`, `{a: x{y}` |
 | `inline-empty` | An empty value in an inline list, or an empty pair in inline objects | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
 | `inline-junk` | Text after a quoted value, an inline list, or inline objects | `["a" b]`, `[[1] 2]`, `{a: "x" y}` |
-| `list-object-in-list-object` | A list object directly inside a list object | `- - a`, `- -` |
 | `mixed` | Objects and list objects nested in one line | `name: blue` next to `- red` under `tags:` |
 | `no-nested` | `name:` with nothing nested in it | a line ending with `title:` |
 | `no-space` | No whitespace after `:` or `-` | `name:value`, `-red` |

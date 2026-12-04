@@ -780,6 +780,20 @@ a: "\u{1f600}\u{1F600}\u{e9}\u{E9}"
 
 ```
 
+## 076-list-object-dash-in-value
+
+```text
+- - a
+- -
+- - b: c
+- -  d
+- - -
+l:
+	- a
+	- - b
+
+```
+
 # invalid
 
 ## 001-control-char
@@ -1002,22 +1016,6 @@ a!
 
 ```text
 -	
-
-```
-
-## 031-list-object-in-list-object
-
-```text
-l:
-	- a
-	- - b
-
-```
-
-## 032-list-object-in-list-object-bare
-
-```text
-- -
 
 ```
 
