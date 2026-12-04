@@ -53,6 +53,10 @@
           "named": true
         },
         {
+          "type": "pair",
+          "named": true
+        },
+        {
           "type": "quoted",
           "named": true
         },
@@ -128,7 +132,7 @@
     }
   },
   {
-    "type": "nested_list",
+    "type": "nested",
     "named": true,
     "fields": {},
     "children": {
@@ -138,18 +142,7 @@
         {
           "type": "list_object",
           "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "nested_objects",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
+        },
         {
           "type": "object",
           "named": true
@@ -171,11 +164,7 @@
         "required": false,
         "types": [
           {
-            "type": "nested_list",
-            "named": true
-          },
-          {
-            "type": "nested_objects",
+            "type": "nested",
             "named": true
           }
         ]
@@ -211,11 +200,7 @@
             "named": true
           },
           {
-            "type": "nested_list",
-            "named": true
-          },
-          {
-            "type": "nested_objects",
+            "type": "nested",
             "named": true
           },
           {
@@ -327,11 +312,7 @@
         "required": false,
         "types": [
           {
-            "type": "nested_list",
-            "named": true
-          },
-          {
-            "type": "nested_objects",
+            "type": "nested",
             "named": true
           }
         ]

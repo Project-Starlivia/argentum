@@ -31,3 +31,22 @@ r: {"k 1": [a], d! : e}
 l: [text](url)
 #  ^ string
 #            ^ string
+o: [red, color: blue, stop!, "k 1": v]
+#   ^ string
+#        ^ property
+#            ^ property
+#             ^ punctuation.delimiter
+#               ^ string
+#                     ^ property
+#                         ^ punctuation.special
+#                            ^ property
+#                                ^ property
+#                                 ^ punctuation.delimiter
+#                                   ^ string
+v: [9:00, "a: b", Hello world!]
+#   ^ string
+#    ^ string
+#         ^ string
+#           ^ string
+#                 ^ string
+#                            ^ string

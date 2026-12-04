@@ -38,6 +38,7 @@ module.exports = grammar({
     $._plain_name,
     $._name_tail,
     $._plain_pair_name,
+    $._plain_list_name,
     $._colon,
     $._dash_object,
     $._dash_value,
@@ -86,15 +87,9 @@ module.exports = grammar({
     ),
 
     // The lines one tab deeper than a line.
-    _nested: $ => seq(
-      $._indent,
-      choice($.nested_objects, $.nested_list),
-      $._dedent,
-    ),
+    _nested: $ => seq($._indent, $.nested, $._dedent),
 
-    nested_objects: $ => repeat1($.object),
-
-    nested_list: $ => repeat1($.list_object),
+    nested: $ => repeat1(choice($.object, $.list_object)),
 
     name: $ => choice(
       seq($._plain_name, optional($._name_tail)),
@@ -137,8 +132,31 @@ module.exports = grammar({
 
     inline_list: $ => seq(
       '[',
-      optional(seq($._inline_value, repeat(seq(',', $._inline_value)))),
+      optional(seq(
+        $._inline_list_object,
+        repeat(seq(',', $._inline_list_object)),
+      )),
       ']',
+    ),
+
+    // What follows `- ` on a line, inside `[…]`: an object or a value.
+    _inline_list_object: $ => choice(
+      alias($.list_pair, $.pair),
+      $._inline_value,
+    ),
+
+    // `name: value` or `name!` inside `[…]`
+    list_pair: $ => seq(
+      field('name', alias($.list_name, $.name)),
+      choice(
+        seq(alias($._colon, ':'), field('value', $._inline_value)),
+        '!',
+      ),
+    ),
+
+    list_name: $ => choice(
+      seq($._plain_list_name, optional($._name_tail)),
+      $.quoted,
     ),
 
     inline_objects: $ => seq(

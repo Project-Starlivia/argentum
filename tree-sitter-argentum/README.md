@@ -14,12 +14,12 @@ The nodes are named with the words of the SPEC.
 | `object` | `name: value`, `name:`, or `name!` |
 | `list_object` | `- ` and an `object`, or `- ` and a `value_object` |
 | `value_object` | a value after `- ` |
-| `nested_objects`, `nested_list` | the lines one tab deeper than a line |
+| `nested` | the lines one tab deeper than a line: `object`s and `list_object`s |
 | `name` | a name, plain or quoted (it then has a `quoted` in it) |
 | `string`, `number`, `boolean`, `null` | a plain value, by what it is read as |
 | `quoted` | a quoted value or name, with an `escape` for each escape |
 | `multi_line_quoted` | a multi-line quoted value, with a `value_line` for each line that is not blank |
-| `inline_list` | `[…]` |
+| `inline_list` | `[…]`, with a `pair` for each `name: value` or `name!`, and a value for anything else |
 | `inline_objects` | `{…}`, with a `pair` for each `name: value` or `name!` |
 | `comment` | a comment |
 
@@ -36,7 +36,7 @@ item: apple
   (object
     name: (name)
     value: (string)
-    children: (nested_objects
+    children: (nested
       (object
         name: (name)
         value: (number)))))
@@ -51,7 +51,7 @@ A comment before a line that is more or less deep is outside the nested lines it
 - how deep a line is, from its tabs;
 - what a line is: a comment, a list object, or an object;
 - where a plain name ends: at the first `:` that whitespace or the end of the line follows, or at a `!` at the end;
-- after `- `, whether an object or a value follows;
+- after `- `, and inside `[…]`, whether an object or a value follows;
 - how a value on a line is written, by its first and its last character together, and what a plain one is read as;
 - the lines of a multi-line quoted value, and the line that closes it.
 

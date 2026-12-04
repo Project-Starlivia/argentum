@@ -199,17 +199,8 @@
           "name": "_indent"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "nested_objects"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "nested_list"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "nested"
         },
         {
           "type": "SYMBOL",
@@ -217,18 +208,20 @@
         }
       ]
     },
-    "nested_objects": {
+    "nested": {
       "type": "REPEAT1",
       "content": {
-        "type": "SYMBOL",
-        "name": "object"
-      }
-    },
-    "nested_list": {
-      "type": "REPEAT1",
-      "content": {
-        "type": "SYMBOL",
-        "name": "list_object"
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "object"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "list_object"
+          }
+        ]
       }
     },
     "name": {
@@ -474,7 +467,7 @@
               "members": [
                 {
                   "type": "SYMBOL",
-                  "name": "_inline_value"
+                  "name": "_inline_list_object"
                 },
                 {
                   "type": "REPEAT",
@@ -487,7 +480,7 @@
                       },
                       {
                         "type": "SYMBOL",
-                        "name": "_inline_value"
+                        "name": "_inline_list_object"
                       }
                     ]
                   }
@@ -502,6 +495,103 @@
         {
           "type": "STRING",
           "value": "]"
+        }
+      ]
+    },
+    "_inline_list_object": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "list_pair"
+          },
+          "named": true,
+          "value": "pair"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_inline_value"
+        }
+      ]
+    },
+    "list_pair": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "list_name"
+            },
+            "named": true,
+            "value": "name"
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_colon"
+                  },
+                  "named": false,
+                  "value": ":"
+                },
+                {
+                  "type": "FIELD",
+                  "name": "value",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_inline_value"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "STRING",
+              "value": "!"
+            }
+          ]
+        }
+      ]
+    },
+    "list_name": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_plain_list_name"
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_name_tail"
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SYMBOL",
+          "name": "quoted"
         }
       ]
     },
@@ -749,6 +839,10 @@
     {
       "type": "SYMBOL",
       "name": "_plain_pair_name"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_plain_list_name"
     },
     {
       "type": "SYMBOL",

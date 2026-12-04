@@ -72,10 +72,72 @@ m: [[1, 2], [3, 4], []]
       (inline_list))))
 
 ================================================================================
-A plain value in an inline list is never an object
+Objects in an inline list
 ================================================================================
 
-a: [color: blue, stop!, k:]
+a: [red, color: blue, stop!, "k 1": v, "s 1" !, n: [1], o: {x: 1}]
+b: [  a :   1  ,  b !  , a:b: 1, c!d!, -x: 2, e!: 4, f: g: h, i! : 5]
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (inline_list
+      (string)
+      (pair
+        name: (name)
+        value: (string))
+      (pair
+        name: (name))
+      (pair
+        name: (name
+          (quoted))
+        value: (string))
+      (pair
+        name: (name
+          (quoted)))
+      (pair
+        name: (name)
+        value: (inline_list
+          (number)))
+      (pair
+        name: (name)
+        value: (inline_objects
+          (pair
+            name: (name)
+            value: (number))))))
+  (object
+    name: (name)
+    value: (inline_list
+      (pair
+        name: (name)
+        value: (number))
+      (pair
+        name: (name))
+      (pair
+        name: (name)
+        value: (number))
+      (pair
+        name: (name))
+      (pair
+        name: (name)
+        value: (number))
+      (pair
+        name: (name)
+        value: (number))
+      (pair
+        name: (name)
+        value: (string))
+      (pair
+        name: (name)
+        value: (number)))))
+
+================================================================================
+Text that is not exactly an object is a value in an inline list
+================================================================================
+
+a: [http://example.com, 9:00, done!x, Hello world!, a b: c, - a, : x, !, "todo: buy milk", a:b]
 
 --------------------------------------------------------------------------------
 
@@ -85,6 +147,13 @@ a: [color: blue, stop!, k:]
     value: (inline_list
       (string)
       (string)
+      (string)
+      (string)
+      (string)
+      (string)
+      (string)
+      (string)
+      (quoted)
       (string))))
 
 ================================================================================
@@ -216,7 +285,7 @@ Inline values after a dash, and children under inline values
     (value_object
       value: (inline_list
         (string))
-      children: (nested_objects
+      children: (nested
         (object
           name: (name)
           value: (number)))))
@@ -226,7 +295,7 @@ Inline values after a dash, and children under inline values
         (pair
           name: (name)
           value: (string)))
-      children: (nested_list
+      children: (nested
         (list_object
           (value_object
             value: (string))))))
@@ -235,7 +304,7 @@ Inline values after a dash, and children under inline values
       name: (name)
       value: (inline_list
         (string))
-      children: (nested_objects
+      children: (nested
         (object
           name: (name)
           value: (number))))))

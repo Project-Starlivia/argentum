@@ -51,7 +51,8 @@ const PLAIN = `${NW}+?`;
 const PLAIN_AT_START = `(?!["\\[{#]|-(?:${WS}|$))${PLAIN}`;
 // After `- ` only the three are left out.
 const PLAIN_AFTER_DASH = `(?!["\\[{])${PLAIN}`;
-// Inside `{…}` a plain name has no `,` and no bracket in it either.
+// Inside `{…}` and `[…]` a plain name has no `,` and no bracket in it
+// either.
 const PLAIN_IN_PAIR = `[^ \\t\\r\\n,\\[\\]{}"][^ \\t\\r\\n,\\[\\]{}]*?`;
 
 const NUMBER = '-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?';
@@ -167,6 +168,37 @@ const quoted = (begin, closes) => ({
   patterns: [{ include: '#escape' }],
 });
 
+// `name: value` inside brackets: a name, and a value up to the next `,` or
+// the bracket that `closer` matches.
+const pair = (name, closer) => ({
+  begin: `(${name})${WS}*(:)(?=${WS})`,
+  beginCaptures: {
+    1: name === PLAIN_IN_PAIR ? PLAIN_NAME : QUOTED_NAME,
+    2: COLON,
+  },
+  end: `(?=[,${closer}])|$`,
+  patterns: [{ include: '#inline-value' }],
+});
+
+// `name!` inside brackets
+const nullPair = (name, closer) => ({
+  match: `(${name})${WS}*(!)(?=${WS}*[,${closer}])`,
+  captures: {
+    1: name === PLAIN_IN_PAIR ? PLAIN_NAME : QUOTED_NAME,
+    2: BANG,
+  },
+});
+
+const pairs = closer => [
+  pair(QUOTED_LOOSE, closer),
+  nullPair(QUOTED_LOOSE, closer),
+  pair(PLAIN_IN_PAIR, closer),
+  nullPair(PLAIN_IN_PAIR, closer),
+];
+
+// Each part of `[…]` is read as what follows `- ` on a line: an object if
+// it is exactly one, and a value otherwise. A value is taken whole, so a
+// name is only found where a part starts.
 const inlineList = begin => ({
   ...scope('meta.inline-list'),
   begin,
@@ -175,27 +207,9 @@ const inlineList = begin => ({
   endCaptures: { 0: scope('punctuation.definition.inline-list.end') },
   patterns: [
     { match: ',', ...scope('punctuation.separator.inline-list') },
+    ...pairs('\\]'),
     { include: '#inline-value' },
   ],
-});
-
-// A pair of `{…}`: a name, and a value up to the next `,` or the `}`.
-const pair = name => ({
-  begin: `(${name})${WS}*(:)(?=${WS})`,
-  beginCaptures: {
-    1: name === PLAIN_IN_PAIR ? PLAIN_NAME : QUOTED_NAME,
-    2: COLON,
-  },
-  end: '(?=[,}])|$',
-  patterns: [{ include: '#inline-value' }],
-});
-
-const nullPair = name => ({
-  match: `(${name})${WS}*(!)(?=${WS}*[,}])`,
-  captures: {
-    1: name === PLAIN_IN_PAIR ? PLAIN_NAME : QUOTED_NAME,
-    2: BANG,
-  },
 });
 
 const inlineObjects = begin => ({
@@ -206,10 +220,7 @@ const inlineObjects = begin => ({
   endCaptures: { 0: scope('punctuation.definition.inline-objects.end') },
   patterns: [
     { match: ',', ...scope('punctuation.separator.inline-objects') },
-    pair(QUOTED_LOOSE),
-    nullPair(QUOTED_LOOSE),
-    pair(PLAIN_IN_PAIR),
-    nullPair(PLAIN_IN_PAIR),
+    ...pairs('}'),
   ],
 });
 
