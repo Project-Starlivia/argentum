@@ -12,7 +12,15 @@
 // - Brackets over lines: which lines are in them, and the line that closes
 //   them.
 //
-// Inside brackets the grammar reads by itself, except for a plain name.
+// It also reads what the grammar could read by itself, because it is faster
+// to read it once, here:
+//
+// - A plain name and a plain value inside brackets.
+// - Inside quotes, the escapes and the closing `"`.
+//
+// And it makes as few tokens as it can. The end of a line is no token: the
+// next token is that of the line that follows. The text inside quotes is in
+// no token: it is passed over before an escape or the closing `"`.
 
 #include "tree_sitter/parser.h"
 

@@ -8,7 +8,9 @@
 
 // The words are those of SPEC.md. What a line is, how deep it is, where a
 // name ends and how a value on a line is written are told by the scanner
-// (src/scanner.c): they depend on the whole line.
+// (src/scanner.c): they depend on the whole line. The scanner reads every
+// plain name and value, and what is inside quotes: nothing here is a
+// pattern.
 
 module.exports = grammar({
   name: 'argentum',
