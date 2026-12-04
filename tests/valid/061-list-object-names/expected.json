@@ -45,7 +45,8 @@
         "value": 1
       },
       {
-        "value": "closed !"
+        "name": "closed",
+        "value": null
       }
     ]
   }

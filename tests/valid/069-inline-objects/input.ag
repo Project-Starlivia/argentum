@@ -2,4 +2,4 @@ pos: {x: 1, y: 2}
 empty: {}
 flags: {on!, name: a b, "k 1": v}
 same: {a: 1, a: 2}
-spaces: {  a :   1  ,  b!  }
+spaces: {  a :   1  ,  b !  }
