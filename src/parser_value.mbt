@@ -8,7 +8,7 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
   match line_value_form(s, start, l.end) {
     MultilineOpen => Raw(String(read_multiline(lines, l, start)))
     Quoted => Raw(String(unescape(s, start + 1, l.end - 1, l.number, true)))
-    Plain => Raw(read_plain(s.unsafe_view(start~, end=l.end)))
+    Plain => read_plain(s.unsafe_view(start~, end=l.end))
     Inline => {
       let inside = Inside::{ s, end: l.end, line: l.number, at: start, }
       let inline = read_inline(inside, 1)

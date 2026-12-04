@@ -170,7 +170,7 @@ fn read_named(lines : Lines, l : Line, name : Name) -> Object raise ParseError {
         check_line(nested, kind)
         raise fail(LineBelowBang, nested.number, l.depth + 1, nested.end)
       }
-      Value(name~, value=Raw(Null), children=None)
+      Value(name~, value=null_value, children=None)
     }
     Nested => {
       guard read_nested(lines, l.depth + 1) is Some(value) else {

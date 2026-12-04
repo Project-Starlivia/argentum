@@ -73,7 +73,7 @@ fn read_inline_objects(
     let { text: name, ending, at, } = read_pair_name(s, inside.at, end, line)
     inside.at = at
     let value = match ending {
-      Bang => Raw(Null)
+      Bang => null_value
       Value => read_inline_value(inside, depth, '}')
     }
     pairs.push({ name, value, })
@@ -104,7 +104,7 @@ fn read_inline_value(
     Inline => Inline(read_inline(inside, depth + 1))
     Plain => {
       inside.at = after
-      Raw(read_plain(s.unsafe_view(start=at, end=to)))
+      read_plain(s.unsafe_view(start=at, end=to))
     }
   }
 }
