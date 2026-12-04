@@ -89,30 +89,19 @@ fn check_inline_depth(
 }
 
 ///|
-/// How a value inside brackets is written, and where it is.
-priv enum InlineValueForm {
-  /// `[…]` or `{…}`
-  Inline
-  /// `"…"`: the index of the closing `"`.
-  Quoted(Int32)
-  /// Anything else: where it ends without the whitespace after it, and the
-  /// index of the `,` or the closing bracket after it.
-  Plain(to~ : Int32, after~ : Int32)
-}
-
-///|
-/// Says how the value that starts at `s[at]` is written. `closer` is the
-/// bracket that ends what the value is in, `]` or `}`.
+/// Says how the value that starts at `s[at]` inside brackets is written. It
+/// is told by its first character alone. `closer` is the bracket that ends
+/// what the value is in, `]` or `}`.
 ///
 /// A plain value goes up to the next `,` or the closing bracket, and has no
 /// bracket in it. An empty one is an error.
-fn read_inline_value_form(
+fn inline_value_form(
   s : StringView,
   at : Int32,
   end : Int32,
   line : Int32,
   closer : UInt16,
-) -> InlineValueForm raise ParseError {
+) -> ValueForm raise ParseError {
   if at < end && s[at] is ('[' | '{') {
     return Inline
   }
