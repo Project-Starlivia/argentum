@@ -9,8 +9,8 @@
 // The words are those of SPEC.md. What a line is, how deep it is, where a
 // name ends and how a value on a line is written are told by the scanner
 // (src/scanner.c): they depend on the whole line. The scanner reads every
-// plain name and value, and what is inside quotes: nothing here is a
-// pattern.
+// name and value, and every mark: no token is made here. What is here is
+// only how the tokens make the tree.
 
 module.exports = grammar({
   name: 'argentum',
@@ -35,9 +35,9 @@ module.exports = grammar({
     $._inline_number,
     $._inline_boolean,
     $._inline_null,
-    $._line_quote,
-    $._line_bracket,
-    $._line_brace,
+    $._quote,
+    $._bracket,
+    $._brace,
     $._multi_line_open,
     $._value_line,
     $._value_line_start,
@@ -51,12 +51,15 @@ module.exports = grammar({
     $._item_value,
     $.escape,
     $._quote_end,
+    $._bracket_end,
+    $._brace_end,
+    $._comma,
+    $._bang,
     $._error_sentinel,
   ],
 
-  // A line break gets here only before a line that starts with a quoted
-  // name. The scanner takes every other one.
-  extras: $ => [/\s/, $.comment, $._line_end],
+  // The scanner passes over whitespace and line breaks.
+  extras: $ => [$.comment, $._line_end],
 
   // Rules that are only a way to write the grammar: they make no node, not
   // even a hidden one.
@@ -77,7 +80,7 @@ module.exports = grammar({
       choice(
         seq(alias($._colon, ':'), $._value_and_children),
         seq(alias($._colon, ':'), field('value', $._nested)),
-        '!',
+        alias($._bang, '!'),
       ),
     ),
 
@@ -146,10 +149,9 @@ module.exports = grammar({
       $.inline_objects,
     ),
 
-    // The first character of a value on a line is a token of the scanner.
-    // So are an escape and the closing `"`: the text is in no token.
+    // The tokens are the quotes and the escapes: the text is in no token.
     quoted: $ => seq(
-      choice('"', alias($._line_quote, '"')),
+      alias($._quote, '"'),
       repeat($.escape),
       alias($._quote_end, '"'),
     ),
@@ -168,21 +170,21 @@ module.exports = grammar({
     ),
 
     inline_list: $ => seq(
-      choice('[', alias($._line_bracket, '[')),
+      alias($._bracket, '['),
       optional(seq(
         $._inline_list_object,
-        repeat(seq(',', $._inline_list_object)),
+        repeat(seq(alias($._comma, ','), $._inline_list_object)),
       )),
-      ']',
+      alias($._bracket_end, ']'),
     ),
 
     // What follows `- ` on a line, inside `[…]`: an object or a value.
     _inline_list_object: $ => choice($.pair, $._inline_value),
 
     inline_objects: $ => seq(
-      choice('{', alias($._line_brace, '{')),
-      optional(seq($.pair, repeat(seq(',', $.pair)))),
-      '}',
+      alias($._brace, '{'),
+      optional(seq($.pair, repeat(seq(alias($._comma, ','), $.pair)))),
+      alias($._brace_end, '}'),
     ),
 
     // `name: value` or `name!` inside brackets
@@ -190,7 +192,7 @@ module.exports = grammar({
       field('name', $._pair_name),
       choice(
         seq(alias($._colon, ':'), field('value', $._inline_value)),
-        '!',
+        alias($._bang, '!'),
       ),
     ),
 
