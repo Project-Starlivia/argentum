@@ -20,20 +20,39 @@ stringify(document); // the same text
 ## The tree
 
 `parse` gives the file as a tree. It is not a plain object: a name may be
-written more than once, and the order is kept.
+written more than once, and the order is kept. The types are the ones of the
+MoonBit library, with `Ag` in front.
+
+| Written | Type | Read with |
+|---|---|---|
+| a file | `AgDocument` | `for…of`, `get`, `getAll` |
+| nested lines without `- ` | `AgNestedObjects` | `for…of`, `get`, `getAll` |
+| `{a: 1}` | `AgInlineObjects` | `for…of`, `get`, `getAll` |
+| nested lines with `- ` | `AgNestedList` | `for…of` |
+| `[a, b]` | `AgInlineList` | `for…of` |
+
+`get(name)` is the first one with the name, `getAll(name)` is every one, and
+`for…of` gives them in the order they are written. `[...objects]` is an
+array of them, and `new AgNestedObjects(array)` makes one from an array.
+
+What is in them is a plain object:
 
 | Written | Type | Has |
 |---|---|---|
-| a file | `AgDocument` | `nested`, `get`, `getAll` |
 | `name: a`, `name:` | `AgObject` | `name`, `value`, `children` |
 | `- a` | `AgValueObject` | `value`, `children` |
-| `{a: 1}` | `AgInlineObjects` | `pairs` (`AgPair`: `name`, `value`), `get`, `getAll` |
-| `[a, b]` | `AgInlineList` | `values` |
-| nested lines without `- ` | `AgNestedObjects` | `objects`, `get`, `getAll` |
-| nested lines with `- ` | `AgNestedList` | `listObjects` |
+| `a: 1` inside `{…}` | `AgInlinePair` | `name`, `value` |
+| a line at the top of a file | `AgRootObject` | `object` or `listObject` |
 
-`get(name)` is the first one with the name, `getAll(name)` is every one, and
-`for…of` gives them in the order they are written.
+Only the top of a file may have objects and list objects together, so there
+each line says which it is:
+
+```ts
+for (const root of parse("title: x\n- a\n")) {
+  if ("object" in root) root.object.name; // "title"
+  else root.listObject.value; // "a"
+}
+```
 
 A string, a boolean and null are the values of JavaScript. A number is an
 `AgNumber`:

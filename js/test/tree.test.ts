@@ -35,8 +35,8 @@ test("get is the first object with the name, getAll is every one", () => {
 test("a document gives its objects in the order they are written", () => {
   const document = parse("b: 1\na: 2\n");
   assert.deepEqual(
-    [...document].map((object) => ("name" in object ? object.name : undefined)),
-    ["b", "a"],
+    [...document],
+    [{ object: { name: "b", value: AgNumber.parse("1") } }, { object: { name: "a", value: AgNumber.parse("2") } }],
   );
 });
 
@@ -78,11 +78,15 @@ test("the lines nested in a line that has a value are its children", () => {
 
 test("the top of a file may have objects and list objects", () => {
   const document = parse("title: x\n- a\n- b: 1\nlast: y\n");
-  assert.equal(document.nested.length, 3);
-  assert.ok(document.nested[0] instanceof AgNestedObjects);
-  assert.ok(document.nested[1] instanceof AgNestedList);
-  assert.ok(document.nested[2] instanceof AgNestedObjects);
-  assert.equal([...document].length, 4);
+  assert.deepEqual(
+    [...document],
+    [
+      { object: { name: "title", value: "x" } },
+      { listObject: { value: "a" } },
+      { listObject: { name: "b", value: AgNumber.parse("1") } },
+      { object: { name: "last", value: "y" } },
+    ],
+  );
   // A list object is not looked at by its name.
   assert.equal(document.get("b"), undefined);
   assert.equal(document.get("last")?.value, "y");
@@ -140,19 +144,30 @@ test("a file that is not read throws an error that says where", () => {
 
 test("a tree is written as it is", () => {
   const document = new AgDocument([
-    new AgNestedObjects([
-      { name: "title", value: "Argentum" },
-      { name: "owner", value: null },
-      { name: "pos", value: new AgInlineObjects([{ name: "x", value: AgNumber.fromNumber(1)! }]) },
-      { name: "size", value: new AgNestedObjects([{ name: "w", value: AgNumber.parse("2")! }]) },
-      { name: "tags", value: new AgInlineList(["red", true]) },
-      {
+    { object: { name: "title", value: "Argentum" } },
+    { object: { name: "owner", value: null } },
+    {
+      object: {
+        name: "pos",
+        value: new AgInlineObjects([{ name: "x", value: AgNumber.fromNumber(1)! }]),
+      },
+    },
+    {
+      object: {
+        name: "size",
+        value: new AgNestedObjects([{ name: "w", value: AgNumber.parse("2")! }]),
+      },
+    },
+    { object: { name: "tags", value: new AgInlineList(["red", true]) } },
+    {
+      object: {
         name: "item",
         value: "apple",
         children: new AgNestedList([{ value: "a" }, { name: "b", value: "c" }]),
       },
-    ]),
-    new AgNestedList([{ value: "last" }]),
+    },
+    { listObject: { value: "last" } },
+    { listObject: { name: "more", value: "x" } },
   ]);
   assert.equal(
     stringify(document),
@@ -169,34 +184,51 @@ test("a tree is written as it is", () => {
       // A blank line is put where list objects and objects meet at the top.
       "",
       "- last",
+      "- more: x",
       "",
     ].join("\n"),
   );
 });
 
 test("a string that would be read as something else is written in quotes", () => {
-  const document = new AgDocument([new AgNestedObjects([{ name: "a", value: "true" }])]);
+  const document = new AgDocument([{ object: { name: "a", value: "true" } }]);
   assert.equal(stringify(document), 'a: "true"\n');
   assert.equal(parse(stringify(document)).get("a")?.value, "true");
 });
 
+test("what is in order is not changed from outside", () => {
+  const objects = [{ name: "a", value: "x" }];
+  const nested = new AgNestedObjects(objects);
+  objects.push({ name: "b", value: "y" });
+  assert.deepEqual([...nested], [{ name: "a", value: "x" }]);
+});
+
 test("a tree that no text reads back as is not written", () => {
-  const empty = new AgDocument([new AgNestedObjects([{ name: "a", value: new AgNestedObjects() }])]);
+  const empty = new AgDocument([{ object: { name: "a", value: new AgNestedObjects() } }]);
   assert.throws(() => stringify(empty), AgWriteError);
 });
 
 test("what is not a value is not written", () => {
-  const withNumber = new AgDocument([
-    // @ts-expect-error a number of JavaScript is not a value
-    new AgNestedObjects([{ name: "a", value: 1 }]),
-  ]);
+  // @ts-expect-error a number of JavaScript is not a value
+  const withNumber = new AgDocument([{ object: { name: "a", value: 1 } }]);
   assert.throws(() => stringify(withNumber), TypeError);
 
+  // @ts-expect-error nested lines are the value, so there are no children
   const withBoth = new AgDocument([
-    new AgNestedObjects([
-      // @ts-expect-error nested lines are the value, so there are no children
-      { name: "a", value: new AgNestedObjects([{ name: "b", value: "c" }]), children: new AgNestedList([{ value: "d" }]) },
-    ]),
+    {
+      object: {
+        name: "a",
+        value: new AgNestedObjects([{ name: "b", value: "c" }]),
+        children: new AgNestedList([{ value: "d" }]),
+      },
+    },
   ]);
   assert.throws(() => stringify(withBoth), AgWriteError);
+});
+
+test("inline objects are not nested objects", () => {
+  const inline = new AgInlineObjects([{ name: "b", value: "c" }]);
+  // @ts-expect-error what is in brackets is not nested lines
+  const document = new AgDocument([{ object: { name: "a", value: "x", children: inline } }]);
+  assert.throws(() => stringify(document), TypeError);
 });
