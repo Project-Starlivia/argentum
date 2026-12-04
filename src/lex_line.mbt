@@ -24,80 +24,6 @@ fn split_lines(text : String) -> Array[StringView] {
 }
 
 ///|
-/// `s[start:end]` as a string of its own.
-fn substring(s : StringView, start : Int32, end : Int32) -> String {
-  let out = StringBuilder()
-  for i in start..<end {
-    write_unit(out, s[i])
-  }
-  out.to_string()
-}
-
-///|
-/// Writes one unit. The two halves of a surrogate pair, written one after the
-/// other, are the character again.
-fn write_unit(out : StringBuilder, c : UInt16) -> Unit {
-  out.write_char(c.to_int().unsafe_to_char())
-}
-
-///|
-fn is_whitespace(c : UInt16) -> Bool {
-  c is (' ' | '\t')
-}
-
-///|
-fn is_digit(c : UInt16) -> Bool {
-  c is ('0'..<='9')
-}
-
-///|
-/// The index of the first unit at or after `from` that is not whitespace, or
-/// `end`.
-fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
-  for i = from {
-    if i >= end {
-      break i
-    }
-    match s[i] {
-      ' ' | '\t' => continue i + 1
-      _ => break i
-    }
-  }
-}
-
-///|
-/// Where `s[from:to]` ends without the whitespace at its end: the index
-/// after its last unit that is not whitespace, or `from`.
-fn trim_end_at(s : StringView, from : Int32, to : Int32) -> Int32 {
-  for i = to {
-    if i <= from {
-      break i
-    }
-    match s[i - 1] {
-      ' ' | '\t' => continue i - 1
-      _ => break i
-    }
-  }
-}
-
-///|
-/// The index of the first `,` or `closer` at or after `from`, or `end`:
-/// where a value or a pair inside brackets ends.
-fn inline_value_end(
-  s : StringView,
-  from : Int32,
-  end : Int32,
-  closer : UInt16,
-) -> Int32 {
-  for i = from {
-    if i >= end || s[i] == ',' || s[i] == closer {
-      break i
-    }
-    continue i + 1
-  }
-}
-
-///|
 /// Where the content of a line ends: trailing whitespace is ignored.
 fn content_end(s : StringView) -> Int32 {
   s.trim_end(chars=" \t").length()
@@ -112,13 +38,6 @@ fn leading_tabs(s : StringView, end : Int32) -> Int32 {
     }
     break depth
   }
-}
-
-///|
-/// Whether a unit cannot be written directly: a control character. A tab can
-/// be written in a line, but not everywhere, so it is asked about apart.
-fn is_control(c : UInt16) -> Bool {
-  c < ' ' || c == '\u{7F}'
 }
 
 ///|
@@ -145,46 +64,55 @@ fn check_chars(s : StringView, line : Int32) -> Unit raise ParseError {
 }
 
 ///|
-/// Whether a string has half of a surrogate pair, which no text can hold.
-fn has_half_pair(s : String) -> Bool {
-  let n = s.length()
-  for i = 0 {
-    if i >= n {
-      break false
+/// One line, measured.
+priv struct Line {
+  text : StringView
+  /// Counted from 1.
+  number : Int32
+  /// Where its content ends: trailing whitespace is ignored.
+  end : Int32
+  /// How many tabs it starts with.
+  depth : Int32
+}
+
+///|
+/// Measures a line of the text. Fails on a character that cannot be written
+/// directly.
+fn Line::read(text : StringView, number : Int32) -> Line raise ParseError {
+  check_chars(text, number)
+  let end = content_end(text)
+  { text, number, end, depth: leading_tabs(text, end), }
+}
+
+///|
+/// Whether the line is passed over: it is blank, or a comment.
+fn Line::is_skipped(self : Line) -> Bool {
+  self.end == 0 || self.text[self.depth] == '#'
+}
+
+///|
+/// Fails if the line is not indented the way a line can be: with tabs only,
+/// at most `allowed` of them, and no more than a line can have.
+fn Line::check_indent(self : Line, allowed : Int32) -> Unit raise ParseError {
+  let s = self.text
+  if s[self.depth] == ' ' {
+    let after = for i = self.depth {
+      if i < self.end && s[i] == ' ' {
+        continue i + 1
+      }
+      break i
     }
-    let c = s.at(i)
-    if c.is_leading_surrogate() &&
-      i + 1 < n &&
-      s.at(i + 1).is_trailing_surrogate() {
-      continue i + 2
-    }
-    if c.is_surrogate() {
-      break true
-    }
-    continue i + 1
+    raise fail(SpaceIndent, self.number, self.depth, after)
   }
-}
-
-///|
-/// Upper-case hex, at least `width` digits.
-fn hex(value : Int32, width : Int32) -> String {
-  value.to_string(radix=16).to_upper().pad_start(width, '0')
-}
-
-///|
-/// The value of a hex digit, or -1.
-fn hex_value(c : UInt16) -> Int32 {
-  match c {
-    '0'..<='9' => c.to_int() - '0'
-    'a'..<='f' => c.to_int() - 'a' + 10
-    'A'..<='F' => c.to_int() - 'A' + 10
-    _ => -1
+  if self.depth > allowed {
+    raise fail(
+      TabsTooDeep(self.depth - allowed),
+      self.number,
+      allowed,
+      self.depth,
+    )
   }
-}
-
-///|
-/// Whether a code point is a character: up to U+10FFFF, and not half of a
-/// surrogate pair.
-fn is_scalar_value(code : Int32) -> Bool {
-  code <= 0x10FFFF && !code.is_surrogate()
+  if self.depth > MAX_NESTING {
+    raise fail(TooManyTabs, self.number, 0, self.depth)
+  }
 }

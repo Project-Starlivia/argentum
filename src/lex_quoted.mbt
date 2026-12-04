@@ -102,17 +102,16 @@ fn read_braced_code(
 }
 
 ///|
-/// Writes `s[start:end]` as the inside of quotes. On a line of a multi-line
-/// value, a final space is escaped too, because trailing whitespace is ignored.
+/// Writes a string as the inside of quotes. On a line of a multi-line value,
+/// a final space is escaped too, because trailing whitespace is ignored.
 fn write_escaped(
   out : StringBuilder,
-  s : String,
-  start : Int32,
-  end : Int32,
-  value_line : Bool,
+  s : StringView,
+  value_line~ : Bool,
 ) -> Unit {
-  for i in start..<end {
-    let c = s.at(i)
+  let end = s.length()
+  for i in 0..<end {
+    let c = s[i]
     // The last space of a line of a multi-line value would be ignored as
     // trailing whitespace.
     let trailing_space = c == ' ' && value_line && i == end - 1
@@ -135,6 +134,50 @@ fn write_escaped(
 /// Writes a string in quotes, on one line.
 fn write_quoted(out : StringBuilder, s : String) -> Unit {
   out.write_char('"')
-  write_escaped(out, s, 0, s.length(), false)
+  write_escaped(out, s, value_line=false)
   out.write_char('"')
+}
+
+///|
+/// A line between the `"` that opens a multi-line value and the `"` that
+/// closes it.
+priv enum ValueLine {
+  /// A line of the value, without its tabs and with its escapes read.
+  Text(String)
+  /// The line that closes the value.
+  Close
+}
+
+///|
+/// Reads a line of a multi-line value whose lines are `tabs` tabs deep.
+/// A blank line is an empty line of the value. Nothing here is a comment or
+/// an object.
+fn read_value_line(l : Line, tabs : Int32) -> ValueLine raise ParseError {
+  if l.end == 0 {
+    return Text("")
+  }
+  if l.depth < tabs {
+    raise fail(MultilineNotClosedBy(tabs), l.number, l.depth, l.end)
+  }
+  if l.end == tabs + 1 && l.text[tabs] == '"' {
+    return Close
+  }
+  Text(unescape(l.text, tabs, l.end, l.number, false))
+}
+
+///|
+/// Writes a string with line breaks as the lines of a multi-line value,
+/// each after what `indent` writes, and each with its line break.
+fn write_value_lines(
+  out : StringBuilder,
+  text : String,
+  indent : () -> Unit raise WriteError,
+) -> Unit raise WriteError {
+  for line in text.split("\n") {
+    if !line.is_empty() {
+      indent()
+      write_escaped(out, line, value_line=true)
+    }
+    out.write_char('\n')
+  }
 }

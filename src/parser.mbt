@@ -140,30 +140,14 @@ fn next_at(
   below : Below,
 ) -> (Line, LineKind)? raise ParseError {
   guard lines.peek() is Some(l) else { return None }
-  let s = l.text
   // The indentation comes first: without it, nothing says where the line
-  // belongs.
-  if s[l.depth] == ' ' {
-    let after = for i = l.depth {
-      if i < l.end && s[i] == ' ' {
-        continue i + 1
-      }
-      break i
-    }
-    raise fail(SpaceIndent, l.number, l.depth, after)
-  }
-  let allowed = lines.last_depth + 1
-  if l.depth > allowed {
-    raise fail(TabsTooDeep(l.depth - allowed), l.number, allowed, l.depth)
-  }
+  // belongs. A line can be at most one tab deeper than the line before it.
+  l.check_indent(lines.last_depth + 1)
   // A shallower line belongs further up.
   if l.depth < depth {
     return None
   }
-  if depth > MAX_NESTING {
-    raise fail(TooManyTabs, l.number, 0, depth)
-  }
-  let kind = read_kind(s, depth, l.end, l.number)
+  let kind = read_kind(l.text, depth, l.end, l.number)
   if below is NothingAfterBang {
     raise fail(LineBelowBang, l.number, depth, l.end)
   }

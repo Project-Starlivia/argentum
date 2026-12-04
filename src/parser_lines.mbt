@@ -12,27 +12,11 @@ priv struct Lines {
 }
 
 ///|
-/// One line, measured.
-priv struct Line {
-  text : StringView
-  /// Counted from 1.
-  number : Int32
-  /// Where its content ends: trailing whitespace is ignored.
-  end : Int32
-  /// How many tabs it starts with.
-  depth : Int32
-}
-
-///|
 /// Takes the next line, whatever it is. `None` at the end of the text.
 fn Lines::next(self : Lines) -> Line? raise ParseError {
   guard self.at < self.all.length() else { return None }
-  let text = self.all[self.at]
-  let number = self.at + 1
   self.at += 1
-  check_chars(text, number)
-  let end = content_end(text)
-  Some({ text, number, end, depth: leading_tabs(text, end), })
+  Some(Line::read(self.all[self.at - 1], self.at))
 }
 
 ///|
@@ -49,7 +33,7 @@ fn Lines::peek(self : Lines) -> Line? raise ParseError {
   while true {
     let before = self.at
     guard self.next() is Some(line) else { return None }
-    if line.end > 0 && line.text[line.depth] != '#' {
+    if !line.is_skipped() {
       self.at = before
       return Some(line)
     }
