@@ -7,9 +7,7 @@
 //
 // - children that are empty
 // - a string with half of a surrogate pair
-// - objects more than 128 deep
-// - an object without a name whose value is objects that cannot be written
-//   in brackets, and an object with children whose value is such objects
+// - lines more than 128 tabs deep
 
 ///|
 /// What a document holds: its objects, in order.

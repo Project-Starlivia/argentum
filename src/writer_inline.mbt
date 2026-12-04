@@ -14,21 +14,14 @@ fn write_inline(
   if depth > MAX_NESTING {
     raise WriteError("values in brackets more than \{MAX_NESTING} deep")
   }
-  let mut list = false
-  for object in objects {
-    if object.name is None {
-      list = true
-    }
-  }
+  let list = has_no_name(objects)
   out.write_char(if list { '[' } else { '{' })
   for i, object in objects {
     if i > 0 {
       out.write_string(", ")
     }
     if object.children is Some(_) {
-      raise WriteError(
-        "an object that has to be written in brackets has children",
-      )
+      raise WriteError("an object in brackets on one line has children")
     }
     match object.name {
       Some(name) => {

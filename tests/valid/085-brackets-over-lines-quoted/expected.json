@@ -1,0 +1,12 @@
+[
+  { "name": "a", "value": "{" },
+  { "name": "b", "value": "[" },
+  {
+    "name": "c",
+    "value": [
+      { "value": "]" },
+      { "value": "}" }
+    ]
+  },
+  { "name": "d", "value": "[a" }
+]

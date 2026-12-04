@@ -7,6 +7,7 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
   let s = l.text
   match line_value_form(s, start, l.end) {
     MultilineOpen => Raw(String(read_multiline(lines, l, start)))
+    BracketsOpen => Objects(read_brackets(lines, l, start))
     Quoted =>
       Raw(
         String(

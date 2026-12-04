@@ -164,23 +164,58 @@ test "stringify: a string after `- ` that looks like an object is quoted" {
       #|
     ),
   )
-  // The same inside `[…]`. The children make the value stay in brackets.
-  let in_brackets : @argentum.Document = [
+  // The same inside `[…]` on one line.
+  let short = [
+    "Key: v", "done!", "a:", "Hello world!", "a b: c", "9:00", "-x", "- a", "-",
+  ]
+  let on_one_line : @argentum.Document = [
+    line("l", objects(short.map(value => value_object(text(value))))),
+  ]
+  inspect(
+    @argentum.stringify(on_one_line),
+    content=(
+      #|l: ["Key: v", "done!", "a:", Hello world!, a b: c, 9:00, -x, - a, -]
+      #|
+    ),
+  )
+  assert_eq(@argentum.parse(@argentum.stringify(on_one_line)), on_one_line)
+  // And inside `[` over lines, where a `#` would start a comment and a `]`
+  // would close the brackets. The children make the value stay in brackets.
+  let over_lines : @argentum.Document = [
     {
       name: Some("l"),
-      value: objects(values.map(value => value_object(text(value)))),
+      value: objects(
+        [..values, "#x", "]", "}"].map(value => value_object(text(value))),
+      ),
       children: Some([one("c")]),
     },
   ]
   inspect(
-    @argentum.stringify(in_brackets),
+    @argentum.stringify(over_lines),
     content=(
-      #|l: ["Key: v", "\"a b\": 1", "a-b: 1", "closed !", "done!", "a:", Hello world!, a b: c, 9:00, -x, - a, -, - b: c]
+      #|l: [
+      #|	"Key: v"
+      #|	"\"a b\": 1"
+      #|	"a-b: 1"
+      #|	"closed !"
+      #|	"done!"
+      #|	"a:"
+      #|	Hello world!
+      #|	a b: c
+      #|	9:00
+      #|	-x
+      #|	- a
+      #|	-
+      #|	- b: c
+      #|	"#x"
+      #|	"]"
+      #|	}
+      #|	]
       #|	c: 1
       #|
     ),
   )
-  assert_eq(@argentum.parse(@argentum.stringify(in_brackets)), in_brackets)
+  assert_eq(@argentum.parse(@argentum.stringify(over_lines)), over_lines)
 }
 
 ///|
@@ -450,7 +485,7 @@ test "stringify: a string with the shape of something else is quoted" {
       #|a: "[a]"
       #|b: "{a: 1}"
       #|c: "\"a\""
-      #|d: {
+      #|d: "{"
       #|e: [a
       #|f: a]
       #|g: ""
@@ -479,10 +514,10 @@ test "stringify: children below a value in brackets, and below a multi-line valu
       value: objects([one("x")]),
       children: Some([value_object(text("c"))]),
     },
-    // With children, the value stays in brackets however long the line is:
-    // the nested lines are the children.
+    // With children, the nested lines are the children: a value that does
+    // not go on the line is in brackets over lines.
     { name: Some("l"), value: long, children: Some(b), },
-    // So does the value of an object without a name.
+    // So is the value of an object without a name.
     value_object(long),
     { name: Some("t"), value: text("line 1\nline 2 "), children: Some(b), },
     { name: None, value: text("line 1\n\nline 3"), children: Some(b), },
@@ -494,9 +529,15 @@ test "stringify: children below a value in brackets, and below a multi-line valu
       #|	b: 1
       #|p: {x: 1}
       #|	- c
-      #|l: [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]
+      #|l: [
+      #|	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      #|	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      #|	]
       #|	b: 1
-      #|- [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]
+      #|- [
+      #|	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      #|	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      #|	]
       #|t: "
       #|	line 1
       #|	line 2\u{20}
@@ -534,26 +575,45 @@ test "stringify: what no text reads back as is an error" {
     message([line("a", objects([value_object(text(half.to_string()))]))]),
     content="a value has half of a surrogate pair",
   )
-  // Nothing is nested in brackets, and these values can only be in brackets.
+}
+
+///|
+test "stringify: a value whose objects have children is in brackets over lines, where nested lines are not the value" {
   let with_children : @argentum.Object = {
     name: Some("r"),
     value: number(1),
     children: Some([one("s")]),
   }
+  let document : @argentum.Document = [
+    {
+      name: Some("a"),
+      value: objects([with_children]),
+      children: Some([one("b")]),
+    },
+    value_object(objects([with_children])),
+    value_object(objects([with_children, value_object(text("t"))])),
+  ]
   inspect(
-    message([
-      {
-        name: Some("a"),
-        value: objects([with_children]),
-        children: Some([one("b")]),
-      },
-    ]),
-    content="an object that has to be written in brackets has children",
+    @argentum.stringify(document),
+    content=(
+      #|a: {
+      #|	r: 1
+      #|		s: 1
+      #|	}
+      #|	b: 1
+      #|- {
+      #|	r: 1
+      #|		s: 1
+      #|	}
+      #|- [
+      #|	r: 1
+      #|		s: 1
+      #|	t
+      #|	]
+      #|
+    ),
   )
-  inspect(
-    message([value_object(objects([with_children]))]),
-    content="an object that has to be written in brackets has children",
-  )
+  assert_eq(@argentum.parse(@argentum.stringify(document)), document)
 }
 
 ///|
@@ -578,9 +638,13 @@ fn brackets_of(depth : Int32) -> @argentum.Value {
 
 ///|
 test "stringify: lines and brackets are written up to 128 deep" {
-  let deepest : @argentum.Document = [stairs_of(128)]
-  assert_eq(@argentum.parse(@argentum.stringify(deepest)), deepest)
-  inspect(message([stairs_of(129)]), content="lines more than 128 tabs deep")
+  // A line has at most 128 tabs, and there brackets can be 128 deep: past
+  // the last tab, a value goes on its line however long that makes it.
+  for depth in [128, 256] {
+    let deepest : @argentum.Document = [stairs_of(depth)]
+    assert_eq(@argentum.parse(@argentum.stringify(deepest)), deepest)
+  }
+  inspect(message([stairs_of(257)]), content="lines more than 128 tabs deep")
   // The children make the value stay in brackets.
   let in_brackets = fn(depth : Int32) -> @argentum.Document {
     [
@@ -591,14 +655,13 @@ test "stringify: lines and brackets are written up to 128 deep" {
       },
     ]
   }
-  assert_eq(
-    @argentum.parse(@argentum.stringify(in_brackets(128))),
-    in_brackets(128),
-  )
-  inspect(
-    message(in_brackets(129)),
-    content="values in brackets more than 128 deep",
-  )
+  for depth in [128, 256] {
+    assert_eq(
+      @argentum.parse(@argentum.stringify(in_brackets(depth))),
+      in_brackets(depth),
+    )
+  }
+  inspect(message(in_brackets(257)), content="lines more than 128 tabs deep")
 }
 
 ///|

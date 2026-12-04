@@ -129,6 +129,8 @@ steps:
 - The same value as the objects nested in `pos:`, one on each line.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
 - An inline list and inline objects are values: the line can have children below it.
+- A value that is only `[` or only `{` opens the brackets over several lines. Each line, one tab deeper, is what a `,`
+  would separate, and a line of only `]` or `}` closes them.
 
 ## Indent
 

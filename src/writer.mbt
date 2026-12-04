@@ -18,21 +18,20 @@ const MAX_WIDTH : Int32 = 80
 /// - a name with the value null and no children is `name!`, not `name: null`
 /// - a string is written without quotes when it reads back as itself
 /// - a number is written the way a `Double` is, so `1.0` is written `1`
-/// - a value that is objects is written in brackets when the line is at
-///   most 80 long, and on nested lines otherwise: in `[…]` when one of them
-///   has no name, and in `{…}` when all have one
-///
-/// Some values can only be written in brackets, whatever the length: the
-/// value of an object without a name, and the value of an object that has
-/// children.
+/// - a value that is objects is written in brackets on one line when the
+///   line is at most 80 long: in `[…]` when one of them has no name, and in
+///   `{…}` when all have one
+/// - when the line would be longer, or one of the objects has children, it
+///   is written on nested lines, below `name:`
+/// - where nested lines are not the value, it is written in brackets over
+///   lines instead: the value of an object without a name, and the value of
+///   an object that has children
 ///
 /// What no text reads back as is an error:
 ///
 /// - children that are empty
 /// - a name or a string with half of a surrogate pair
-/// - objects more than 128 deep
-/// - a value that has to be written in brackets and cannot be: one of its
-///   objects has children
+/// - lines more than 128 tabs deep
 ///
 /// # Example
 /// ```mbt check
@@ -50,8 +49,17 @@ const MAX_WIDTH : Int32 = 80
 /// ```
 pub fn stringify(document : Document) -> String raise WriteError {
   let out = StringBuilder()
-  write_objects(out, document, 0)
+  write_objects(out, document, 0, Line)
   out.to_string()
+}
+
+///|
+/// Where an object is written, which says how one without a name is.
+priv enum Place {
+  /// On a line of its own: after `- `.
+  Line
+  /// On a line inside `[` over lines: as it is, without `- `.
+  ListLine
 }
 
 ///|
@@ -60,9 +68,10 @@ fn write_objects(
   out : StringBuilder,
   objects : Array[Object],
   depth : Int32,
+  place : Place,
 ) -> Unit raise WriteError {
   for object in objects {
-    write_object(out, object, depth)
+    write_object(out, object, depth, place)
   }
 }
 
@@ -72,61 +81,104 @@ fn write_object(
   out : StringBuilder,
   object : Object,
   depth : Int32,
+  place : Place,
 ) -> Unit raise WriteError {
   let { name, value, children, } = object
   if children is Some([]) {
     raise WriteError("children with nothing in them")
   }
   indent(out, depth)
-  match (name, value, children) {
-    (None, _, _) => {
-      out.write_string("- ")
-      write_value(out, value, depth, true)
-      out.write_char('\n')
+  // What comes before the value: `name: `, `- `, or nothing.
+  let head = StringBuilder()
+  match name {
+    Some(name) => {
+      write_name(head, name, is_plain_name)
+      if !(value is Raw(Null) && children is None) {
+        head.write_string(": ")
+      }
     }
-    (Some(name), Raw(Null), None) => {
-      write_name(out, name, is_plain_name)
+    None => if place is Line { head.write_string("- ") }
+  }
+  let head = head.to_string()
+  match (name, value, children) {
+    (Some(_), Raw(Null), None) => {
+      out.write_string(head)
       out.write_string("!\n")
     }
-    (Some(name), Objects(objects), None) => {
-      let head = StringBuilder()
-      write_name(head, name, is_plain_name)
-      let head = head.to_string()
-      out.write_string(head)
-      // In brackets when the line is short enough, and when there is nothing
-      // to nest.
+    (_, Objects(objects), _) => {
+      // On one line when it can be and the line is short enough.
+      let width = depth + head.length()
       match inline_text(objects) {
+        // Past the last tab a line can have, it cannot be anywhere else.
         Some(text) if objects.is_empty() ||
-          depth + head.length() + 2 + text.length() <= MAX_WIDTH => {
-          out.write_string(": ")
+          width + text.length() <= MAX_WIDTH ||
+          depth >= MAX_NESTING => {
+          out.write_string(head)
           out.write_string(text)
           out.write_char('\n')
         }
+        // The nested lines are the value only below `name:`.
+        _ if name is Some(_) && children is None => {
+          out.write_string(head.trim_end(chars=" ").to_owned())
+          out.write_char('\n')
+          write_objects(out, objects, depth + 1, Line)
+        }
         _ => {
-          if objects.is_empty() {
-            raise WriteError(
-              "a value in brackets more than \{MAX_NESTING} deep",
-            )
-          }
-          out.write_string(":\n")
-          write_objects(out, objects, depth + 1)
+          out.write_string(head)
+          write_brackets(out, objects, depth)
         }
       }
     }
-    (Some(name), _, _) => {
-      write_name(out, name, is_plain_name)
-      out.write_string(": ")
-      write_value(out, value, depth, false)
+    (_, Raw(raw), _) => {
+      out.write_string(head)
+      write_raw(
+        out,
+        raw,
+        depth,
+        match (name, place) {
+          (Some(_), _) => is_plain
+          (None, Line) => is_plain_after_dash
+          (None, ListLine) => is_plain_list_line
+        },
+      )
       out.write_char('\n')
     }
   }
   if children is Some(children) {
-    write_objects(out, children, depth + 1)
+    write_objects(out, children, depth + 1, Line)
   }
 }
 
 ///|
-/// The objects in brackets, or `None` if they cannot be written so.
+/// Writes objects in brackets over lines, after what is already written of
+/// the line that opens them, which is `depth` tabs deep: `[` when one of
+/// them has no name, and `{` when all have one.
+fn write_brackets(
+  out : StringBuilder,
+  objects : Array[Object],
+  depth : Int32,
+) -> Unit raise WriteError {
+  let list = has_no_name(objects)
+  out.write_string(if list { "[\n" } else { "{\n" })
+  write_objects(out, objects, depth + 1, if list { ListLine } else { Line })
+  indent(out, depth + 1)
+  out.write_string(if list { "]\n" } else { "}\n" })
+}
+
+///|
+/// Whether one of the objects has no name.
+fn has_no_name(objects : Array[Object]) -> Bool {
+  for object in objects {
+    if object.name is None {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// The objects in brackets on one line, or `None` if they cannot be written
+/// so.
 fn inline_text(objects : Array[Object]) -> String? {
   let text = StringBuilder()
   try write_inline(text, objects, 1) catch {

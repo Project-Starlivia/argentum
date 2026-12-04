@@ -1,0 +1,28 @@
+[
+  {
+    "name": "m",
+    "value": [
+      {
+        "value": [
+          { "value": 1 },
+          { "value": 2 }
+        ]
+      },
+      {
+        "name": "x",
+        "value": [
+          {
+            "name": "y",
+            "value": [
+              { "value": "a" },
+              { "value": "b" }
+            ]
+          }
+        ]
+      },
+      { "value": [] }
+    ]
+  },
+  { "name": "e", "value": [] },
+  { "name": "f", "value": [] }
+]

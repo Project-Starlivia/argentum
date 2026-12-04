@@ -24,6 +24,8 @@ priv enum ErrorKind {
   BracketInInlineObjectsValue(String)
   BracketInPairName(String)
   InlineListNotClosed
+  /// Brackets over lines: whether they are `[`.
+  BracketsNotClosed(Bool)
   InlineObjectsNotClosed
   TextAfterInlineList
   TextAfterInlineObjects
@@ -48,6 +50,7 @@ priv enum ErrorKind {
   NoColonOrBang
   NoColonOrBangAfterQuoted
   NoColonOrBangInPair
+  ListObjectInBraces
   NoNameBefore(String)
   NoPairValue
   WhitespaceInName
@@ -134,6 +137,22 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
         InlineBracket,
         "`\{bracket}` in a name of inline objects",
         Some("quote the name"),
+      )
+    BracketsNotClosed(list) => {
+      let (open, close) = if list { ("[", "]") } else { ("{", "}") }
+      (
+        InlineBracket,
+        "the `\{open}` is not closed",
+        Some(
+          "close it with a line of only `\{close}`, one tab deeper than the line that opened it",
+        ),
+      )
+    }
+    ListObjectInBraces =>
+      (
+        NotAnObject,
+        "a list object inside `{`",
+        Some("inside `{`, every line has a name; open with `[` for a list"),
       )
     InlineListNotClosed =>
       (
