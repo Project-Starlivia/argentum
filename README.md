@@ -16,22 +16,34 @@ The file extension is `.ag`.
 # Aequo animo audi.
 titulus: Argentum me spectat
 auctoritas!
-notae: [argentum, argentum, fortasse argentum]
+notae: [argentum, argentum, [fortasse argentum]]
+cochlear: {materia: lignum, numerus: 1, argenteum: false}
 
 factum: "
-	Cochlearia ex argento fiunt.
-	Meum non est argenteum,
+	Cochlear meum non est argenteum,
 	sed cochlear ipsum errat.
 	"
-	fons: somnium
+	fons: C:\somnia\heri.ag
+	hora: 3:17
 
 factum: Glans argentea non exstat.
 	deinde: Quid ergo erat illud heri?
+		responsum: null
 	deinde: "Noli eam \"glandem\" vocare"
+
+testes:
+	- luna: {plena: true, irata: true}
+	- felis: Nihil vidit
+		fides: 0
+	# Noli quaerere cur.
+	- cochlear!
 
 agenda:
 	- A luna veniam petere
 	- Lac emere
+	- cras:
+		- Cochleari ignoscere
+		- Glandem reddere
 ```
 
 ## `{name}: {value}`
@@ -55,10 +67,10 @@ Everything after `: ` up to the end of the line. Leading and trailing whitespace
 #### Types
 
 ```
-host: example.com
-port: 8080
-debug: false
-owner: null
+materia: lignum
+numerus: 1
+argenteum: false
+responsum: null
 ```
 
 - A plain value is a string, except these: `true` and `false` are booleans, `null` is null, and a value in the form of a JSON number (`1`, `-1.5`, `1e3`) is a number.
@@ -68,9 +80,9 @@ owner: null
 #### Multi-line value
 
 ```
-text: "
-	line 1
-	\"line 2\"
+factum: "
+	Glans argentea non exstat.
+	Noli eam \"glandem\" vocare.
 	"
 ```
 
@@ -82,10 +94,10 @@ text: "
 #### list
 
 ```
-tags:
-	- red
-	- blue
-	- color: green
+testes:
+	- luna
+	- cochlear
+	- felis: Nihil vidit
 ```
 
 - A list is a run of lines that start with `- `.
@@ -95,34 +107,34 @@ tags:
 ##### inline list
 
 ```
-tags: [red, blue]
-matrix: [[1, 2], [3, 4]]
+notae: [argentum, argentum]
+tabula: [[1, 2], [3, 4]]
 ```
 
 - One line that starts with `[` and ends with `]`. Values are separated by `,`.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
-- The same value as a list nested in `tags:`, one `- ` line each.
+- The same value as a list nested in `notae:`, one `- ` line each.
 
 ##### inline objects
 
 ```
-pos: {x: 1, y: 2}
-steps:
-	- {name: build, run: make}
+luna: {plena: true, irata: true}
+testes:
+	- {nomen: felis, fides: 0}
 ```
 
 - One line that starts with `{` and ends with `}`. Pairs are `name: value` or `name!`, separated by `,`.
-- The same value as the objects nested in `pos:`, one on each line.
+- The same value as the objects nested in `luna:`, one on each line.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
 - An inline list and inline objects are values: the line can have children below it.
 
 ## Indent
 
 ```
-shop:
-	open: 9:00
-	item: apple
-		count: 3
+somnium:
+	hora: 3:17
+	testis: felis
+		fides: 0
 ```
 
 - Indentation is tabs. A line one tab deeper is nested in the line above it.
@@ -132,7 +144,7 @@ shop:
 ## `{name}!`
 
 ```
-closed!
+auctoritas!
 ```
 
 The value null and no children: a short way to write `name: null`. Use it as a flag.
@@ -150,16 +162,16 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 
 | Feature | Example |
 |---|---|
-| The same name can appear any number of times | `item: a`, then `item: b` on the next line |
-| An object can have both a value and children | `count: 3` under `item: apple` |
+| The same name can appear any number of times | `testis: luna`, then `testis: felis` on the next line |
+| An object can have both a value and children | `fides: 0` under `testis: felis` |
 | Only `true`, `false`, `null`, and numbers are not strings | `yes`, `NO`, `010`, and `1.2.3` are strings |
 | Symbols are ordinary characters in a name | `runs-on: x`, `$ref: x`, `-x: 1` |
 | A space is required after `:` | `name:value` is an error |
-| Write `!` when there is nothing | ending with `title:` is an error; write `title!` |
+| Write `!` when there is nothing | ending with `titulus:` is an error; write `titulus!` |
 | No comments in the middle of a line | in `name: value # x`, the `# x` is part of the value |
-| Without quotes, symbols are written as is | `path: C:\Users`; quoting it as `"C:\Users"` is an error |
+| Without quotes, symbols are written as is | `fons: C:\somnia`; quoting it as `"C:\somnia"` is an error |
 | Indentation is tabs only | a line indented with spaces is an error |
 | A multi-line value is always quoted | a line under `text: line 1` cannot continue the value |
-| Under one line, lines with `- ` and lines without it cannot be mixed | `name: blue` next to `- red` under `tags:` is an error |
+| Under one line, lines with `- ` and lines without it cannot be mixed | `testis: felis` next to `- luna` under `testes:` is an error |
 
 Details: [SPEC.md](SPEC.md).

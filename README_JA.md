@@ -16,22 +16,34 @@ Argentum は、構造の見通しに特化した、シンプルなデータ形�
 # Aequo animo audi.
 titulus: Argentum me spectat
 auctoritas!
-notae: [argentum, argentum, fortasse argentum]
+notae: [argentum, argentum, [fortasse argentum]]
+cochlear: {materia: lignum, numerus: 1, argenteum: false}
 
 factum: "
-	Cochlearia ex argento fiunt.
-	Meum non est argenteum,
+	Cochlear meum non est argenteum,
 	sed cochlear ipsum errat.
 	"
-	fons: somnium
+	fons: C:\somnia\heri.ag
+	hora: 3:17
 
 factum: Glans argentea non exstat.
 	deinde: Quid ergo erat illud heri?
+		responsum: null
 	deinde: "Noli eam \"glandem\" vocare"
+
+testes:
+	- luna: {plena: true, irata: true}
+	- felis: Nihil vidit
+		fides: 0
+	# Noli quaerere cur.
+	- cochlear!
 
 agenda:
 	- A luna veniam petere
 	- Lac emere
+	- cras:
+		- Cochleari ignoscere
+		- Glandem reddere
 ```
 
 ## `{name}: {value}`
@@ -55,10 +67,10 @@ name と value を、`:` と半角スペースで区切る（タブでもよい�
 #### 型
 
 ```
-host: example.com
-port: 8080
-debug: false
-owner: null
+materia: lignum
+numerus: 1
+argenteum: false
+responsum: null
 ```
 
 - 通常の値は文字列。ただし `true` と `false` は真偽値、`null` は null、JSON の数値の形（`1`、`-1.5`、`1e3`）は数値。
@@ -68,9 +80,9 @@ owner: null
 #### 複数行に置けるvalue
 
 ```
-text: "
-	1行目
-	\"2行目\"
+factum: "
+	Glans argentea non exstat.
+	Noli eam \"glandem\" vocare.
 	"
 ```
 
@@ -82,10 +94,10 @@ text: "
 #### list
 
 ```
-tags:
-	- 赤
-	- 青
-	- color: 緑
+testes:
+	- luna
+	- cochlear
+	- felis: Nihil vidit
 ```
 
 - `- ` で始まる行を並べる。
@@ -95,34 +107,34 @@ tags:
 ##### inline list
 
 ```
-tags: [赤, 青]
-matrix: [[1, 2], [3, 4]]
+notae: [argentum, argentum]
+tabula: [[1, 2], [3, 4]]
 ```
 
 - `[` で始まり `]` で終わる1行。`,` で区切る。
 - `,` や `[` `]` `{` `}` を含む value は、引用符で囲む。
-- `tags:` の下に、`- ` の行で1つずつ書くのと同じ value。
+- `notae:` の下に、`- ` の行で1つずつ書くのと同じ value。
 
 ##### inline objects
 
 ```
-pos: {x: 1, y: 2}
-steps:
-	- {name: build, run: make}
+luna: {plena: true, irata: true}
+testes:
+	- {nomen: felis, fides: 0}
 ```
 
 - `{` で始まり `}` で終わる1行。`name: value` か `name!` を、`,` で区切る。
-- `pos:` の下に、1行に1つずつ書くのと同じ value。
+- `luna:` の下に、1行に1つずつ書くのと同じ value。
 - `,` や `[` `]` `{` `}` を含む value は、引用符で囲む。
 - inline list も inline objects も value。その行の下に、子を書ける。
 
 ## インデント
 
 ```
-shop:
-	open: 9:00
-	item: りんご
-		count: 3
+somnium:
+	hora: 3:17
+	testis: felis
+		fides: 0
 ```
 
 - インデントはタブ。タブ1つ深い行は、上の行の下に入る。
@@ -132,7 +144,7 @@ shop:
 ## `{name}!`
 
 ```
-closed!
+auctoritas!
 ```
 
 value が null で、子はない。`name: null` の短い書き方。flag として使う。
@@ -150,16 +162,16 @@ value が null で、子はない。`name: null` の短い書き方。flag と�
 
 | Feature | Example |
 |---|---|
-| 同じ name を何回でも並べられる | `item: a` の次の行に `item: b` |
-| value と子を両方持てる | `item: りんご` の下に `count: 3` |
+| 同じ name を何回でも並べられる | `testis: luna` の次の行に `testis: felis` |
+| value と子を両方持てる | `testis: felis` の下に `fides: 0` |
 | 文字列でないのは `true`、`false`、`null`、数値だけ | `yes`、`NO`、`010`、`1.2.3` は文字列 |
 | name では、記号もそのままの文字 | `runs-on: x`、`$ref: x`、`-x: 1` |
 | `:` のあとは半角スペースが必須 | `name:value` はエラー |
-| 何もないときは `!` と書く | `title:` で終わるとエラー。`title!` と書く |
+| 何もないときは `!` と書く | `titulus:` で終わるとエラー。`titulus!` と書く |
 | 行の途中から comment は書けない | `name: value # x` の `# x` は value の一部 |
-| 引用符で囲まなければ、記号もそのまま書ける | `path: C:\Users`。`"C:\Users"` と囲むとエラー |
+| 引用符で囲まなければ、記号もそのまま書ける | `fons: C:\somnia`。`"C:\somnia"` と囲むとエラー |
 | インデントはタブだけ | スペースで深くした行はエラー |
 | 複数行の value は必ず引用符で囲む | `text: 1行目` の下の行で value を続けることはできない |
-| 同じ行の下では、`- ` のある行とない行は混ぜられない | `tags:` の下で `- 赤` の隣に `name: 青` はエラー |
+| 同じ行の下では、`- ` のある行とない行は混ぜられない | `testes:` の下で `- luna` の隣に `testis: felis` はエラー |
 
 詳細: [SPEC.md](SPEC.md)。
