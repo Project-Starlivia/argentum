@@ -1,13 +1,9 @@
 [
   {
-    "list": [
-      {
-        "value": "a"
-      },
-      {
-        "name": "k",
-        "value": "v"
-      }
-    ]
+    "value": "a"
+  },
+  {
+    "name": "k",
+    "value": "v"
   }
 ]

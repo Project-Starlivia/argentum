@@ -1,14 +1,10 @@
 [
   {
-    "objects": [
-      {
-        "name": "a",
-        "value": "x\u0085y"
-      },
-      {
-        "name": "b\uFEFF",
-        "value": "\uFFFE\uFFFF\u009F"
-      }
-    ]
+    "name": "a",
+    "value": "xy"
+  },
+  {
+    "name": "b﻿",
+    "value": "￾￿"
   }
 ]

@@ -1,37 +1,27 @@
 [
   {
-    "list": [
-      {
-        "value": "- a"
-      },
-      {
-        "value": "-"
-      },
-      {
-        "value": "- b: c"
-      },
-      {
-        "value": "-  d"
-      },
-      {
-        "value": "- -"
-      }
-    ]
+    "value": "- a"
   },
   {
-    "objects": [
+    "value": "-"
+  },
+  {
+    "value": "- b: c"
+  },
+  {
+    "value": "-  d"
+  },
+  {
+    "value": "- -"
+  },
+  {
+    "name": "l",
+    "value": [
       {
-        "name": "l",
-        "value": {
-          "list": [
-            {
-              "value": "a"
-            },
-            {
-              "value": "- b"
-            }
-          ]
-        }
+        "value": "a"
+      },
+      {
+        "value": "- b"
       }
     ]
   }

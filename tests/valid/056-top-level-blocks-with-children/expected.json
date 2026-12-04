@@ -1,38 +1,22 @@
 [
   {
-    "list": [
+    "value": "a",
+    "children": [
       {
-        "value": "a",
-        "children": {
-          "objects": [
-            {
-              "name": "n",
-              "value": 1
-            }
-          ]
-        }
+        "name": "n",
+        "value": 1
       }
     ]
   },
   {
-    "objects": [
+    "name": "x",
+    "value": [
       {
-        "name": "x",
-        "value": {
-          "list": [
-            {
-              "value": "b"
-            }
-          ]
-        }
+        "value": "b"
       }
     ]
   },
   {
-    "list": [
-      {
-        "value": "c"
-      }
-    ]
+    "value": "c"
   }
 ]

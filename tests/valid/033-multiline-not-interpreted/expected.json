@@ -1,10 +1,6 @@
 [
   {
-    "objects": [
-      {
-        "name": "a",
-        "value": "# not a comment\nb: c\n- d\n[x]\nend!"
-      }
-    ]
+    "name": "a",
+    "value": "# not a comment\nb: c\n- d\n[x]\nend!"
   }
 ]

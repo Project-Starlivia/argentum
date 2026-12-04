@@ -1,15 +1,9 @@
 [
   {
-    "objects": [
+    "name": "l",
+    "value": [
       {
-        "name": "l",
-        "value": {
-          "list": [
-            {
-              "value": "  a  "
-            }
-          ]
-        }
+        "value": "  a  "
       }
     ]
   }

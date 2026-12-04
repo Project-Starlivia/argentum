@@ -1,16 +1,10 @@
 [
   {
-    "objects": [
+    "name": "shop",
+    "value": "x",
+    "children": [
       {
-        "name": "shop",
-        "value": "x",
-        "children": {
-          "list": [
-            {
-              "value": "a"
-            }
-          ]
-        }
+        "value": "a"
       }
     ]
   }

@@ -1,48 +1,42 @@
 [
   {
-    "objects": [
+    "name": "a-b",
+    "value": 1
+  },
+  {
+    "name": "a b",
+    "value": 2
+  },
+  {
+    "name": "-x",
+    "value": 3
+  },
+  {
+    "name": "c++",
+    "value": 4
+  },
+  {
+    "name": "abc",
+    "value": 5
+  },
+  {
+    "name": "a\"b\\c\n\tA",
+    "value": 6
+  },
+  {
+    "name": "k: v",
+    "value": 7
+  },
+  {
+    "name": "flag",
+    "value": null
+  },
+  {
+    "name": "box",
+    "value": [
       {
-        "name": "a-b",
-        "value": 1
-      },
-      {
-        "name": "a b",
-        "value": 2
-      },
-      {
-        "name": "-x",
-        "value": 3
-      },
-      {
-        "name": "c++",
-        "value": 4
-      },
-      {
-        "name": "abc",
-        "value": 5
-      },
-      {
-        "name": "a\"b\\c\n\tA",
-        "value": 6
-      },
-      {
-        "name": "k: v",
-        "value": 7
-      },
-      {
-        "name": "flag",
-        "value": null
-      },
-      {
-        "name": "box",
-        "value": {
-          "objects": [
-            {
-              "name": "in side",
-              "value": 8
-            }
-          ]
-        }
+        "name": "in side",
+        "value": 8
       }
     ]
   }

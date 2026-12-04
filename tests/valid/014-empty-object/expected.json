@@ -1,10 +1,6 @@
 [
   {
-    "objects": [
-      {
-        "name": "closed",
-        "value": null
-      }
-    ]
+    "name": "closed",
+    "value": null
   }
 ]

@@ -38,9 +38,6 @@ priv enum ErrorKind {
   InlineObjectsTooDeep
   // nested-after-bang
   LineBelowBang
-  // nested-mixed
-  ListObjectAmongObjects
-  ObjectAmongListObjects
   // nested-none
   NothingNested(String)
   // no-space
@@ -208,18 +205,6 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
         "a line below `name!`",
         Some("`name!` has nothing below it; write `name:` to put lines below"),
       )
-    ListObjectAmongObjects =>
-      (
-        NestedMixed,
-        "a list object among lines without `- `",
-        Some("below a line, the lines all start with `- `, or none does"),
-      )
-    ObjectAmongListObjects =>
-      (
-        NestedMixed,
-        "a line without `- ` among list objects",
-        Some("below a line, the lines all start with `- `, or none does"),
-      )
     NothingNested(name) =>
       (
         NestedNone,
@@ -266,7 +251,7 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
       (
         NotAnObject,
         "no value after `:`",
-        Some("in inline objects, a name without a value is written `name!`"),
+        Some("inside brackets, a name without a value is written `name!`"),
       )
     WhitespaceInName =>
       (

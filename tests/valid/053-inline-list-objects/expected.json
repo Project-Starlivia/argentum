@@ -1,0 +1,24 @@
+[
+  {
+    "name": "a",
+    "value": [
+      { "name": "color", "value": "blue" },
+      { "name": "stop", "value": null },
+      { "value": "9:00" },
+      { "value": "done!x" },
+      { "value": "Hello world!" },
+      { "value": "todo: buy milk" },
+      { "value": "- x" }
+    ]
+  },
+  {
+    "name": "b",
+    "value": [
+      {
+        "value": [
+          { "name": "x", "value": 1 }
+        ]
+      }
+    ]
+  }
+]

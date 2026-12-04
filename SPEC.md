@@ -5,6 +5,7 @@ A supplement to the [README](README.md). What the README already says is not rep
 ## Principles
 
 - **A line is an object.** An object has a name and a value. A list object is an object after `- `, or a value without a name.
+- **One shape.** A document is objects, and so is everything inside it. `- ` writes an object that has no name.
 - **Few types, read narrowly.** A value is a string unless it is exactly `true`, `false`, `null`, or a number.
 - **What you see is the value.** Invisible things (trailing whitespace, the kind of line break) carry no meaning.
   To put something invisible in a value, quote it and write it in a visible form.
@@ -52,8 +53,8 @@ Blank lines are skipped. A comment may have any number of tabs.
 - If nothing is left after removing whitespace, the line is the same as `name:`.
 - The lines one tab deeper than a line are nested in it. Below `name: value` they are its children,
   and below `name:` they are its value.
-- Nested lines are all of one kind. Objects are nested objects, and list objects are a nested list.
-- At the top level (zero tabs) the two kinds can follow each other. Blank lines and comments change nothing.
+- Objects and list objects can follow each other anywhere: at the top level, and nested in a line.
+  Blank lines and comments change nothing.
 
 ## Names
 
@@ -152,7 +153,9 @@ Multi-line:
 - Text that is not exactly an object is a value: `- http://example.com`, `- 9:00`, `- done!x`, `- Hello world!`.
 - To write a value that looks like an object, quote it: `- "todo: buy milk"`.
 - The value can be an inline list or inline objects: `- [a, b]`, `- {name: build, run: make}`.
-- Objects and value objects can be mixed in one list.
+- Objects and value objects can follow each other in one list.
+- The `- ` is how a value without a name is written. Before a name it changes nothing:
+  `- name: value` is the same object as `name: value`.
 - Something must follow `- `. A line with only `-` is an error.
 - Any other line that starts with `-` is read like every other line: `-x: 1` has the name `-x`, and `-red` is an error.
 - Only the first `- ` of a line makes a list object. What follows it is read once, as an object or a value:
@@ -161,7 +164,25 @@ Multi-line:
 
 ## Inline list
 
-A list written on one line, as a value. Each of its values is one of:
+List objects written on one line, as a value. These two have the same value:
+
+```
+tags: [a, b, name: c]
+```
+
+```
+tags:
+	- a
+	- b
+	- name: c
+```
+
+- The list objects are separated by `,`. Each one is read as what follows `- ` on a line:
+  an object (`name: value` or `name!`), or a value.
+- Text that is not exactly an object is a value: `[http://example.com, 9:00, done!x, Hello world!]`.
+- To write a value that looks like an object, quote it: `["todo: buy milk"]`.
+- A `- ` is not written inside: `[- a]` has the value `- a`.
+- A value is one of:
 
 | Value starts with | Read as |
 |---|---|
@@ -170,14 +191,14 @@ A list written on one line, as a value. Each of its values is one of:
 | `{` | inline objects, up to the matching `}` |
 | anything else | plain, up to the next `,` or the closing `]` |
 
-- A plain value is never read as an object: `[color: blue]` has the value `color: blue`.
 - A plain value has leading and trailing whitespace removed. Whitespace in the middle stays.
-- A plain value cannot contain `,`, `[`, `]`, `{`, or `}`.
+- A plain value cannot contain `,`, `[`, `]`, `{`, or `}`. Neither can a plain name here.
 - Only `,` or the closing `]` may follow a quoted value, an inline list, or inline objects.
-- An empty value is an error (`[a, , b]`, `[a, b,]`). Write the empty string as `""`.
-- `[]` is a list with zero values.
+- `:` is followed by whitespace, and a value must follow it. For an object without a value, write `name!`.
+- An empty list object is an error (`[a, , b]`, `[a, b,]`). Write the empty string as `""`.
+- `[]` is zero list objects.
 - Inline lists and inline objects can be inside one another at most 128 deep together, counting the outermost `[` or `{` as 1.
-- `tags: [a, b]` has the same value as a `tags:` with `- a` and `- b` nested in it.
+- A list object here has no children.
 
 ## Inline objects
 
@@ -193,7 +214,8 @@ pos:
 	y: 2
 ```
 
-- The pairs are separated by `,`. Each pair is `name: value` or `name!`.
+- The pairs are separated by `,`. Each pair is `name: value` or `name!`: an object, never a list object.
+  `{a, b}` and `{- a}` are errors.
 - A name is written as on a line, plain or quoted. A plain name here cannot contain `,`, `[`, `]`, `{`, or `}`.
 - `:` is followed by whitespace, and a value must follow it. For a pair without a value, write `name!`.
 - A value is one of:
@@ -214,19 +236,19 @@ pos:
 
 ## Data model
 
-A document is a sequence of objects and list objects, in the order they are written.
+A document is a sequence of objects, in the order they are written.
 
 An object has:
 
-- a name
-- a value: a raw value, an inline list, inline objects, a nested list, or nested objects
-- children, when its value is written on its line: none, a nested list, or nested objects
+- a name, or none (`- a`)
+- a value: a raw value, or a sequence of objects
+- children: none, or a sequence of objects
 
-A list object is an object, or a value object. A value object has a value and children like an object, and no name.
-Its value is a raw value, an inline list, or inline objects.
+How a sequence is written is not part of it. `tags: [a, b]` and a `tags:` with `- a` and `- b` nested in it
+are the same; so are `pos: {x: 1}` and a `pos:` with `x: 1` nested in it.
+Neither is the `- ` before a name: `- name: a` and `name: a` are the same object, and `[x: 1]` is the same as `{x: 1}`.
 
-A list is the same value written on the line, as an inline list, or nested.
-So are objects, as inline objects or nested.
+The lines nested in `name: value` are its children. The lines nested in `name:` are its value, and it has no children.
 
 ## Errors
 
@@ -239,14 +261,13 @@ So are objects, as inline objects or nested.
 | `indent-limit` | More tabs than a line can have | a line with 129 tabs |
 | `indent-space` | A space in the indentation | depth written with spaces; a line under `text: line 1` aligned with spaces |
 | `inline-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain value or a plain name inside brackets | `[todo] later [done]`, `{a: x{y}` |
-| `inline-empty` | An empty value in an inline list, or an empty pair in inline objects | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
+| `inline-empty` | An empty list object in an inline list, or an empty pair in inline objects | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
 | `inline-junk` | Text after a quoted value, an inline list, or inline objects | `["a" b]`, `[[1] 2]`, `{a: "x" y}` |
 | `inline-limit` | Brackets nested deeper than they can be | an inline list 129 deep |
 | `nested-after-bang` | Lines nested in `name!` | a line one tab deeper than `closed!` |
-| `nested-mixed` | Objects and list objects nested in one line | `name: blue` next to `- red` under `tags:` |
 | `nested-none` | `name:` with nothing nested in it | a line ending with `title:` |
 | `no-space` | No whitespace after `:` or `-` | `name:value`, `-red` |
-| `not-an-object` | Not an object | `a b: 1`; `{a: 1}` as a line; neither `:` nor `!` after the name; `{a, b: 1}`; `{a: }` |
+| `not-an-object` | Not an object | `a b: 1`; `{a: 1}` as a line; neither `:` nor `!` after the name; `{a, b: 1}`; `{- a}`; `{a: }`; `[a: ]` |
 | `quote-bare` | Unescaped `"` inside quotes | `"yes" and "no"` |
 | `quote-escape` | Unknown escape, or a code point that is not a Unicode scalar value | `"C:\Users"`, `"\u{110000}"` |
 | `quote-unclosed` | Unclosed quote | `"abc\"`; a multi-line value followed by a line with too few tabs, or by the end of the document, before the closing `"` |

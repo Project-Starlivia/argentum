@@ -1,52 +1,40 @@
 [
   {
-    "objects": [
+    "name": "a",
+    "value": null
+  },
+  {
+    "name": "b",
+    "value": null
+  },
+  {
+    "name": "c",
+    "value": null,
+    "children": [
       {
-        "name": "a",
-        "value": null
-      },
-      {
-        "name": "b",
-        "value": null
-      },
-      {
-        "name": "c",
-        "value": null,
-        "children": {
-          "objects": [
-            {
-              "name": "x",
-              "value": 1
-            }
-          ]
-        }
-      },
-      {
-        "name": "d",
-        "value": {
-          "objects": [
-            {
-              "name": "x",
-              "value": 1
-            }
-          ]
-        }
-      },
-      {
-        "name": "e",
-        "value": "null"
+        "name": "x",
+        "value": 1
       }
     ]
   },
   {
-    "list": [
+    "name": "d",
+    "value": [
       {
-        "value": null
-      },
-      {
-        "name": "f",
-        "value": null
+        "name": "x",
+        "value": 1
       }
     ]
+  },
+  {
+    "name": "e",
+    "value": "null"
+  },
+  {
+    "value": null
+  },
+  {
+    "name": "f",
+    "value": null
   }
 ]

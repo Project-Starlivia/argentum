@@ -1,46 +1,36 @@
 [
   {
-    "objects": [
+    "name": "l",
+    "value": [
       {
-        "name": "l",
-        "value": {
-          "list": [
-            {
-              "value": "red"
-            },
-            {
-              "name": "color",
-              "value": "blue"
-            },
-            {
-              "name": "stop",
-              "value": null
-            },
-            {
-              "name": "group",
-              "value": {
-                "objects": [
-                  {
-                    "name": "a",
-                    "value": 1
-                  }
-                ]
-              }
-            },
-            {
-              "name": "size",
-              "value": "large",
-              "children": {
-                "objects": [
-                  {
-                    "name": "unit",
-                    "value": "cm"
-                  }
-                ]
-              }
-            }
-          ]
-        }
+        "value": "red"
+      },
+      {
+        "name": "color",
+        "value": "blue"
+      },
+      {
+        "name": "stop",
+        "value": null
+      },
+      {
+        "name": "group",
+        "value": [
+          {
+            "name": "a",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "name": "size",
+        "value": "large",
+        "children": [
+          {
+            "name": "unit",
+            "value": "cm"
+          }
+        ]
       }
     ]
   }

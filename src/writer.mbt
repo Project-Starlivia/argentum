@@ -1,5 +1,10 @@
-// Writing follows the tree: what was read on a line is written on a line,
-// and what was read below is written below.
+// Writing gives one text for one tree. How a value is written, in brackets
+// or on nested lines, is decided here: the tree does not say.
+
+///|
+/// How long a line may be for its value to be written in brackets, counted
+/// in UTF-16 code units, with a tab as one.
+const MAX_WIDTH : Int32 = 80
 
 ///|
 /// Writes a document as `.ag` text. Reading the text back gives the same
@@ -8,132 +13,126 @@
 /// Where the same thing can be written in more than one way, it is written
 /// in one:
 ///
+/// - an object without a name is written after `- `, and an object with a
+///   name is written without it
 /// - a name with the value null and no children is `name!`, not `name: null`
 /// - a string is written without quotes when it reads back as itself
 /// - a number is written the way a `Double` is, so `1.0` is written `1`
-/// - a blank line is put where list objects and objects meet at the
-///   top level
+/// - a value that is objects is written in brackets when the line is at
+///   most 80 long, and on nested lines otherwise: in `[…]` when one of them
+///   has no name, and in `{…}` when all have one
+///
+/// Some values can only be written in brackets, whatever the length: the
+/// value of an object without a name, and the value of an object that has
+/// children.
 ///
 /// What no text reads back as is an error:
 ///
-/// - an empty `Nested`
+/// - children that are empty
 /// - a name or a string with half of a surrogate pair
-/// - lines, or values in brackets, more than 128 deep
+/// - objects more than 128 deep
+/// - a value that has to be written in brackets and cannot be: one of its
+///   objects has children
 ///
 /// # Example
 /// ```mbt check
 /// test {
 ///   let document : @argentum.Document = [
-///     Object(Value(name="title", value=Raw(String("a b")), children=None)),
-///     Object(Value(name="closed", value=Raw(Null), children=None)),
+///     { name: Some("title"), value: Raw(String("a b")), children: None, },
+///     { name: Some("closed"), value: Raw(Null), children: None, },
+///     { name: None, value: Raw(Boolean(true)), children: None, },
 ///   ]
-///   inspect(@argentum.stringify(document), content="title: a b\nclosed!\n")
+///   inspect(
+///     @argentum.stringify(document),
+///     content="title: a b\nclosed!\n- true\n",
+///   )
 /// }
 /// ```
 pub fn stringify(document : Document) -> String raise WriteError {
   let out = StringBuilder()
-  // Whether the line before was a list object. `None` before the first line.
-  let mut after_item : Bool? = None
-  for root in document {
-    let is_item = root is ListObject(_)
-    if after_item is Some(before) && before != is_item {
-      out.write_char('\n')
-    }
-    after_item = Some(is_item)
-    match root {
-      Object(object) => write_object(out, object, 0)
-      ListObject(list_object) => write_list_object(out, list_object, 0)
-    }
-  }
+  write_objects(out, document, 0)
   out.to_string()
 }
 
 ///|
-/// Writes the lines below a line, `depth` tabs deep.
-fn write_nested(
+/// Writes objects, each on its line, `depth` tabs deep.
+fn write_objects(
   out : StringBuilder,
-  nested : Nested,
+  objects : Array[Object],
   depth : Int32,
 ) -> Unit raise WriteError {
-  match nested {
-    Objects([]) | List([]) =>
-      raise WriteError("nothing below a line that has to have lines below it")
-    Objects(objects) =>
-      for object in objects {
-        write_object(out, object, depth)
-      }
-    List(list_objects) =>
-      for list_object in list_objects {
-        write_list_object(out, list_object, depth)
-      }
+  for object in objects {
+    write_object(out, object, depth)
   }
 }
 
 ///|
-/// Writes the children of a line, if it has any.
-fn write_children(
-  out : StringBuilder,
-  children : Nested?,
-  depth : Int32,
-) -> Unit raise WriteError {
-  if children is Some(nested) {
-    write_nested(out, nested, depth)
-  }
-}
-
-///|
+/// Writes an object and what is nested in it.
 fn write_object(
   out : StringBuilder,
   object : Object,
   depth : Int32,
 ) -> Unit raise WriteError {
+  let { name, value, children, } = object
+  if children is Some([]) {
+    raise WriteError("children with nothing in them")
+  }
   indent(out, depth)
-  write_object_line(out, object, depth)
-}
-
-///|
-/// Writes an object and what is below it. The indent, and the `- `
-/// of a list object, are already written.
-fn write_object_line(
-  out : StringBuilder,
-  object : Object,
-  depth : Int32,
-) -> Unit raise WriteError {
-  match object {
-    Value(name~, value=Raw(Null), children=None) => {
+  match (name, value, children) {
+    (None, _, _) => {
+      out.write_string("- ")
+      write_value(out, value, depth, true)
+      out.write_char('\n')
+    }
+    (Some(name), Raw(Null), None) => {
       write_name(out, name, is_plain_name)
       out.write_string("!\n")
     }
-    Value(name~, value~, children~) => {
+    (Some(name), Objects(objects), None) => {
+      let head = StringBuilder()
+      write_name(head, name, is_plain_name)
+      let head = head.to_string()
+      out.write_string(head)
+      // In brackets when the line is short enough, and when there is nothing
+      // to nest.
+      match inline_text(objects) {
+        Some(text) if objects.is_empty() ||
+          depth + head.length() + 2 + text.length() <= MAX_WIDTH => {
+          out.write_string(": ")
+          out.write_string(text)
+          out.write_char('\n')
+        }
+        _ => {
+          if objects.is_empty() {
+            raise WriteError(
+              "a value in brackets more than \{MAX_NESTING} deep",
+            )
+          }
+          out.write_string(":\n")
+          write_objects(out, objects, depth + 1)
+        }
+      }
+    }
+    (Some(name), _, _) => {
       write_name(out, name, is_plain_name)
       out.write_string(": ")
       write_value(out, value, depth, false)
       out.write_char('\n')
-      write_children(out, children, depth + 1)
     }
-    Nested(name~, value~) => {
-      write_name(out, name, is_plain_name)
-      out.write_string(":\n")
-      write_nested(out, value, depth + 1)
-    }
+  }
+  if children is Some(children) {
+    write_objects(out, children, depth + 1)
   }
 }
 
 ///|
-fn write_list_object(
-  out : StringBuilder,
-  list_object : ListObject,
-  depth : Int32,
-) -> Unit raise WriteError {
-  indent(out, depth)
-  out.write_string("- ")
-  match list_object {
-    Object(object) => write_object_line(out, object, depth)
-    ValueObject(value~, children~) => {
-      write_value(out, value, depth, true)
-      out.write_char('\n')
-      write_children(out, children, depth + 1)
-    }
+/// The objects in brackets, or `None` if they cannot be written so.
+fn inline_text(objects : Array[Object]) -> String? {
+  let text = StringBuilder()
+  try write_inline(text, objects, 1) catch {
+    _ => None
+  } noraise {
+    _ => Some(text.to_string())
   }
 }
 

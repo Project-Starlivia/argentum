@@ -1,17 +1,11 @@
 [
   {
-    "objects": [
+    "name": "item",
+    "value": "line 1\nline 2",
+    "children": [
       {
-        "name": "item",
-        "value": "line 1\nline 2",
-        "children": {
-          "objects": [
-            {
-              "name": "count",
-              "value": 3
-            }
-          ]
-        }
+        "name": "count",
+        "value": 3
       }
     ]
   }

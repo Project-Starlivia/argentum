@@ -1,86 +1,82 @@
 [
   {
-    "objects": [
-      {
-        "name": "a",
-        "value": "True"
-      },
-      {
-        "name": "b",
-        "value": "yes"
-      },
-      {
-        "name": "c",
-        "value": "NO"
-      },
-      {
-        "name": "d",
-        "value": "~"
-      },
-      {
-        "name": "e",
-        "value": "010"
-      },
-      {
-        "name": "f",
-        "value": "+1"
-      },
-      {
-        "name": "g",
-        "value": ".5"
-      },
-      {
-        "name": "h",
-        "value": "1."
-      },
-      {
-        "name": "i",
-        "value": "0x10"
-      },
-      {
-        "name": "j",
-        "value": "1_000"
-      },
-      {
-        "name": "k",
-        "value": "12:30"
-      },
-      {
-        "name": "l",
-        "value": "2026-12-02"
-      },
-      {
-        "name": "m",
-        "value": "1.2.3"
-      },
-      {
-        "name": "n",
-        "value": "NaN"
-      },
-      {
-        "name": "o",
-        "value": "1e"
-      },
-      {
-        "name": "p",
-        "value": "-"
-      },
-      {
-        "name": "q",
-        "value": "Null"
-      },
-      {
-        "name": "r",
-        "value": "-01"
-      },
-      {
-        "name": "s",
-        "value": "1e+"
-      },
-      {
-        "name": "t",
-        "value": "1.e3"
-      }
-    ]
+    "name": "a",
+    "value": "True"
+  },
+  {
+    "name": "b",
+    "value": "yes"
+  },
+  {
+    "name": "c",
+    "value": "NO"
+  },
+  {
+    "name": "d",
+    "value": "~"
+  },
+  {
+    "name": "e",
+    "value": "010"
+  },
+  {
+    "name": "f",
+    "value": "+1"
+  },
+  {
+    "name": "g",
+    "value": ".5"
+  },
+  {
+    "name": "h",
+    "value": "1."
+  },
+  {
+    "name": "i",
+    "value": "0x10"
+  },
+  {
+    "name": "j",
+    "value": "1_000"
+  },
+  {
+    "name": "k",
+    "value": "12:30"
+  },
+  {
+    "name": "l",
+    "value": "2026-12-02"
+  },
+  {
+    "name": "m",
+    "value": "1.2.3"
+  },
+  {
+    "name": "n",
+    "value": "NaN"
+  },
+  {
+    "name": "o",
+    "value": "1e"
+  },
+  {
+    "name": "p",
+    "value": "-"
+  },
+  {
+    "name": "q",
+    "value": "Null"
+  },
+  {
+    "name": "r",
+    "value": "-01"
+  },
+  {
+    "name": "s",
+    "value": "1e+"
+  },
+  {
+    "name": "t",
+    "value": "1.e3"
   }
 ]

@@ -13,7 +13,7 @@ pub fn read(source : String) -> String {
     @argentum.ParseError(diagnostic) =>
       { "error": diagnostic_json(diagnostic, source) }
   } noraise {
-    document => { "document": Json::array(document.map(root_json)) }
+    document => { "document": document_json(document) }
   }
   result.stringify()
 }

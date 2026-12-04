@@ -4,18 +4,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import {
-  AgInlineList,
-  AgInlineObjects,
-  AgNestedList,
-  AgNumber,
-  AgParseError,
-  parse,
-  stringify,
-} from "../src/index.ts";
-import type { AgDocument, AgListObject, AgNested, AgValue } from "../src/index.ts";
-
-type Run = { list: unknown[] } | { objects: unknown[] };
+import { AgNumber, AgParseError, parse, stringify } from "../src/index.ts";
+import type { AgDocument, AgObject, AgValue } from "../src/index.ts";
 
 const cases = join(import.meta.dirname, "../../tests");
 
@@ -28,59 +18,21 @@ function read(...path: string[]): string {
   return readFileSync(join(cases, ...path), "utf8");
 }
 
-/** The lines of one kind that follow each other at the top are one run. */
 function documentJson(document: AgDocument): unknown {
-  const runs: Run[] = [];
-  for (const root of document) {
-    const last = runs.at(-1);
-    if ("object" in root) {
-      if (last !== undefined && "objects" in last) last.objects.push(objectJson(root.object));
-      else runs.push({ objects: [objectJson(root.object)] });
-    } else {
-      if (last !== undefined && "list" in last) last.list.push(objectJson(root.listObject));
-      else runs.push({ list: [objectJson(root.listObject)] });
-    }
-  }
-  return runs;
+  return document.map(objectJson);
 }
 
-function nestedJson(nested: AgNested): unknown {
-  return nested instanceof AgNestedList
-    ? { list: [...nested].map(objectJson) }
-    : { objects: [...nested].map(objectJson) };
-}
-
-function objectJson(object: AgListObject): unknown {
+function objectJson(object: AgObject): unknown {
   const json: Record<string, unknown> = {};
-  if ("name" in object) json.name = object.name;
-  json.value =
-    object.value instanceof AgNestedList || !isValue(object.value)
-      ? nestedJson(object.value as AgNested)
-      : valueJson(object.value);
-  if (object.children !== undefined) json.children = nestedJson(object.children);
+  if (object.name !== undefined) json.name = object.name;
+  json.value = valueJson(object.value);
+  if (object.children !== undefined) json.children = documentJson(object.children);
   return json;
-}
-
-function isValue(value: AgValue | AgNested): value is AgValue {
-  return (
-    value === null ||
-    typeof value !== "object" ||
-    value instanceof AgNumber ||
-    value instanceof AgInlineList ||
-    value instanceof AgInlineObjects
-  );
 }
 
 function valueJson(value: AgValue): unknown {
   if (value instanceof AgNumber) return value.number ?? { number: value.toString() };
-  if (value instanceof AgInlineList) {
-    return { list: [...value].map((one) => ({ value: valueJson(one) })) };
-  }
-  if (value instanceof AgInlineObjects) {
-    return {
-      objects: [...value].map((pair) => ({ name: pair.name, value: valueJson(pair.value) })),
-    };
-  }
+  if (Array.isArray(value)) return documentJson(value);
   return value;
 }
 

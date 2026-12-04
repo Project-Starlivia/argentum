@@ -5,48 +5,37 @@ test "an object with a value and children" {
   json_inspect(@json.parse(read("item: apple\n\tcount: 3\n")), content={
     "document": [
       {
-        "kind": "object",
-        "list": false,
         "name": "item",
         "value": { "kind": "string", "value": "apple" },
-        "children": {
-          "kind": "nested objects",
-          "of": [
-            {
-              "kind": "object",
-              "list": false,
-              "name": "count",
-              "value": { "kind": "number", "value": "3" },
-              "children": null,
-            },
-          ],
-        },
+        "children": [
+          {
+            "name": "count",
+            "value": { "kind": "number", "value": "3" },
+            "children": null,
+          },
+        ],
       },
     ],
   })
 }
 
 ///|
-test "a nested list, a value object, and inline values" {
+test "nested lines, an object without a name, and values in brackets" {
   json_inspect(
     @json.parse(read("tags:\n\t- red\n\t- on: true\n- [a, {x!}]\n")),
     content={
       "document": [
         {
-          "kind": "object",
-          "list": false,
           "name": "tags",
           "value": {
-            "kind": "nested list",
+            "kind": "objects",
             "of": [
               {
-                "kind": "value object",
+                "name": null,
                 "value": { "kind": "string", "value": "red" },
                 "children": null,
               },
               {
-                "kind": "object",
-                "list": true,
                 "name": "on",
                 "value": { "kind": "boolean", "value": true },
                 "children": null,
@@ -56,16 +45,28 @@ test "a nested list, a value object, and inline values" {
           "children": null,
         },
         {
-          "kind": "value object",
+          "name": null,
           "value": {
-            "kind": "inline list",
+            "kind": "objects",
             "of": [
-              { "kind": "string", "value": "a" },
               {
-                "kind": "inline objects",
-                "of": [
-                  { "kind": "pair", "name": "x", "value": { "kind": "null" } },
-                ],
+                "name": null,
+                "value": { "kind": "string", "value": "a" },
+                "children": null,
+              },
+              {
+                "name": null,
+                "value": {
+                  "kind": "objects",
+                  "of": [
+                    {
+                      "name": "x",
+                      "value": { "kind": "null" },
+                      "children": null,
+                    },
+                  ],
+                },
+                "children": null,
               },
             ],
           },

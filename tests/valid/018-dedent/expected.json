@@ -1,28 +1,20 @@
 [
   {
-    "objects": [
+    "name": "a",
+    "value": [
       {
-        "name": "a",
-        "value": {
-          "objects": [
-            {
-              "name": "b",
-              "value": {
-                "objects": [
-                  {
-                    "name": "c",
-                    "value": 1
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      },
-      {
-        "name": "d",
-        "value": 2
+        "name": "b",
+        "value": [
+          {
+            "name": "c",
+            "value": 1
+          }
+        ]
       }
     ]
+  },
+  {
+    "name": "d",
+    "value": 2
   }
 ]

@@ -1,10 +1,6 @@
 [
   {
-    "objects": [
-      {
-        "name": "a",
-        "value": 1
-      }
-    ]
+    "name": "a",
+    "value": 1
   }
 ]

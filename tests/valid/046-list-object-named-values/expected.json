@@ -1,44 +1,34 @@
 [
   {
-    "list": [
+    "name": "text",
+    "value": "a\nb",
+    "children": [
       {
-        "name": "text",
-        "value": "a\nb",
-        "children": {
-          "objects": [
-            {
-              "name": "note",
-              "value": "x"
-            }
-          ]
-        }
+        "name": "note",
+        "value": "x"
+      }
+    ]
+  },
+  {
+    "name": "tags",
+    "value": [
+      {
+        "value": "a"
       },
       {
-        "name": "tags",
-        "value": {
-          "list": [
-            {
-              "value": "a"
-            },
-            {
-              "value": "b"
-            }
-          ]
-        }
-      },
+        "value": "b"
+      }
+    ]
+  },
+  {
+    "name": "q",
+    "value": " x "
+  },
+  {
+    "name": "sub",
+    "value": [
       {
-        "name": "q",
-        "value": " x "
-      },
-      {
-        "name": "sub",
-        "value": {
-          "list": [
-            {
-              "value": "y"
-            }
-          ]
-        }
+        "value": "y"
       }
     ]
   }

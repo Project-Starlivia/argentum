@@ -1,10 +1,6 @@
 [
   {
-    "objects": [
-      {
-        "name": "a",
-        "value": "x\ty\n\"\nA\\"
-      }
-    ]
+    "name": "a",
+    "value": "x\ty\n\"\nA\\"
   }
 ]

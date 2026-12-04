@@ -1,17 +1,11 @@
 [
   {
-    "objects": [
+    "name": "item",
+    "value": "apple",
+    "children": [
       {
-        "name": "item",
-        "value": "apple",
-        "children": {
-          "objects": [
-            {
-              "name": "count",
-              "value": 3
-            }
-          ]
-        }
+        "name": "count",
+        "value": 3
       }
     ]
   }

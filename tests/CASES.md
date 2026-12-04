@@ -485,10 +485,10 @@ m:
 
 ```
 
-## 053-inline-list-not-named
+## 053-inline-list-objects
 
 ```text
-a: [color: blue, stop!, k:]
+a: [color: blue, stop!, 9:00, done!x, Hello world!, "todo: buy milk", - x]
 b:
 	- [x: 1]
 
@@ -814,6 +814,34 @@ a: "x\u{85}y"
 
 ```
 
+## 078-nested-object-then-list-object
+
+```text
+a: x
+	b: 1
+	- c
+
+```
+
+## 079-nested-list-object-then-object
+
+```text
+a:
+	- b
+	c: 1
+	- d: 2
+
+```
+
+## 080-nested-both-under-inline-list
+
+```text
+a: [x]
+	b: 1
+	- c
+
+```
+
 # invalid
 
 ## 001-control-char
@@ -1036,24 +1064,6 @@ a!
 
 ```text
 -	
-
-```
-
-## 033-nested-mixed-object-then-list-object
-
-```text
-a: x
-	b: 1
-	- c
-
-```
-
-## 034-nested-mixed-list-object-then-object
-
-```text
-a:
-	- b
-	c: 1
 
 ```
 
@@ -1549,15 +1559,6 @@ a: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{x: [{
 
 ```
 
-## 083-nested-mixed-under-inline-list
-
-```text
-a: [x]
-	b: 1
-	- c
-
-```
-
 ## 084-inline-brace-in-inline-list
 
 ```text
@@ -1669,6 +1670,21 @@ a: x￾
 
 ```text
 a: ￿
+
+```
+
+## 100-inline-list-object-without-value
+
+```text
+a: [b, k:]
+
+```
+
+## 101-inline-objects-list-object
+
+```text
+a: 1
+b: {x: 1, - y}
 
 ```
 

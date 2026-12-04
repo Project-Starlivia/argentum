@@ -164,13 +164,13 @@ test "error: indent-deep" {
 
 ///|
 test "error: a line has at most 128 tabs" {
-  assert_true(@argentum.parse(stairs(129)) is [Object(_)])
+  assert_true(@argentum.parse(stairs(129)) is [_])
   assert_true(is_too_many_tabs(diagnostic(stairs(130))))
 }
 
 ///|
 test "error: an inline list is nested at most 128 deep" {
-  assert_true(@argentum.parse(brackets(128)) is [Object(_)])
+  assert_true(@argentum.parse(brackets(128)) is [_])
   assert_true(is_too_many_brackets(diagnostic(brackets(129))))
 }
 
@@ -187,12 +187,12 @@ test "error: tabs and inline lists are counted apart" {
   both.write_string("\t".repeat(128))
   both.write_string("b: ")
   both.write_string("[".repeat(128) + "]".repeat(128))
-  assert_true(@argentum.parse(both.to_string()) is [Object(_)])
+  assert_true(@argentum.parse(both.to_string()) is [_])
 }
 
 ///|
 test "error: inline objects are nested at most 128 deep" {
-  assert_true(@argentum.parse(braces(128)) is [Object(_)])
+  assert_true(@argentum.parse(braces(128)) is [_])
   // The 129th `{`: each `{x: ` is four columns, after the three of `a: `.
   assert_true(
     diagnostic(braces(129))
@@ -433,40 +433,6 @@ test "error: nested-after-bang" {
 }
 
 ///|
-test "error: nested-mixed" {
-  // ListObjectAmongObjects
-  inspect(
-    rendered("x:\n\ta: 1\n\t- b"),
-    content=(
-      #|error[nested-mixed]: a list object among lines without `- `
-      #| --> 3:2
-      #|  |
-      #|3 | 	- b
-      #|  | 	^^^
-      #|  = help: below a line, the lines all start with `- `, or none does
-      #|
-    ),
-  )
-  // ObjectAmongListObjects
-  inspect(
-    rendered("x:\n\t- b\n\ta: 1"),
-    content=(
-      #|error[nested-mixed]: a line without `- ` among list objects
-      #| --> 3:2
-      #|  |
-      #|3 | 	a: 1
-      #|  | 	^^^^
-      #|  = help: below a line, the lines all start with `- `, or none does
-      #|
-    ),
-  )
-  // At the top level the two kinds can follow each other.
-  assert_true(
-    @argentum.parse("a: 1\n- b\nc: 2") is [Object(_), ListObject(_), Object(_)],
-  )
-}
-
-///|
 test "error: nested-none" {
   // NothingNested
   inspect(
@@ -697,7 +663,7 @@ test "error: not-an-object" {
       #|  |
       #|1 | a: {x: }
       #|  |     ^^
-      #|  = help: in inline objects, a name without a value is written `name!`
+      #|  = help: inside brackets, a name without a value is written `name!`
       #|
     ),
   )
@@ -920,12 +886,9 @@ test "error: quote-unclosed" {
 
 ///|
 test "error: lines can be below an inline list and below inline objects" {
+  assert_true(@argentum.parse("a: [x]\n\tb: 1") is [{ children: Some(_), .. }])
   assert_true(
-    @argentum.parse("a: [x]\n\tb: 1") is [Object(Value(children=Some(_), ..))],
-  )
-  assert_true(
-    @argentum.parse("a: {x: 1}\n\tb: 1")
-    is [Object(Value(children=Some(_), ..))],
+    @argentum.parse("a: {x: 1}\n\tb: 1") is [{ children: Some(_), .. }],
   )
 }
 
@@ -1015,7 +978,7 @@ test "error: shown with the path of the file, and as one line" {
       #|  |
       #|1 | a: {x: }
       #|  |     ^^
-      #|  = help: in inline objects, a name without a value is written `name!`
+      #|  = help: inside brackets, a name without a value is written `name!`
       #|
     ),
   )
@@ -1033,7 +996,7 @@ test "error: shown with the path of the file, and as one line" {
           #|  |
           #|1 | a: {x: }
           #|  |     ^^
-          #|  = help: in inline objects, a name without a value is written `name!`
+          #|  = help: inside brackets, a name without a value is written `name!`
           #|
         ),
       )
@@ -1045,12 +1008,11 @@ test "error: shown with the path of the file, and as one line" {
 
 ///|
 test "error: a tree that cannot be written says why" {
-  try @argentum.stringify([Object(Nested(name="a", value=List([])))]) catch {
-    error =>
-      inspect(
-        error,
-        content="nothing below a line that has to have lines below it",
-      )
+  let document : @argentum.Document = [
+    { name: Some("a"), value: Raw(Null), children: Some([]), },
+  ]
+  try @argentum.stringify(document) catch {
+    error => inspect(error, content="children with nothing in them")
   } noraise {
     _ => fail("expected an error")
   }
@@ -1144,5 +1106,5 @@ test "error: what cannot be written directly, shown as one line" {
     content="line 1, column 5: U+FFFE is not a character (bad-char)",
   )
   // The first character of a text is not counted, and is not an error.
-  assert_true(@argentum.parse(with_code("", 0xFEFF, "a: 1")) is [Object(_)])
+  assert_true(@argentum.parse(with_code("", 0xFEFF, "a: 1")) is [_])
 }
