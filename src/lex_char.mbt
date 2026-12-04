@@ -11,10 +11,12 @@ fn is_digit(c : UInt16) -> Bool {
 }
 
 ///|
-/// Whether a unit cannot be written directly: a control character. A tab can
+/// Whether a unit cannot be written directly: a control character, a
+/// U+FEFF, or one of the two code points that are not characters. A tab can
 /// be written in a line, but not everywhere, so it is asked about apart.
-fn is_control(c : UInt16) -> Bool {
-  c < ' ' || c == '\u{7F}'
+/// A U+FEFF at the very start of a text is dropped before this is asked.
+fn is_unwritable(c : UInt16) -> Bool {
+  c.to_int() is (0x00..<=0x1F | 0x7F..<=0x9F | 0xFEFF | 0xFFFE | 0xFFFF)
 }
 
 ///|

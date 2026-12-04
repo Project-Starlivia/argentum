@@ -121,7 +121,7 @@ fn write_escaped(
       '\n' => out.write_string("\\n")
       '\t' => out.write_string("\\t")
       _ =>
-        if is_control(c) || trailing_space {
+        if is_unwritable(c) || trailing_space {
           out.write_string("\\u{\{hex(c.to_int(), 1)}}")
         } else {
           write_unit(out, c)

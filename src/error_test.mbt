@@ -1106,3 +1106,43 @@ fn is_too_many_brackets(found : @argentum.Diagnostic) -> Bool {
     ..
   }
 }
+
+///|
+/// `before`, the character with the code `code`, and `after`.
+fn with_code(before : String, code : Int32, after : String) -> String {
+  let out = StringBuilder()
+  out.write_string(before)
+  out.write_char(code.unsafe_to_char())
+  out.write_string(after)
+  out.to_string()
+}
+
+///|
+test "error: what cannot be written directly, shown as one line" {
+  // ControlChar
+  inspect(
+    diagnostic(with_code("a: x", 0x01, "y")),
+    content="line 1, column 5: control character U+0001 (bad-char)",
+  )
+  inspect(
+    diagnostic(with_code("a: x", 0x85, "y")),
+    content="line 1, column 5: control character U+0085 (bad-char)",
+  )
+  // HalfPair
+  inspect(
+    diagnostic(with_code("a: x", 0xDC00, "")),
+    content="line 1, column 5: half of a surrogate pair, U+DC00 (bad-char)",
+  )
+  // LateByteOrderMark
+  inspect(
+    diagnostic(with_code("a: 1\n", 0xFEFF, "b: 2")),
+    content="line 2, column 1: U+FEFF after the first character (bad-char)",
+  )
+  // NotACharacter
+  inspect(
+    diagnostic(with_code("a: x", 0xFFFE, "")),
+    content="line 1, column 5: U+FFFE is not a character (bad-char)",
+  )
+  // The first character of a text is not counted, and is not an error.
+  assert_true(@argentum.parse(with_code("", 0xFEFF, "a: 1")) is [Object(_)])
+}

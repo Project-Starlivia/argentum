@@ -447,3 +447,24 @@ test "stringify: lines and brackets are written up to 128 deep" {
     content="values in brackets more than 128 deep",
   )
 }
+
+///|
+test "stringify: a character that cannot be written directly is escaped" {
+  let hidden = StringBuilder()
+  for code in [0x85, 0xFEFF, 0xFFFE] {
+    hidden.write_char(code.unsafe_to_char())
+  }
+  let document : @argentum.Document = [
+    line("a", text(hidden.to_string())),
+    Object(one(hidden.to_string())),
+  ]
+  inspect(
+    @argentum.stringify(document),
+    content=(
+      #|a: "\u{85}\u{FEFF}\u{FFFE}"
+      #|"\u{85}\u{FEFF}\u{FFFE}": 1
+      #|
+    ),
+  )
+  assert_eq(@argentum.parse(@argentum.stringify(document)), document)
+}

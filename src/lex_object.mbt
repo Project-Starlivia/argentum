@@ -204,7 +204,7 @@ fn is_plain_name(name : String) -> Bool {
     return false
   }
   for i in 0..<n {
-    if is_whitespace(name.at(i)) || is_control(name.at(i)) {
+    if is_whitespace(name.at(i)) || is_unwritable(name.at(i)) {
       return false
     }
   }

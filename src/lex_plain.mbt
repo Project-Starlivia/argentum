@@ -41,7 +41,7 @@ fn is_plain(s : String) -> Bool {
   }
   for i in 0..<n {
     // A tab is allowed in the middle, but quoted it is visible as `\t`.
-    if is_control(s.at(i)) {
+    if is_unwritable(s.at(i)) {
       return false
     }
   }

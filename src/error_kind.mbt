@@ -9,6 +9,8 @@ priv enum ErrorKind {
   // bad-char
   ControlChar(Int32)
   HalfPair(Int32)
+  LateByteOrderMark
+  NotACharacter(Int32)
   // empty-list-object
   NothingAfterDash
   // indent-deep
@@ -86,6 +88,18 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
       )
     HalfPair(code) =>
       (BadChar, "half of a surrogate pair, U+\{hex(code, 4)}", None)
+    LateByteOrderMark =>
+      (
+        BadChar,
+        "U+FEFF after the first character",
+        Some("write it as `\\u{\{hex(0xFEFF, 1)}}` inside quotes"),
+      )
+    NotACharacter(code) =>
+      (
+        BadChar,
+        "U+\{hex(code, 4)} is not a character",
+        Some("write it as `\\u{\{hex(code, 1)}}` inside quotes"),
+      )
     NothingAfterDash =>
       (
         EmptyListObject,
