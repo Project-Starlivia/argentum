@@ -45,7 +45,8 @@ enum TokenType {
   LINE_BRACE,
   MULTI_LINE_OPEN,
   VALUE_LINE,
-  VALUE_TEXT,
+  VALUE_LINE_START,
+  VALUE_LINE_END,
   MULTI_LINE_CLOSE,
   OPEN_LIST,
   OPEN_OBJECTS,
@@ -53,6 +54,8 @@ enum TokenType {
   CLOSE_OBJECTS,
   ITEM_OBJECT,
   ITEM_VALUE,
+  ESCAPE,
+  QUOTE_END,
   ERROR_SENTINEL,
 };
 
@@ -98,12 +101,18 @@ static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
 
 static inline bool is_whitespace(int32_t c) { return c == ' ' || c == '\t'; }
 
+// At the end of the document. There the next character is 0, and asking
+// the lexer is slower than looking at it.
+static inline bool at_end(TSLexer *lexer) {
+  return lexer->lookahead == 0 && lexer->eof(lexer);
+}
+
 static inline bool at_line_break(TSLexer *lexer) {
   return lexer->lookahead == '\n' || lexer->lookahead == '\r';
 }
 
 static inline bool at_line_end(TSLexer *lexer) {
-  return at_line_break(lexer) || lexer->eof(lexer);
+  return at_line_break(lexer) || at_end(lexer);
 }
 
 // Where an object ends: at the end of the line, and inside brackets (`pair`)
@@ -141,14 +150,14 @@ static uint32_t look_tabs(TSLexer *lexer, bool *comment) {
     // A `#` after a space in the indentation is not a comment.
     bool spaced = lexer->lookahead == ' ';
     while (is_whitespace(lexer->lookahead)) advance(lexer);
-    if (lexer->eof(lexer)) return 0;
+    if (at_end(lexer)) return 0;
     if (at_line_break(lexer)) {
       take_line_break(lexer, false);
       continue;
     }
     if (lexer->lookahead != '#' || spaced) return tabs;
     *comment = true;
-    while (!lexer->eof(lexer) && lexer->lookahead != '\n') advance(lexer);
+    while (!at_end(lexer) && lexer->lookahead != '\n') advance(lexer);
   }
 }
 
@@ -396,6 +405,53 @@ static bool scan_name(Scanner *scanner, TSLexer *lexer, uint32_t length) {
   return reject(lexer);
 }
 
+// Reads an escape, from its `\`: `\\`, `\"`, `\n`, `\t`, or `\u{…}` with 1
+// to 6 hex digits of a Unicode scalar value. `false` if what is here is not
+// one. Nothing is marked.
+static bool scan_escape(TSLexer *lexer) {
+  advance(lexer);
+  int32_t e = lexer->lookahead;
+  if (e == '\\' || e == '"' || e == 'n' || e == 't') {
+    advance(lexer);
+    return true;
+  }
+  if (e != 'u') return false;
+  advance(lexer);
+  if (lexer->lookahead != '{') return false;
+  advance(lexer);
+  uint32_t code = 0;
+  uint32_t digits = 0;
+  while (digits < 7 && hex_value(lexer->lookahead) >= 0) {
+    code = code * 16 + (uint32_t)hex_value(lexer->lookahead);
+    digits++;
+    advance(lexer);
+  }
+  if (lexer->lookahead != '}' || digits < 1 || digits > 6) return false;
+  advance(lexer);
+  return code <= 0x10FFFF && (code < 0xD800 || code > 0xDFFF);
+}
+
+// Inside quotes on one line: the next escape, or the `"` that closes them.
+// The text before it is passed over: it is in no token.
+static bool scan_quoted(TSLexer *lexer) {
+  for (;;) {
+    int32_t c = lexer->lookahead;
+    if (c == '"') {
+      advance(lexer);
+      lexer->mark_end(lexer);
+      return accept(lexer, QUOTE_END);
+    }
+    if (c == '\\') {
+      if (!scan_escape(lexer)) return false;
+      lexer->mark_end(lexer);
+      return accept(lexer, ESCAPE);
+    }
+    // Not closed.
+    if (at_line_end(lexer)) return false;
+    skip(lexer);
+  }
+}
+
 // Whether what follows `- ` and starts with `"` is exactly an object with a
 // quoted name: well-formed quotes, then only whitespace, then `:` or `!`.
 // Nothing is marked.
@@ -403,26 +459,13 @@ static bool look_quoted_name(TSLexer *lexer) {
   advance(lexer);
   for (;;) {
     if (at_line_end(lexer)) return false;
+    if (lexer->lookahead == '\\') {
+      if (!scan_escape(lexer)) return false;
+      continue;
+    }
     int32_t c = lexer->lookahead;
     advance(lexer);
     if (c == '"') break;
-    if (c != '\\') continue;
-    if (at_line_end(lexer)) return false;
-    int32_t e = lexer->lookahead;
-    advance(lexer);
-    if (e == '\\' || e == '"' || e == 'n' || e == 't') continue;
-    if (e != 'u' || lexer->lookahead != '{') return false;
-    advance(lexer);
-    uint32_t code = 0;
-    uint32_t digits = 0;
-    while (digits < 7 && hex_value(lexer->lookahead) >= 0) {
-      code = code * 16 + (uint32_t)hex_value(lexer->lookahead);
-      digits++;
-      advance(lexer);
-    }
-    if (lexer->lookahead != '}' || digits < 1 || digits > 6) return false;
-    advance(lexer);
-    if (code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) return false;
   }
   while (is_whitespace(lexer->lookahead)) advance(lexer);
   if (lexer->lookahead == '!') {
@@ -537,16 +580,38 @@ static bool scan_line_value(Scanner *scanner, TSLexer *lexer) {
 // on the next line that is not blank: the `"` that closes the value, or a
 // value line. The line break and the tabs before it are passed over.
 //
-// A value line without an escape is one token. One with an escape is read
-// by the grammar from its first escape on, and what is before that is a
-// token, which can be empty.
-static bool scan_multi_line(Scanner *scanner, TSLexer *lexer) {
-  // Whitespace at the end of a line is passed over. Anything else is in a
-  // value line, after its first escape.
+// A value line without an escape is one token. In one with an escape, the
+// tokens are what is before the first escape, which can be nothing, the
+// escapes, and an empty one where the line ends. The text after an escape
+// is passed over: it is in no token.
+static bool scan_multi_line(Scanner *scanner, TSLexer *lexer,
+                            const bool *valid, bool recovery) {
+  if (valid[ESCAPE] && !recovery) {
+    // In a value line, after its start. An empty token ends it only if
+    // text was passed over: the line then ends where that text ends.
+    bool text = false;
+    while (!at_line_end(lexer) && lexer->lookahead != '\\' &&
+           lexer->lookahead != '"') {
+      skip(lexer);
+      text = true;
+    }
+    if (lexer->lookahead == '\\') {
+      if (!scan_escape(lexer)) return false;
+      lexer->mark_end(lexer);
+      return accept(lexer, ESCAPE);
+    }
+    // The grammar has no place for a `"` here.
+    if (lexer->lookahead == '"') return false;
+    if (text && valid[VALUE_LINE_END]) {
+      lexer->mark_end(lexer);
+      return accept(lexer, VALUE_LINE_END);
+    }
+  }
+  // Whitespace at the end of a line is passed over.
   while (is_whitespace(lexer->lookahead)) skip(lexer);
   if (!at_line_end(lexer)) return false;
   for (;;) {
-    if (lexer->eof(lexer)) {
+    if (at_end(lexer)) {
       // Not closed. The value ends here, and the grammar sees the error.
       scanner->multi_line = false;
       return accept(lexer, ERROR_SENTINEL);
@@ -584,10 +649,10 @@ static bool scan_multi_line(Scanner *scanner, TSLexer *lexer) {
     bool blank = true;
     while (!at_line_end(lexer)) {
       int32_t c = lexer->lookahead;
-      // The grammar reads an escape, and has no place for a `"`.
+      // The line has an escape, or a `"` the grammar has no place for.
       if (c == '\\' || c == '"') {
         lexer->mark_end(lexer);
-        return accept(lexer, VALUE_TEXT);
+        return accept(lexer, VALUE_LINE_START);
       }
       if (!is_whitespace(c)) blank = false;
       advance(lexer);
@@ -630,7 +695,7 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer,
         return accept(lexer, ERROR_SENTINEL);
       }
     }
-    if (lexer->eof(lexer)) {
+    if (at_end(lexer)) {
       if (scanner->depth == 0) return false;
       return dedent(scanner, lexer);
     }
@@ -661,7 +726,7 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer,
       return false;
     }
     if (lexer->lookahead == '#') {
-      while (!lexer->eof(lexer) && lexer->lookahead != '\n') {
+      while (!at_end(lexer) && lexer->lookahead != '\n') {
         int32_t c = lexer->lookahead;
         advance(lexer);
         if (c != '\r') lexer->mark_end(lexer);
@@ -705,7 +770,7 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer,
 static bool scan_in_line(Scanner *scanner, TSLexer *lexer, const bool *valid,
                          bool recovery) {
   while (is_whitespace(lexer->lookahead)) skip(lexer);
-  if (lexer->eof(lexer)) return scan_end(scanner, lexer);
+  if (at_end(lexer)) return scan_end(scanner, lexer);
   if (at_line_break(lexer)) {
     // The line ends, and no token says so: the next one is that of the
     // line that follows.
@@ -713,6 +778,7 @@ static bool scan_in_line(Scanner *scanner, TSLexer *lexer, const bool *valid,
     return scan_line_start(scanner, lexer, true);
   }
   if (recovery) return false;
+  if (valid[ESCAPE]) return scan_quoted(lexer);
   int32_t c = lexer->lookahead;
   if (valid[PLAIN_NAME] && !valid[DASH_VALUE] && !valid[CLOSE_OBJECTS]) {
     // After `- `, where an object follows: only a name can come.
@@ -755,7 +821,9 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
   bool recovery = valid[ERROR_SENTINEL];
   bool line_start = scanner->line_start || recovery;
   scanner->line_start = false;
-  if (scanner->multi_line) return scan_multi_line(scanner, lexer);
+  if (scanner->multi_line) {
+    return scan_multi_line(scanner, lexer, valid, recovery);
+  }
   if (scanner->name_tail) {
     scanner->name_tail = false;
     if (lexer->lookahead == '!') {
@@ -771,7 +839,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
       return scan_line_start(scanner, lexer, false);
     }
   }
-  if (lexer->eof(lexer)) return scan_end(scanner, lexer);
+  if (at_end(lexer)) return scan_end(scanner, lexer);
   if (line_start && lexer->get_column(lexer) == 0) {
     return scan_line_start(scanner, lexer, false);
   }

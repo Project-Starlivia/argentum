@@ -10,22 +10,6 @@
 // name ends and how a value on a line is written are told by the scanner
 // (src/scanner.c): they depend on the whole line.
 
-const HEX = '[0-9a-fA-F]';
-
-// Four hex digits that are not half of a surrogate pair (D800 to DFFF).
-const NOT_SURROGATE = `([0-9a-cA-CeEfF]${HEX}{3}|[dD][0-7]${HEX}{2})`;
-
-// 1 to 6 hex digits, up to 10FFFF, and not half of a surrogate pair.
-const SCALAR_VALUE = new RegExp([
-  `${HEX}{1,3}`,
-  NOT_SURROGATE,
-  `[1-9a-fA-F]${HEX}{4}`,
-  `0${NOT_SURROGATE}`,
-  `10${HEX}{4}`,
-  `0[1-9a-fA-F]${HEX}{4}`,
-  `00${NOT_SURROGATE}`,
-].join('|'));
-
 module.exports = grammar({
   name: 'argentum',
 
@@ -54,7 +38,8 @@ module.exports = grammar({
     $._line_brace,
     $._multi_line_open,
     $._value_line,
-    $._value_text,
+    $._value_line_start,
+    $._value_line_end,
     $._multi_line_close,
     $._open_list,
     $._open_objects,
@@ -62,6 +47,8 @@ module.exports = grammar({
     $._close_objects,
     $._item_object,
     $._item_value,
+    $.escape,
+    $._quote_end,
     $._error_sentinel,
   ],
 
@@ -158,10 +145,11 @@ module.exports = grammar({
     ),
 
     // The first character of a value on a line is a token of the scanner.
+    // So are an escape and the closing `"`: the text is in no token.
     quoted: $ => seq(
       choice('"', alias($._line_quote, '"')),
-      repeat(choice($._quoted_text, $.escape)),
-      '"',
+      repeat($.escape),
+      alias($._quote_end, '"'),
     ),
 
     multi_line_quoted: $ => seq(
@@ -170,20 +158,12 @@ module.exports = grammar({
       alias($._multi_line_close, '"'),
     ),
 
-    // A value line that has an escape: what is before the first one, and
-    // what is from there on. One without an escape is one token.
+    // A value line that has an escape. One without an escape is one token.
     value_line: $ => seq(
-      $._value_text,
-      repeat1(choice($._quoted_text, $.escape)),
+      $._value_line_start,
+      repeat1($.escape),
+      optional($._value_line_end),
     ),
-
-    _quoted_text: _ => token.immediate(prec(1, /[^"\\\r\n]+/)),
-
-    // `\u{…}` has 1 to 6 hex digits of a Unicode scalar value.
-    escape: _ => token.immediate(seq(
-      '\\',
-      choice(/["\\nt]/, seq('u{', SCALAR_VALUE, '}')),
-    )),
 
     inline_list: $ => seq(
       choice('[', alias($._line_bracket, '[')),
