@@ -1,38 +1,37 @@
 [
   {
-    "children": [
+    "nodes": [
       {
         "name": "a",
-        "list": [
-          {
-            "value": "color: blue",
-            "line": 1
-          },
-          {
-            "value": "stop!",
-            "line": 1
-          },
-          {
-            "value": "k:",
-            "line": 1
-          }
-        ],
-        "line": 1
+        "value": {
+          "list": [
+            {
+              "value": "color: blue"
+            },
+            {
+              "value": "stop!"
+            },
+            {
+              "value": "k:"
+            }
+          ]
+        }
       },
       {
         "name": "b",
-        "list": [
-          {
-            "list": [
-              {
-                "value": "x: 1",
-                "line": 3
+        "value": {
+          "list": [
+            {
+              "value": {
+                "list": [
+                  {
+                    "value": "x: 1"
+                  }
+                ]
               }
-            ],
-            "line": 3
-          }
-        ],
-        "line": 2
+            }
+          ]
+        }
       }
     ]
   }

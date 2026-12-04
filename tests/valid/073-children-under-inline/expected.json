@@ -1,0 +1,99 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "a",
+        "value": {
+          "list": [
+            {
+              "value": "x"
+            }
+          ]
+        },
+        "children": {
+          "nodes": [
+            {
+              "name": "b",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "name": "p",
+        "value": {
+          "nodes": [
+            {
+              "name": "x",
+              "value": 1
+            }
+          ]
+        },
+        "children": {
+          "list": [
+            {
+              "value": "c"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "list": [
+      {
+        "value": {
+          "list": [
+            {
+              "value": "y"
+            }
+          ]
+        },
+        "children": {
+          "nodes": [
+            {
+              "name": "d",
+              "value": 2
+            }
+          ]
+        }
+      },
+      {
+        "value": {
+          "nodes": [
+            {
+              "name": "k",
+              "value": "v"
+            }
+          ]
+        },
+        "children": {
+          "nodes": [
+            {
+              "name": "e",
+              "value": 3
+            }
+          ]
+        }
+      },
+      {
+        "name": "n",
+        "value": {
+          "list": [
+            {
+              "value": "z"
+            }
+          ]
+        },
+        "children": {
+          "nodes": [
+            {
+              "name": "f",
+              "value": 4
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

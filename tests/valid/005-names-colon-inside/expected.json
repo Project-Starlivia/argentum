@@ -1,9 +1,18 @@
 [
   {
-    "children": [
-      { "name": "a:b", "value": "1", "line": 1 },
-      { "name": "a:b:c", "value": "2", "line": 2 },
-      { "name": "a:b", "line": 3 }
+    "nodes": [
+      {
+        "name": "a:b",
+        "value": 1
+      },
+      {
+        "name": "a:b:c",
+        "value": 2
+      },
+      {
+        "name": "a:b",
+        "value": null
+      }
     ]
   }
 ]

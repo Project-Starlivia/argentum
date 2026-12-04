@@ -1,9 +1,9 @@
 [
   {
-    "children": [
+    "nodes": [
       {
         "name": "closed",
-        "line": 1
+        "value": null
       }
     ]
   }

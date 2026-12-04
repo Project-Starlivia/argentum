@@ -3,36 +3,35 @@
     "list": [
       {
         "value": "a",
-        "children": [
-          {
-            "name": "n",
-            "value": "1",
-            "line": 2
-          }
-        ],
-        "line": 1
+        "children": {
+          "nodes": [
+            {
+              "name": "n",
+              "value": 1
+            }
+          ]
+        }
       }
     ]
   },
   {
-    "children": [
+    "nodes": [
       {
         "name": "x",
-        "list": [
-          {
-            "value": "b",
-            "line": 4
-          }
-        ],
-        "line": 3
+        "value": {
+          "list": [
+            {
+              "value": "b"
+            }
+          ]
+        }
       }
     ]
   },
   {
     "list": [
       {
-        "value": "c",
-        "line": 5
+        "value": "c"
       }
     ]
   }

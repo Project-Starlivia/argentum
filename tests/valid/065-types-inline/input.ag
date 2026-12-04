@@ -1,0 +1,2 @@
+a: [1, true, null, "1", yes, -2.5]
+b: {n: 1, t: false, z: null, s: "0", w: 1 2}

@@ -2,12 +2,10 @@
   {
     "list": [
       {
-        "value": "a",
-        "line": 1
+        "value": "a"
       },
       {
-        "value": "b",
-        "line": 2
+        "value": "b"
       }
     ]
   }

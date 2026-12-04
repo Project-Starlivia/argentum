@@ -1,10 +1,9 @@
 [
   {
-    "children": [
+    "nodes": [
       {
         "name": "a",
-        "value": "1",
-        "line": 1
+        "value": 1
       }
     ]
   }

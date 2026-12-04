@@ -1,8 +1,14 @@
 [
   {
-    "children": [
-      { "name": "-", "value": "1", "line": 1 },
-      { "name": "-", "line": 2 }
+    "nodes": [
+      {
+        "name": "-",
+        "value": 1
+      },
+      {
+        "name": "-",
+        "value": null
+      }
     ]
   }
 ]

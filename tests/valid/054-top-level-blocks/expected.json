@@ -1,36 +1,31 @@
 [
   {
-    "children": [
+    "nodes": [
       {
         "name": "abc",
-        "value": "d",
-        "line": 1
+        "value": "d"
       },
       {
         "name": "efg",
-        "value": "c",
-        "line": 2
+        "value": "c"
       }
     ]
   },
   {
     "list": [
       {
-        "value": "a",
-        "line": 3
+        "value": "a"
       },
       {
-        "value": "b",
-        "line": 4
+        "value": "b"
       }
     ]
   },
   {
-    "children": [
+    "nodes": [
       {
         "name": "def",
-        "value": "g",
-        "line": 5
+        "value": "g"
       }
     ]
   }

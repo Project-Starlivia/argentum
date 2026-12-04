@@ -4,43 +4,41 @@
       {
         "name": "text",
         "value": "a\nb",
-        "children": [
-          {
-            "name": "note",
-            "value": "x",
-            "line": 5
-          }
-        ],
-        "line": 1
+        "children": {
+          "nodes": [
+            {
+              "name": "note",
+              "value": "x"
+            }
+          ]
+        }
       },
       {
         "name": "tags",
-        "list": [
-          {
-            "value": "a",
-            "line": 6
-          },
-          {
-            "value": "b",
-            "line": 6
-          }
-        ],
-        "line": 6
+        "value": {
+          "list": [
+            {
+              "value": "a"
+            },
+            {
+              "value": "b"
+            }
+          ]
+        }
       },
       {
         "name": "q",
-        "value": " x ",
-        "line": 7
+        "value": " x "
       },
       {
         "name": "sub",
-        "list": [
-          {
-            "value": "y",
-            "line": 9
-          }
-        ],
-        "line": 8
+        "value": {
+          "list": [
+            {
+              "value": "y"
+            }
+          ]
+        }
       }
     ]
   }

@@ -1,36 +1,31 @@
 [
   {
-    "children": [
+    "nodes": [
       {
         "name": "a",
-        "value": "1",
-        "line": 1
+        "value": 1
       }
     ]
   },
   {
     "list": [
       {
-        "value": "x",
-        "line": 3
+        "value": "x"
       },
       {
-        "value": "y",
-        "line": 5
+        "value": "y"
       }
     ]
   },
   {
-    "children": [
+    "nodes": [
       {
         "name": "b",
-        "value": "2",
-        "line": 7
+        "value": 2
       },
       {
         "name": "c",
-        "value": "3",
-        "line": 10
+        "value": 3
       }
     ]
   }

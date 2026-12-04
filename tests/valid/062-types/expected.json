@@ -1,0 +1,50 @@
+[
+  {
+    "nodes": [
+      {
+        "name": "a",
+        "value": true
+      },
+      {
+        "name": "b",
+        "value": false
+      },
+      {
+        "name": "c",
+        "value": null
+      },
+      {
+        "name": "d",
+        "value": 0
+      },
+      {
+        "name": "e",
+        "value": -1
+      },
+      {
+        "name": "f",
+        "value": 1.5
+      },
+      {
+        "name": "g",
+        "value": 1000
+      },
+      {
+        "name": "h",
+        "value": -0.005
+      },
+      {
+        "name": "i",
+        "value": "true"
+      },
+      {
+        "name": "j",
+        "value": "null"
+      },
+      {
+        "name": "k",
+        "value": "1"
+      }
+    ]
+  }
+]

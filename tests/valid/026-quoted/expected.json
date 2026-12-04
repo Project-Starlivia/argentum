@@ -1,25 +1,21 @@
 [
   {
-    "children": [
+    "nodes": [
       {
         "name": "sep",
-        "value": ", ",
-        "line": 1
+        "value": ", "
       },
       {
         "name": "empty",
-        "value": "",
-        "line": 2
+        "value": ""
       },
       {
         "name": "say",
-        "value": "he said \"yes\"\n",
-        "line": 3
+        "value": "he said \"yes\"\n"
       },
       {
         "name": "t",
-        "value": "\t\\A😀",
-        "line": 4
+        "value": "\t\\A😀"
       }
     ]
   }

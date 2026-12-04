@@ -1,19 +1,18 @@
 [
   {
-    "children": [
+    "nodes": [
       {
         "name": "tags",
-        "list": [
-          {
-            "value": "red",
-            "line": 1
-          },
-          {
-            "value": "blue",
-            "line": 1
-          }
-        ],
-        "line": 1
+        "value": {
+          "list": [
+            {
+              "value": "red"
+            },
+            {
+              "value": "blue"
+            }
+          ]
+        }
       }
     ]
   }

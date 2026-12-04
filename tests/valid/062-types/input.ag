@@ -1,0 +1,11 @@
+a: true
+b: false
+c: null
+d: 0
+e: -1
+f: 1.5
+g: 1e3
+h: -0.5E-2
+i: "true"
+j: "null"
+k: "1"

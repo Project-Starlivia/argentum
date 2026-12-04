@@ -1,10 +1,22 @@
 [
   {
-    "children": [
-      { "name": "name", "value": "value", "line": 1 },
-      { "name": "closed", "line": 2 },
-      { "name": "a b", "value": "1", "line": 3 },
-      { "name": "flag", "line": 4 }
+    "nodes": [
+      {
+        "name": "name",
+        "value": "value"
+      },
+      {
+        "name": "closed",
+        "value": null
+      },
+      {
+        "name": "a b",
+        "value": 1
+      },
+      {
+        "name": "flag",
+        "value": null
+      }
     ]
   }
 ]

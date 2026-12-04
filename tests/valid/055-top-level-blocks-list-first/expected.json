@@ -2,25 +2,22 @@
   {
     "list": [
       {
-        "value": "a",
-        "line": 1
+        "value": "a"
       }
     ]
   },
   {
-    "children": [
+    "nodes": [
       {
         "name": "x",
-        "value": "1",
-        "line": 2
+        "value": 1
       }
     ]
   },
   {
     "list": [
       {
-        "value": "b",
-        "line": 3
+        "value": "b"
       }
     ]
   }
