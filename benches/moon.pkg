@@ -1,0 +1,8 @@
+import {
+  "starlivia/argentum",
+  "moonbit-community/yaml" @yaml_community,
+  "bobzhang/yaml" @yaml_bobzhang,
+  "moonbit-community/toml",
+  "moonbitlang/core/json",
+  "moonbitlang/core/bench",
+} for "test"

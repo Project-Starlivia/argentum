@@ -51,7 +51,7 @@ fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
     if i >= end {
       break i
     }
-    match s[i] {
+    match s.unsafe_get(i) {
       ' ' | '\t' => continue i + 1
       _ => break i
     }
@@ -66,7 +66,7 @@ fn trim_end_at(s : StringView, from : Int32, to : Int32) -> Int32 {
     if i <= from {
       break i
     }
-    match s[i - 1] {
+    match s.unsafe_get(i - 1) {
       ' ' | '\t' => continue i - 1
       _ => break i
     }
@@ -76,11 +76,7 @@ fn trim_end_at(s : StringView, from : Int32, to : Int32) -> Int32 {
 ///|
 /// `s[start:end]` as a string of its own.
 fn substring(s : StringView, start : Int32, end : Int32) -> String {
-  let out = StringBuilder()
-  for i in start..<end {
-    write_unit(out, s[i])
-  }
-  out.to_string()
+  s.unsafe_view(start~, end~).to_owned()
 }
 
 ///|
