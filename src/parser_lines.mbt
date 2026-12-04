@@ -6,7 +6,7 @@ priv struct Lines {
   all : Array[StringView]
   /// The index of the next line to read.
   mut at : Int32
-  /// How many tabs the last line with a name or list item had: a line can be
+  /// How many tabs the last line with a name or list object had: a line can be
   /// at most one deeper. -1 before the first line.
   mut last_depth : Int32
 }

@@ -16,19 +16,19 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
     if after != l.end {
       let rest = skip_whitespace(s, after, l.end)
       raise fail(
-        ListBracket,
+        InlineBracket,
         l.number,
         rest,
         l.end,
         if first == '[' {
-          "text after the value list"
+          "text after the inline list"
         } else {
-          "text after the inline nodes"
+          "text after the inline objects"
         },
         help=if first == '[' {
           "quote the value if it is not a list"
         } else {
-          "quote the value if it is not inline nodes"
+          "quote the value if it is not inline objects"
         },
       )
     }
@@ -42,7 +42,7 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
 /// Reads the lines of a multi-line value, up to the line that closes it.
 /// `opener` is the line with the opening `"`, which is at `at`.
 ///
-/// Nothing in between is a blank line, a comment, or a line with a name:
+/// Nothing in between is a blank line, a comment, or an object:
 /// every line is a line of the value.
 fn read_multiline(
   lines : Lines,

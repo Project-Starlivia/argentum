@@ -86,11 +86,11 @@ test "error: too-deep" {
 }
 
 ///|
-test "error: not-a-node" {
+test "error: not-an-object" {
   inspect(
     rendered("abc"),
     content=(
-      #|error[not-a-node]: no `:` or `!` after the name
+      #|error[not-an-object]: no `:` or `!` after the name
       #| --> 1:1
       #|  |
       #|1 | abc
@@ -102,7 +102,7 @@ test "error: not-a-node" {
   inspect(
     rendered("* x"),
     content=(
-      #|error[not-a-node]: no `:` or `!` after the name
+      #|error[not-an-object]: no `:` or `!` after the name
       #| --> 1:1
       #|  |
       #|1 | * x
@@ -114,7 +114,7 @@ test "error: not-a-node" {
   inspect(
     rendered("ab c: 1"),
     content=(
-      #|error[not-a-node]: whitespace in the name
+      #|error[not-an-object]: whitespace in the name
       #| --> 1:3
       #|  |
       #|1 | ab c: 1
@@ -126,7 +126,7 @@ test "error: not-a-node" {
   inspect(
     rendered("a b!"),
     content=(
-      #|error[not-a-node]: whitespace in the name
+      #|error[not-an-object]: whitespace in the name
       #| --> 1:2
       #|  |
       #|1 | a b!
@@ -138,7 +138,7 @@ test "error: not-a-node" {
   inspect(
     rendered("[a]: 1"),
     content=(
-      #|error[not-a-node]: a name cannot start with `[`
+      #|error[not-an-object]: a name cannot start with `[`
       #| --> 1:1
       #|  |
       #|1 | [a]: 1
@@ -150,7 +150,7 @@ test "error: not-a-node" {
   inspect(
     rendered("{a}: 1"),
     content=(
-      #|error[not-a-node]: a name cannot start with `{`
+      #|error[not-an-object]: a name cannot start with `{`
       #| --> 1:1
       #|  |
       #|1 | {a}: 1
@@ -162,7 +162,7 @@ test "error: not-a-node" {
   inspect(
     rendered(": 1"),
     content=(
-      #|error[not-a-node]: no name before `:`
+      #|error[not-an-object]: no name before `:`
       #| --> 1:1
       #|  |
       #|1 | : 1
@@ -174,7 +174,7 @@ test "error: not-a-node" {
   inspect(
     rendered("!"),
     content=(
-      #|error[not-a-node]: no name before `!`
+      #|error[not-an-object]: no name before `!`
       #| --> 1:1
       #|  |
       #|1 | !
@@ -186,7 +186,7 @@ test "error: not-a-node" {
   inspect(
     rendered("\"a b\""),
     content=(
-      #|error[not-a-node]: no `:` or `!` after the name
+      #|error[not-an-object]: no `:` or `!` after the name
       #| --> 1:1
       #|  |
       #|1 | "a b"
@@ -198,7 +198,7 @@ test "error: not-a-node" {
   inspect(
     rendered("\"a b\" c"),
     content=(
-      #|error[not-a-node]: no `:` or `!` after the name
+      #|error[not-an-object]: no `:` or `!` after the name
       #| --> 1:7
       #|  |
       #|1 | "a b" c
@@ -210,7 +210,7 @@ test "error: not-a-node" {
   inspect(
     rendered("\"a\" x: 1"),
     content=(
-      #|error[not-a-node]: no `:` or `!` after the name
+      #|error[not-an-object]: no `:` or `!` after the name
       #| --> 1:5
       #|  |
       #|1 | "a" x: 1
@@ -298,11 +298,11 @@ test "error: no-space" {
 }
 
 ///|
-test "error: no-children" {
+test "error: no-nested" {
   inspect(
     rendered("x: 1\na:\nb: 2"),
     content=(
-      #|error[no-children]: `a:` has nothing below it
+      #|error[no-nested]: `a:` has nothing below it
       #| --> 2:1
       #|  |
       #|2 | a:
@@ -314,7 +314,7 @@ test "error: no-children" {
   inspect(
     rendered("x:\n\tab:"),
     content=(
-      #|error[no-children]: `ab:` has nothing below it
+      #|error[no-nested]: `ab:` has nothing below it
       #| --> 2:2
       #|  |
       #|2 | 	ab:
@@ -326,7 +326,7 @@ test "error: no-children" {
   inspect(
     rendered("- group:\n- b"),
     content=(
-      #|error[no-children]: `group:` has nothing below it
+      #|error[no-nested]: `group:` has nothing below it
       #| --> 1:3
       #|  |
       #|1 | - group:
@@ -390,11 +390,11 @@ test "error: after-bang" {
 }
 
 ///|
-test "error: empty-item" {
+test "error: empty-list-object" {
   inspect(
     rendered("-"),
     content=(
-      #|error[empty-item]: nothing after `-`
+      #|error[empty-list-object]: nothing after `-`
       #| --> 1:1
       #|  |
       #|1 | -
@@ -406,7 +406,7 @@ test "error: empty-item" {
   inspect(
     rendered("-\t"),
     content=(
-      #|error[empty-item]: nothing after `-`
+      #|error[empty-list-object]: nothing after `-`
       #| --> 1:1
       #|  |
       #|1 | -	
@@ -418,11 +418,11 @@ test "error: empty-item" {
 }
 
 ///|
-test "error: item-in-item" {
+test "error: list-object-in-list-object" {
   inspect(
     rendered("- - a"),
     content=(
-      #|error[item-in-item]: `- ` after `- `
+      #|error[list-object-in-list-object]: `- ` after `- `
       #| --> 1:3
       #|  |
       #|1 | - - a
@@ -434,7 +434,7 @@ test "error: item-in-item" {
   inspect(
     rendered("x:\n\t- -"),
     content=(
-      #|error[item-in-item]: `- ` after `- `
+      #|error[list-object-in-list-object]: `- ` after `- `
       #| --> 2:4
       #|  |
       #|2 | 	- -
@@ -450,7 +450,7 @@ test "error: mixed" {
   inspect(
     rendered("x:\n\ta: 1\n\t- b"),
     content=(
-      #|error[mixed]: a list item among lines without `- `
+      #|error[mixed]: a list object among lines without `- `
       #| --> 3:2
       #|  |
       #|3 | 	- b
@@ -462,7 +462,7 @@ test "error: mixed" {
   inspect(
     rendered("x:\n\t- b\n\ta: 1"),
     content=(
-      #|error[mixed]: a line without `- ` among list items
+      #|error[mixed]: a line without `- ` among list objects
       #| --> 3:2
       #|  |
       #|3 | 	a: 1
@@ -518,7 +518,7 @@ test "error: unclosed-quote" {
   inspect(
     rendered("a: [\"x]"),
     content=(
-      #|error[unclosed-quote]: a quote in a value list is not closed
+      #|error[unclosed-quote]: a quote in an inline list is not closed
       #| --> 1:5
       #|  |
       #|1 | a: ["x]
@@ -622,11 +622,11 @@ test "error: bad-escape" {
 }
 
 ///|
-test "error: list-empty-item" {
+test "error: inline-empty" {
   inspect(
     rendered("a: [x, , y]"),
     content=(
-      #|error[list-empty-item]: empty item in a value list
+      #|error[inline-empty]: empty value in an inline list
       #| --> 1:8
       #|  |
       #|1 | a: [x, , y]
@@ -638,7 +638,7 @@ test "error: list-empty-item" {
   inspect(
     rendered("a: [x,]"),
     content=(
-      #|error[list-empty-item]: empty item in a value list
+      #|error[inline-empty]: empty value in an inline list
       #| --> 1:7
       #|  |
       #|1 | a: [x,]
@@ -650,23 +650,23 @@ test "error: list-empty-item" {
 }
 
 ///|
-test "error: list-bracket" {
+test "error: inline-bracket" {
   inspect(
     rendered("a: [x[y]]"),
     content=(
-      #|error[list-bracket]: `[` in an item of a value list
+      #|error[inline-bracket]: `[` in a value of an inline list
       #| --> 1:6
       #|  |
       #|1 | a: [x[y]]
       #|  |      ^
-      #|  = help: quote the item
+      #|  = help: quote the value
       #|
     ),
   )
   inspect(
     rendered("a: [todo] later [done]"),
     content=(
-      #|error[list-bracket]: text after the value list
+      #|error[inline-bracket]: text after the inline list
       #| --> 1:11
       #|  |
       #|1 | a: [todo] later [done]
@@ -678,7 +678,7 @@ test "error: list-bracket" {
   inspect(
     rendered("a: [[x]"),
     content=(
-      #|error[list-bracket]: the value list is not closed
+      #|error[inline-bracket]: the inline list is not closed
       #| --> 1:4
       #|  |
       #|1 | a: [[x]
@@ -690,11 +690,11 @@ test "error: list-bracket" {
 }
 
 ///|
-test "error: list-junk" {
+test "error: inline-junk" {
   inspect(
     rendered("a: [\"x\" yz, w]"),
     content=(
-      #|error[list-junk]: text after a quoted item or a nested list
+      #|error[inline-junk]: text after a quoted value, an inline list, or inline objects
       #| --> 1:9
       #|  |
       #|1 | a: ["x" yz, w]
@@ -706,11 +706,11 @@ test "error: list-junk" {
 }
 
 ///|
-test "error: inside inline nodes" {
+test "error: inside inline objects" {
   inspect(
     rendered("a: {x: 1, , y: 2}"),
     content=(
-      #|error[list-empty-item]: empty item in inline nodes
+      #|error[inline-empty]: empty pair in inline objects
       #| --> 1:11
       #|  |
       #|1 | a: {x: 1, , y: 2}
@@ -722,7 +722,7 @@ test "error: inside inline nodes" {
   inspect(
     rendered("a: {x, y: 1}"),
     content=(
-      #|error[not-a-node]: no `:` or `!` after the name
+      #|error[not-an-object]: no `:` or `!` after the name
       #| --> 1:5
       #|  |
       #|1 | a: {x, y: 1}
@@ -734,7 +734,7 @@ test "error: inside inline nodes" {
   inspect(
     rendered("a: {x: }"),
     content=(
-      #|error[not-a-node]: no value after `:`
+      #|error[not-an-object]: no value after `:`
       #| --> 1:5
       #|  |
       #|1 | a: {x: }
@@ -746,7 +746,7 @@ test "error: inside inline nodes" {
   inspect(
     rendered("a: {x: y{z}"),
     content=(
-      #|error[list-bracket]: `{` in a value inside `{…}`
+      #|error[inline-bracket]: `{` in a value inside `{…}`
       #| --> 1:9
       #|  |
       #|1 | a: {x: y{z}
@@ -758,7 +758,7 @@ test "error: inside inline nodes" {
   inspect(
     rendered("a: {x: \"y\" z}"),
     content=(
-      #|error[list-junk]: text after a quoted value, a value list, or inline nodes
+      #|error[inline-junk]: text after a quoted value, an inline list, or inline objects
       #| --> 1:12
       #|  |
       #|1 | a: {x: "y" z}
@@ -770,7 +770,7 @@ test "error: inside inline nodes" {
 }
 
 ///|
-test "error: lines can be below a value list and below inline nodes" {
+test "error: lines can be below an inline list and below inline objects" {
   assert_true(
     @argentum.parse("a: [x]\n\tb: 1") is [Object(Value(children=Some(_), ..))],
   )
@@ -786,7 +786,7 @@ test "error: the earlier line is reported" {
   inspect(
     rendered("a:\nB: 1"),
     content=(
-      #|error[no-children]: `a:` has nothing below it
+      #|error[no-nested]: `a:` has nothing below it
       #| --> 1:1
       #|  |
       #|1 | a:
@@ -798,7 +798,7 @@ test "error: the earlier line is reported" {
   inspect(
     rendered("- a:\n- - b"),
     content=(
-      #|error[no-children]: `a:` has nothing below it
+      #|error[no-nested]: `a:` has nothing below it
       #| --> 1:3
       #|  |
       #|1 | - a:
@@ -941,7 +941,7 @@ test "error: a line has at most 128 tabs" {
 }
 
 ///|
-test "error: a value list is nested at most 128 deep" {
+test "error: an inline list is nested at most 128 deep" {
   assert_true(@argentum.parse(brackets(128)) is [Object(_)])
   assert_true(is_too_many_brackets(diagnostic(brackets(129))))
 }
@@ -953,7 +953,7 @@ test "error: far past the limit, it is the same error and not a crash" {
 }
 
 ///|
-test "error: tabs and value lists are counted apart" {
+test "error: tabs and inline lists are counted apart" {
   let both = StringBuilder()
   both.write_string(stairs(129))
   both.write_string("\t".repeat(128))
@@ -980,7 +980,7 @@ test "error: shown with the path of the file, and as one line" {
   inspect(
     diagnostic(input).render(input, path="shop.ag"),
     content=(
-      #|error[not-a-node]: no value after `:`
+      #|error[not-an-object]: no value after `:`
       #| --> shop.ag:1:5
       #|  |
       #|1 | a: {x: }
@@ -993,12 +993,12 @@ test "error: shown with the path of the file, and as one line" {
     @argentum.ParseError(_) as error => {
       inspect(
         error,
-        content="line 1, column 5: no value after `:` (not-a-node)",
+        content="line 1, column 5: no value after `:` (not-an-object)",
       )
       inspect(
         error.render(input),
         content=(
-          #|error[not-a-node]: no value after `:`
+          #|error[not-an-object]: no value after `:`
           #| --> 1:5
           #|  |
           #|1 | a: {x: }

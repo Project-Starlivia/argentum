@@ -1,5 +1,5 @@
-// The values written with brackets: a value list, `[a, b]`, and inline
-// nodes, `{x: 1, y: 2}`.
+// The values written with brackets: an inline list, `[a, b]`, and inline
+// objects, `{x: 1, y: 2}`.
 
 ///|
 /// Reads the value that starts at `s[start]`, which is `[` or `{`. `depth`
@@ -13,18 +13,18 @@ fn read_inline(
   depth : Int32,
 ) -> (Inline, Int32) raise ParseError {
   if s[start] == '[' {
-    let (after, items) = read_list(s, start, end, line, depth)
-    (List(items), after)
+    let (after, values) = read_inline_list(s, start, end, line, depth)
+    (List(values), after)
   } else {
-    let (after, pairs) = read_nodes(s, start, end, line, depth)
-    (Object(pairs), after)
+    let (after, pairs) = read_inline_objects(s, start, end, line, depth)
+    (Objects(pairs), after)
   }
 }
 
 ///|
-/// Reads a value list that starts at `s[start] == '['`. Returns the index
-/// after its `]`, and its items.
-fn read_list(
+/// Reads an inline list that starts at `s[start] == '['`. Returns the index
+/// after its `]`, and its values.
+fn read_inline_list(
   s : StringView,
   start : Int32,
   end : Int32,
@@ -37,28 +37,28 @@ fn read_list(
       line,
       start,
       start + 1,
-      "a value list more than \{MAX_NESTING} deep",
-      help="a value list can be nested at most \{MAX_NESTING} deep",
+      "an inline list more than \{MAX_NESTING} deep",
+      help="an inline list can be nested at most \{MAX_NESTING} deep",
     )
   }
-  let items : Array[Value] = []
+  let values : Array[Value] = []
   let mut i = skip_whitespace(s, start + 1, end)
-  // `[]`: right after the `[`, a `]` may come instead of an item.
+  // `[]`: right after the `[`, a `]` may come instead of a value.
   if i < end && s[i] == ']' {
-    return (i + 1, items)
+    return (i + 1, values)
   }
   while true {
-    let (item, after) = read_inline_value(s, i, end, line, depth, ']')
-    items.push(item)
-    // After an item: `,` and another item, or the `]` that ends the list.
+    let (value, after) = read_inline_value(s, i, end, line, depth, ']')
+    values.push(value)
+    // After a value: `,` and another value, or the `]` that ends the list.
     i = skip_whitespace(s, after, end)
     if i >= end {
       raise fail(
-        ListBracket,
+        InlineBracket,
         line,
         start,
         end,
-        "the value list is not closed",
+        "the inline list is not closed",
         help="add `]`, or quote the value if it is not a list",
       )
     }
@@ -67,22 +67,22 @@ fn read_list(
       ']' => break
       _ =>
         raise fail(
-          ListJunk,
+          InlineJunk,
           line,
           i,
           junk_end(s, i, end, ']'),
-          "text after a quoted item or a nested list",
+          "text after a quoted value, an inline list, or inline objects",
           help="only `,` or `]` can follow it",
         )
     }
   }
-  (i + 1, items)
+  (i + 1, values)
 }
 
 ///|
-/// Reads inline nodes that start at `s[start] == '{'`. Returns the index
+/// Reads inline objects that start at `s[start] == '{'`. Returns the index
 /// after their `}`, and the pairs.
-fn read_nodes(
+fn read_inline_objects(
   s : StringView,
   start : Int32,
   end : Int32,
@@ -95,31 +95,31 @@ fn read_nodes(
       line,
       start,
       start + 1,
-      "inline nodes more than \{MAX_NESTING} deep",
+      "inline objects more than \{MAX_NESTING} deep",
       help="values in brackets can be nested at most \{MAX_NESTING} deep",
     )
   }
   let pairs : Array[InlinePair] = []
   let mut i = skip_whitespace(s, start + 1, end)
-  // `{}`: right after the `{`, a `}` may come instead of an item.
+  // `{}`: right after the `{`, a `}` may come instead of a value.
   if i < end && s[i] == '}' {
     return (i + 1, pairs)
   }
   while true {
     if i >= end || s[i] == ',' || s[i] == '}' {
-      // Past the end, the inline nodes are not closed: that is said below.
+      // Past the end, the inline objects are not closed: that is said below.
       if i < end {
         raise fail(
-          ListEmptyItem,
+          InlineEmpty,
           line,
           i,
           i + 1,
-          "empty item in inline nodes",
+          "empty pair in inline objects",
           help="write `name: value` or `name!` between the `,`",
         )
       }
     } else {
-      let { text: name, ending, } = read_inline_name(s, i, end, line)
+      let { text: name, ending, } = read_pair_name(s, i, end, line)
       match ending {
         BangThen(after) => {
           pairs.push({ name, value: Raw(Null), })
@@ -132,16 +132,16 @@ fn read_nodes(
         }
       }
     }
-    // After an item: `,` and another item, or the `}` that ends them.
+    // After a value: `,` and another value, or the `}` that ends them.
     i = skip_whitespace(s, i, end)
     if i >= end {
       raise fail(
-        ListBracket,
+        InlineBracket,
         line,
         start,
         end,
-        "the inline nodes are not closed",
-        help="add `}`, or quote the value if it is not inline nodes",
+        "the inline objects are not closed",
+        help="add `}`, or quote the value if it is not inline objects",
       )
     }
     match s[i] {
@@ -149,11 +149,11 @@ fn read_nodes(
       '}' => break
       _ =>
         raise fail(
-          ListJunk,
+          InlineJunk,
           line,
           i,
           junk_end(s, i, end, '}'),
-          "text after a quoted value, a value list, or inline nodes",
+          "text after a quoted value, an inline list, or inline objects",
           help="only `,` or `}` can follow it",
         )
     }
@@ -163,7 +163,7 @@ fn read_nodes(
 
 ///|
 /// Reads one value inside brackets, which starts at `s[at]`: a quoted value,
-/// a value list, inline nodes, or a plain value. `closer` is the bracket
+/// an inline list, inline objects, or a plain value. `closer` is the bracket
 /// that ends what the value is in, `]` or `}`. Returns the value and the
 /// index after it.
 fn read_inline_value(
@@ -186,9 +186,9 @@ fn read_inline_value(
         at,
         end,
         if closer == ']' {
-          "a quote in a value list is not closed"
+          "a quote in an inline list is not closed"
         } else {
-          "a quote in inline nodes is not closed"
+          "a quote in inline objects is not closed"
         },
         help="close it with `\"`",
       )
@@ -203,16 +203,16 @@ fn read_inline_value(
     }
     if s[i] is ('[' | ']' | '{' | '}') {
       raise fail(
-        ListBracket,
+        InlineBracket,
         line,
         i,
         i + 1,
         if closer == ']' {
-          "`\{substring(s, i, i + 1)}` in an item of a value list"
+          "`\{substring(s, i, i + 1)}` in a value of an inline list"
         } else {
           "`\{substring(s, i, i + 1)}` in a value inside `{…}`"
         },
-        help=if closer == ']' { "quote the item" } else { "quote the value" },
+        help=if closer == ']' { "quote the value" } else { "quote the value" },
       )
     }
     continue i + 1
@@ -220,11 +220,11 @@ fn read_inline_value(
   let to = trim_end_at(s, at, after)
   if to == at {
     raise fail(
-      ListEmptyItem,
+      InlineEmpty,
       line,
       after,
       after + 1,
-      "empty item in a value list",
+      "empty value in an inline list",
       help="write `\"\"` for an empty string",
     )
   }
@@ -240,5 +240,5 @@ fn junk_end(
   end : Int32,
   closer : UInt16,
 ) -> Int32 {
-  trim_end_at(s, from + 1, item_end(s, from, end, closer))
+  trim_end_at(s, from + 1, inline_value_end(s, from, end, closer))
 }

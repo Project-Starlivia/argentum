@@ -10,12 +10,12 @@
 // - lines, or inline values, more than 128 deep
 
 ///|
-/// What a file holds: its lines without a tab, in order. Lines with a name
-/// and list items can follow each other here, and only here.
+/// What a document holds: its lines without a tab, in order. Objects
+/// and list objects can follow each other here, and only here.
 pub type Document = Array[RootObject]
 
 ///|
-/// A line without a tab.
+/// A line without a tab: an object, or a list object.
 #derive(Eq, Debug)
 pub(all) enum RootObject {
   /// `name: value`, `name:`, `name!`
@@ -25,14 +25,14 @@ pub(all) enum RootObject {
 }
 
 ///|
-/// A line with a name.
+/// An object: a line with a name.
 #derive(Eq, Debug)
 pub(all) enum Object {
-  /// `name: value`: the value is on the line. The lines below it, if there
-  /// are any, are its children. `name!` is this with the value null and no
+  /// `name: value`: the value is on the line. The lines nested in it, if
+  /// there are any, are its children. `name!` is this with the value null and no
   /// children.
   Value(name~ : String, value~ : Value, children~ : Nested?)
-  /// `name:`: the value is the lines below it. It has no children.
+  /// `name:`: the value is the lines nested in it. It has no children.
   Nested(name~ : String, value~ : Nested)
 }
 
@@ -44,24 +44,24 @@ pub fn Object::name(self : Object) -> String {
 }
 
 ///|
-/// A line that starts with `- `.
+/// A list object: a line that starts with `- `.
 #derive(Eq, Debug)
 pub(all) enum ListObject {
-  /// `- name: value`, `- name:`, `- name!`: a line with a name.
+  /// `- name: value`, `- name:`, `- name!`: an object.
   Object(Object)
-  /// `- value`: a value without a name. The lines below it, if there are
-  /// any, are its children.
+  /// `- value`: a value object, a value without a name. The lines nested
+  /// in it, if there are any, are its children.
   ValueObject(value~ : Value, children~ : Nested?)
 }
 
 ///|
-/// The lines below a line. They are all of one kind, and there is at least
+/// The lines nested in a line, one tab deeper. They are all of one kind, and there is at least
 /// one: `stringify` fails on an empty one.
 #derive(Eq, Debug)
 pub(all) enum Nested {
-  /// Lines that start with `- `.
+  /// A nested list: list objects.
   List(Array[ListObject])
-  /// Lines with a name.
+  /// Nested objects.
   Objects(Array[Object])
 }
 
@@ -79,10 +79,10 @@ pub(all) enum Value {
 /// A value written with brackets, all on one line.
 #derive(Eq, Debug)
 pub(all) enum Inline {
-  /// `[a, b]`. `[]` has no items.
+  /// `[a, b]`. `[]` has no values.
   List(Array[Value])
   /// `{x: 1, y: 2}`. `{}` has no pairs.
-  Object(Array[InlinePair])
+  Objects(Array[InlinePair])
 }
 
 ///|

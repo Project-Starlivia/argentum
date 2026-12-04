@@ -5,15 +5,22 @@
 /// What a line is, before its value is read.
 priv enum LineKind {
   /// `name: value`, `name:`, `name!`
-  Named(Name)
-  /// `- name: value`, `- name:`, `- name!`
-  NamedListItem(Name)
-  /// `- value`: where the value starts in the line.
-  UnnamedListItem(Int32)
+  Object(Name)
+  /// A line that starts with `- `.
+  ListObject(ListKind)
 }
 
 ///|
-/// A name, and what follows it on the line.
+/// What follows `- `.
+priv enum ListKind {
+  /// `- name: value`, `- name:`, `- name!`
+  Object(Name)
+  /// `- value`: where the value starts in the line.
+  ValueObject(Int32)
+}
+
+///|
+/// The name of an object, and what follows it on the line.
 priv struct Name {
   text : String
   /// Where the name and its `:` or `!` are in the line, to point at them.
@@ -27,10 +34,10 @@ priv struct Name {
 priv enum Ending {
   /// `name!`
   Bang
-  /// `name:` and nothing more on the line.
-  Colon
+  /// `name:` and nothing more on the line: the value is nested.
+  Nested
   /// `name: …`: where the value starts in the line.
-  ColonValue(Int32)
+  Value(Int32)
 }
 
 ///|
@@ -43,21 +50,21 @@ fn read_kind(
   line : Int32,
 ) -> LineKind raise ParseError {
   let at = match read_dash(s, start, end) {
-    NoDash => return Named(read_name(s, start, end, line))
+    NoDash => return Object(read_name(s, start, end, line))
     Alone =>
       raise fail(
-        EmptyItem,
+        EmptyListObject,
         line,
         start,
         end,
         "nothing after `-`",
         help="write `- value`; the empty string is `- \"\"`",
       )
-    Item(at) => at
+    ListObject(at) => at
   }
   if !(read_dash(s, at, end) is NoDash) {
     raise fail(
-      ItemInItem,
+      ListObjectInListObject,
       line,
       at,
       at + 1,
@@ -65,22 +72,22 @@ fn read_kind(
       help="write a list in a list as `- [a, b]`, and the text as `- \"- a\"`",
     )
   }
-  match named_form(s, at, end) {
-    Some(name) => NamedListItem(name)
-    None => UnnamedListItem(at)
+  match object_form(s, at, end) {
+    Some(name) => ListObject(Object(name))
+    None => ListObject(ValueObject(at))
   }
 }
 
 ///|
 /// What a `-` is, by what follows it.
 priv enum Dash {
-  /// Not the `-` of a list item: another character, or a `-` that something
+  /// Not the `-` of a list object: another character, or a `-` that something
   /// other than whitespace follows, as in `-x`.
   NoDash
   /// A `-` and nothing more on the line.
   Alone
-  /// `- ` and an item: where the item starts in the line.
-  Item(Int32)
+  /// `- ` and a list object: where what follows the `- ` starts in the line.
+  ListObject(Int32)
 }
 
 ///|
@@ -91,17 +98,17 @@ fn read_dash(s : StringView, at : Int32, end : Int32) -> Dash {
   } else if at + 1 == end {
     Alone
   } else if is_whitespace(s[at + 1]) {
-    Item(skip_whitespace(s, at + 1, end))
+    ListObject(skip_whitespace(s, at + 1, end))
   } else {
     NoDash
   }
 }
 
 ///|
-/// Reads `s[at:end]` as a named form, if it is exactly one: `name: value`,
+/// Reads `s[at:end]` as an object, if it is exactly one: `name: value`,
 /// `name:`, or `name!`. `None` for anything else, which after `- ` is a
 /// value. A quoted name that is not well formed is not a name either.
-fn named_form(s : StringView, at : Int32, end : Int32) -> Name? {
+fn object_form(s : StringView, at : Int32, end : Int32) -> Name? {
   // The line number is only for the error, which is dropped.
   try read_name(s, at, end, 0) catch {
     _ => None
@@ -150,7 +157,7 @@ fn read_quoted_name(
   let mark = skip_whitespace(s, close + 1, end)
   if mark == end {
     raise fail(
-      NotANode,
+      NotAnObject,
       line,
       at,
       close + 1,
@@ -175,9 +182,9 @@ fn read_quoted_name(
     }
     ':' =>
       if mark + 1 == end {
-        Colon
+        Nested
       } else if is_whitespace(s[mark + 1]) {
-        ColonValue(skip_whitespace(s, mark + 1, end))
+        Value(skip_whitespace(s, mark + 1, end))
       } else {
         raise fail(
           NoSpace,
@@ -190,7 +197,7 @@ fn read_quoted_name(
       }
     _ =>
       raise fail(
-        NotANode,
+        NotAnObject,
         line,
         mark,
         mark + 1,
@@ -232,7 +239,7 @@ fn read_plain_name(
   let name_to = name_end(s, at, mark, line)
   if s[at] == '[' || s[at] == '{' {
     raise fail(
-      NotANode,
+      NotAnObject,
       line,
       at,
       at + 1,
@@ -244,9 +251,9 @@ fn read_plain_name(
   let ending = if s[mark] == '!' {
     Bang
   } else if mark + 1 == end {
-    Colon
+    Nested
   } else {
-    ColonValue(skip_whitespace(s, mark + 1, end))
+    Value(skip_whitespace(s, mark + 1, end))
   }
   { text: substring(s, at, name_to), from: at, to: mark + 1, ending, }
 }
@@ -264,7 +271,7 @@ fn name_end(
   let to = trim_end_at(s, at, mark)
   if to == at {
     raise fail(
-      NotANode,
+      NotAnObject,
       line,
       mark,
       mark + 1,
@@ -286,7 +293,7 @@ fn check_no_whitespace(
   for i in at..<to {
     if is_whitespace(s[i]) {
       raise fail(
-        NotANode,
+        NotAnObject,
         line,
         i,
         skip_whitespace(s, i, to),
@@ -342,7 +349,7 @@ fn no_ending(
     }
   }
   fail(
-    NotANode,
+    NotAnObject,
     line,
     at,
     end,
@@ -353,14 +360,14 @@ fn no_ending(
 
 ///|
 /// A name inside `{…}`, and what follows it.
-priv struct InlineName {
+priv struct PairName {
   text : String
-  ending : InlineEnding
+  ending : PairEnding
 }
 
 ///|
 /// What follows a name inside `{…}`.
-priv enum InlineEnding {
+priv enum PairEnding {
   /// `name!`: the index after it, where `,` or `}` comes.
   BangThen(Int32)
   /// `name: value`: where the value starts.
@@ -368,28 +375,28 @@ priv enum InlineEnding {
 }
 
 ///|
-/// Reads the name of one item inside `{…}`, which starts at `s[at]`, up to
+/// Reads the name of one pair inside `{…}`, which starts at `s[at]`, up to
 /// where its value starts. `s[at]` is not `,` or `}`.
 ///
 /// A name is written as on a line. A plain one ends at the first `:` that
-/// whitespace follows; without such a `:`, the item is `name!`.
-fn read_inline_name(
+/// whitespace follows; without such a `:`, the pair is `name!`.
+fn read_pair_name(
   s : StringView,
   at : Int32,
   end : Int32,
   line : Int32,
-) -> InlineName raise ParseError {
+) -> PairName raise ParseError {
   if s[at] == '"' {
-    return read_quoted_inline_name(s, at, end, line)
+    return read_quoted_pair_name(s, at, end, line)
   }
-  // Up to the `:` of the name, or to where the item ends.
+  // Up to the `:` of the name, or to where the pair ends.
   let (stop, colon) = for i = at {
     if i >= end || s[i] is (',' | '}') {
       break (i, false)
     }
     if s[i] is ('[' | ']' | '{') {
       raise fail(
-        ListBracket,
+        InlineBracket,
         line,
         i,
         i + 1,
@@ -405,7 +412,7 @@ fn read_inline_name(
   if colon {
     let name_to = name_end(s, at, stop, line)
     check_no_whitespace(s, at, name_to, line)
-    let start = inline_value_start(s, at, stop, end, line)
+    let start = pair_value_start(s, at, stop, end, line)
     return { text: substring(s, at, name_to), ending: ValueAt(start), }
   }
   let to = trim_end_at(s, at, stop)
@@ -417,7 +424,7 @@ fn read_inline_name(
   // Neither `name: value` nor `name!`. What it is closest to says which
   // error it is.
   if s[to - 1] == ':' {
-    raise no_inline_value(at, to, line)
+    raise no_pair_value(at, to, line)
   }
   for i in at..<to {
     if s[i] == ':' {
@@ -444,7 +451,7 @@ fn read_inline_name(
     }
   }
   raise fail(
-    NotANode,
+    NotAnObject,
     line,
     at,
     to,
@@ -456,12 +463,12 @@ fn read_inline_name(
 ///|
 /// Reads a quoted name inside `{…}`. Only whitespace can be between the
 /// closing `"` and the `:` or `!`.
-fn read_quoted_inline_name(
+fn read_quoted_pair_name(
   s : StringView,
   at : Int32,
   end : Int32,
   line : Int32,
-) -> InlineName raise ParseError {
+) -> PairName raise ParseError {
   guard closing_quote(s, at, end) is Some(close) else {
     raise fail(
       UnclosedQuote,
@@ -474,11 +481,11 @@ fn read_quoted_inline_name(
   }
   let text = unescape(s, at + 1, close, line, true)
   let mark = skip_whitespace(s, close + 1, end)
-  // The bracket that closes the inline nodes is still ahead, so `mark` is
+  // The bracket that closes the inline objects is still ahead, so `mark` is
   // inside the line.
   guard s[mark] is (':' | '!') else {
     raise fail(
-      NotANode,
+      NotAnObject,
       line,
       mark,
       mark + 1,
@@ -487,14 +494,11 @@ fn read_quoted_inline_name(
     )
   }
   if s[mark] == ':' {
-    return {
-      text,
-      ending: ValueAt(inline_value_start(s, at, mark, end, line)),
-    }
+    return { text, ending: ValueAt(pair_value_start(s, at, mark, end, line)), }
   }
   let rest = skip_whitespace(s, mark + 1, end)
   if rest < end && s[rest] != ',' && s[rest] != '}' {
-    let to = trim_end_at(s, rest + 1, item_end(s, rest, end, '}'))
+    let to = trim_end_at(s, rest + 1, inline_value_end(s, rest, end, '}'))
     raise fail(
       AfterBang,
       line,
@@ -511,7 +515,7 @@ fn read_quoted_inline_name(
 /// Where the value of `name: value` starts inside `{…}`, when the name
 /// starts at `s[at]` and its `:` is at `s[mark]`. Whitespace follows the
 /// `:`, and then a value.
-fn inline_value_start(
+fn pair_value_start(
   s : StringView,
   at : Int32,
   mark : Int32,
@@ -519,7 +523,7 @@ fn inline_value_start(
   line : Int32,
 ) -> Int32 raise ParseError {
   if mark + 1 >= end || s[mark + 1] == ',' || s[mark + 1] == '}' {
-    raise no_inline_value(at, mark + 1, line)
+    raise no_pair_value(at, mark + 1, line)
   }
   if !is_whitespace(s[mark + 1]) {
     raise fail(
@@ -533,7 +537,7 @@ fn inline_value_start(
   }
   let start = skip_whitespace(s, mark + 1, end)
   if start >= end || s[start] == ',' || s[start] == '}' {
-    raise no_inline_value(at, mark + 1, line)
+    raise no_pair_value(at, mark + 1, line)
   }
   start
 }
@@ -541,9 +545,9 @@ fn inline_value_start(
 ///|
 /// The error for a `name:` inside `{…}`, at `[at, to)`, that no value
 /// follows.
-fn no_inline_value(at : Int32, to : Int32, line : Int32) -> ParseError {
+fn no_pair_value(at : Int32, to : Int32, line : Int32) -> ParseError {
   fail(
-    NotANode,
+    NotAnObject,
     line,
     at,
     to,
@@ -576,7 +580,7 @@ fn is_plain_name(name : String) -> Bool {
 ///|
 /// Whether a name reads back as itself without quotes inside `{…}`: a plain
 /// name without `,`, `[`, `]`, `{`, or `}`.
-fn is_plain_inline_name(name : String) -> Bool {
+fn is_plain_pair_name(name : String) -> Bool {
   is_plain_name(name) && !has_bracket_or_comma(name)
 }
 
@@ -595,10 +599,10 @@ fn has_bracket_or_comma(s : String) -> Bool {
 ///|
 /// Whether a one-line string reads back as itself without quotes after
 /// `- `. There, a string is not read as a value if it is like another list
-/// item, or a named form.
+/// object, or an object.
 fn is_plain_after_dash(s : String) -> Bool {
   let n = s.length()
   is_plain(s) &&
   read_dash(s[:], 0, n) is NoDash &&
-  named_form(s[:], 0, n) is None
+  object_form(s[:], 0, n) is None
 }

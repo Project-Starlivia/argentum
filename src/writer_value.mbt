@@ -3,7 +3,7 @@
 ///|
 /// Writes the value of a line at `depth`, without the final line break.
 /// `after_dash` says it comes right after `- `, where a string that is like
-/// another list item, or a named form, has to be quoted.
+/// another list object, or an object, has to be quoted.
 fn write_value(
   out : StringBuilder,
   value : Value,
@@ -73,23 +73,23 @@ fn write_inline(
     raise WriteError("values in brackets more than \{MAX_NESTING} deep")
   }
   match inline {
-    List(items) => {
+    List(values) => {
       out.write_char('[')
-      for i, item in items {
+      for i, value in values {
         if i > 0 {
           out.write_string(", ")
         }
-        write_inline_value(out, item, depth)
+        write_inline_value(out, value, depth)
       }
       out.write_char(']')
     }
-    Object(pairs) => {
+    Objects(pairs) => {
       out.write_char('{')
       for i, pair in pairs {
         if i > 0 {
           out.write_string(", ")
         }
-        write_name(out, pair.name, is_plain_inline_name)
+        write_name(out, pair.name, is_plain_pair_name)
         if pair.value is Raw(Null) {
           out.write_char('!')
         } else {
@@ -112,7 +112,7 @@ fn write_inline_value(
   match value {
     Raw(String(text)) => {
       check_string(text)
-      if is_plain_item(text) {
+      if is_plain_inline_value(text) {
         out.write_string(text)
       } else {
         write_quoted(out, text)

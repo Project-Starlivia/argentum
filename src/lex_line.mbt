@@ -82,8 +82,8 @@ fn trim_end_at(s : StringView, from : Int32, to : Int32) -> Int32 {
 
 ///|
 /// The index of the first `,` or `closer` at or after `from`, or `end`:
-/// where an item inside brackets ends.
-fn item_end(
+/// where a value or a pair inside brackets ends.
+fn inline_value_end(
   s : StringView,
   from : Int32,
   end : Int32,

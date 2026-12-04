@@ -51,6 +51,6 @@ fn is_plain(s : String) -> Bool {
 ///|
 /// Whether a string reads back as itself without quotes inside `[…]` or
 /// `{…}`.
-fn is_plain_item(s : String) -> Bool {
+fn is_plain_inline_value(s : String) -> Bool {
   is_plain(s) && s.at(0) != '"' && !has_bracket_or_comma(s)
 }

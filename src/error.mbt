@@ -6,19 +6,19 @@ pub enum ErrorCode {
   Space
   TooDeep
   TooNested
-  NotANode
+  NotAnObject
   NoSpace
-  NoChildren
+  NoNested
   AfterBang
-  EmptyItem
-  ItemInItem
+  EmptyListObject
+  ListObjectInListObject
   Mixed
   UnclosedQuote
   BareQuote
   BadEscape
-  ListEmptyItem
-  ListBracket
-  ListJunk
+  InlineEmpty
+  InlineBracket
+  InlineJunk
 }
 
 ///|
@@ -29,19 +29,19 @@ pub fn ErrorCode::to_string(self : ErrorCode) -> String {
     Space => "space"
     TooDeep => "too-deep"
     TooNested => "too-nested"
-    NotANode => "not-a-node"
+    NotAnObject => "not-an-object"
     NoSpace => "no-space"
-    NoChildren => "no-children"
+    NoNested => "no-nested"
     AfterBang => "after-bang"
-    EmptyItem => "empty-item"
-    ItemInItem => "item-in-item"
+    EmptyListObject => "empty-list-object"
+    ListObjectInListObject => "list-object-in-list-object"
     Mixed => "mixed"
     UnclosedQuote => "unclosed-quote"
     BareQuote => "bare-quote"
     BadEscape => "bad-escape"
-    ListEmptyItem => "list-empty-item"
-    ListBracket => "list-bracket"
-    ListJunk => "list-junk"
+    InlineEmpty => "inline-empty"
+    InlineBracket => "inline-bracket"
+    InlineJunk => "inline-junk"
   }
 }
 

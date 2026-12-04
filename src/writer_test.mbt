@@ -35,7 +35,7 @@ fn flag(name : String) -> @argentum.Object {
 
 ///|
 /// `- value`
-fn item(value : @argentum.Value) -> @argentum.RootObject {
+fn value_object(value : @argentum.Value) -> @argentum.RootObject {
   ListObject(ValueObject(value~, children=None))
 }
 
@@ -114,13 +114,13 @@ test "stringify: any other name is quoted" {
 }
 
 ///|
-test "stringify: a string after `- ` that looks like a line with a name is quoted" {
+test "stringify: a string after `- ` that looks like an object is quoted" {
   let values = [
     "Key: v", "\"a b\": 1", "a-b: 1", "closed !", "done!", "a:", "Hello world!",
     "a b: c", "9:00", "-x",
   ]
   inspect(
-    @argentum.stringify(values.map(value => item(text(value)))),
+    @argentum.stringify(values.map(value => value_object(text(value)))),
     content=(
       #|- "Key: v"
       #|- "\"a b\": 1"
@@ -145,7 +145,7 @@ test "stringify: what is written is read back as the same names" {
     " a", "a ", "$ref", "a\"b", "a,b", "a]", "}", "true", "1",
   ]
   let pairs = fn(make : (String) -> @argentum.Value) -> @argentum.Value {
-    Inline(Object(names.map(name => { name, value: make(name), })))
+    Inline(Objects(names.map(name => { name, value: make(name), })))
   }
   let document : @argentum.Document = [
     ..names.map(name => @argentum.RootObject::Object(one(name))),
@@ -173,12 +173,12 @@ test "stringify: a string that would be read as another type is quoted" {
       "i",
       Inline(List([text("false"), Raw(Boolean(false)), text("0"), number(0)])),
     ),
-    line("j", Inline(Object([{ name: "k", value: text("null"), }]))),
-    item(text("false")),
-    item(Raw(Boolean(false))),
-    item(text("0")),
-    item(number(0)),
-    item(Raw(Null)),
+    line("j", Inline(Objects([{ name: "k", value: text("null"), }]))),
+    value_object(text("false")),
+    value_object(Raw(Boolean(false))),
+    value_object(text("0")),
+    value_object(number(0)),
+    value_object(Raw(Null)),
   ]
   inspect(
     @argentum.stringify(document),
@@ -212,7 +212,7 @@ test "stringify: null with nothing below is `name!`, and the lines below say whi
     Object(Value(name="b", value=Raw(Null), children=Some(x))),
     Object(Nested(name="c", value=x)),
     Object(Value(name="d", value=text("v"), children=Some(x))),
-    line("e", Inline(Object([{ name: "x", value: Raw(Null), }]))),
+    line("e", Inline(Objects([{ name: "x", value: Raw(Null), }]))),
     line("f", Inline(List([Raw(Null)]))),
     ListObject(Object(flag("g"))),
   ]
@@ -284,18 +284,18 @@ test "stringify: values in brackets" {
           text("line 1\nline 2"),
           Inline(List([number(1), Inline(List([]))])),
           Inline(
-            Object([
+            Objects([
               { name: "k", value: text("v w"), },
               { name: "a,b", value: number(1), },
               { name: "on", value: Raw(Null), },
-              { name: "n", value: Inline(Object([])), },
+              { name: "n", value: Inline(Objects([])), },
             ]),
           ),
         ]),
       ),
     ),
-    item(Inline(Object([{ name: "name", value: text("build"), }]))),
-    item(Inline(List([text("a")]))),
+    value_object(Inline(Objects([{ name: "name", value: text("build"), }]))),
+    value_object(Inline(List([text("a")]))),
   ]
   inspect(
     @argentum.stringify(document),
@@ -347,7 +347,7 @@ test "stringify: lines below a value in brackets, and below a multi-line value" 
     Object(
       Value(
         name="p",
-        value=Inline(Object([{ name: "x", value: number(1), }])),
+        value=Inline(Objects([{ name: "x", value: number(1), }])),
         children=Some(List([ValueObject(value=text("c"), children=None)])),
       ),
     ),

@@ -7,12 +7,12 @@ fn number_one() -> @argentum.Value {
 }
 
 ///|
-test "parse: named nodes on the line, and below" {
+test "parse: objects inline, and nested" {
   let on_line : @argentum.Document = [
     Object(
       Value(
         name="pos",
-        value=Inline(Object([{ name: "x", value: number_one(), }])),
+        value=Inline(Objects([{ name: "x", value: number_one(), }])),
         children=None,
       ),
     ),
@@ -30,7 +30,7 @@ test "parse: named nodes on the line, and below" {
 }
 
 ///|
-test "parse: a list on the line, and below" {
+test "parse: a list inline, and nested" {
   let on_line : @argentum.Document = [
     Object(Value(name="l", value=Inline(List([number_one()])), children=None)),
   ]

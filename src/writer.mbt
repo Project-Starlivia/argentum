@@ -11,7 +11,7 @@
 /// - a name with the value null and no children is `name!`, not `name: null`
 /// - a string is written without quotes when it reads back as itself
 /// - a number is written the way a `Double` is, so `1.0` is written `1`
-/// - a blank line is put where list items and lines with a name meet at the
+/// - a blank line is put where list objects and objects meet at the
 ///   top level
 ///
 /// What no text reads back as is an error:
@@ -32,7 +32,7 @@
 /// ```
 pub fn stringify(document : Document) -> String raise WriteError {
   let out = StringBuilder()
-  // Whether the line before was a list item. `None` before the first line.
+  // Whether the line before was a list object. `None` before the first line.
   let mut after_item : Bool? = None
   for root in document {
     let is_item = root is ListObject(_)
@@ -42,7 +42,7 @@ pub fn stringify(document : Document) -> String raise WriteError {
     after_item = Some(is_item)
     match root {
       Object(object) => write_object(out, object, 0)
-      ListObject(item) => write_list_object(out, item, 0)
+      ListObject(list_object) => write_list_object(out, list_object, 0)
     }
   }
   out.to_string()
@@ -62,9 +62,9 @@ fn write_nested(
       for object in objects {
         write_object(out, object, depth)
       }
-    List(items) =>
-      for item in items {
-        write_list_object(out, item, depth)
+    List(list_objects) =>
+      for list_object in list_objects {
+        write_list_object(out, list_object, depth)
       }
   }
 }
@@ -92,8 +92,8 @@ fn write_object(
 }
 
 ///|
-/// Writes a line with a name and what is below it. The indent, and the `- `
-/// of a list item, are already written.
+/// Writes an object and what is below it. The indent, and the `- `
+/// of a list object, are already written.
 fn write_object_line(
   out : StringBuilder,
   object : Object,
@@ -122,12 +122,12 @@ fn write_object_line(
 ///|
 fn write_list_object(
   out : StringBuilder,
-  item : ListObject,
+  list_object : ListObject,
   depth : Int32,
 ) -> Unit raise WriteError {
   indent(out, depth)
   out.write_string("- ")
-  match item {
+  match list_object {
     Object(object) => write_object_line(out, object, depth)
     ValueObject(value~, children~) => {
       write_value(out, value, depth, true)
