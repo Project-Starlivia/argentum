@@ -156,7 +156,7 @@ fn name_end(
 }
 
 ///|
-/// Fails if the plain name `s.unsafe_get(at:to)` has whitespace in it.
+/// Fails if the plain name `s[at:to]` has whitespace in it.
 fn check_no_whitespace(
   s : StringView,
   at : Int32,

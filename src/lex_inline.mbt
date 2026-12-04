@@ -182,7 +182,7 @@ priv struct InlineNext {
 
 ///|
 /// Reads what comes after the value or the pair that ends before
-/// `s.unsafe_get(after)`, inside the brackets that open at `s.unsafe_get(start)` and close with
+/// `s[after]`, inside the brackets that open at `s[start]` and close with
 /// `closer`. Anything but `,` or the closing bracket is an error.
 fn read_inline_next(
   s : StringView,

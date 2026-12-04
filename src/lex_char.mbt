@@ -59,7 +59,7 @@ fn skip_whitespace(s : StringView, from : Int32, end : Int32) -> Int32 {
 }
 
 ///|
-/// Where `s.unsafe_get(from:to)` ends without the whitespace at its end: the index
+/// Where `s[from:to]` ends without the whitespace at its end: the index
 /// after its last unit that is not whitespace, or `from`.
 fn trim_end_at(s : StringView, from : Int32, to : Int32) -> Int32 {
   for i = to {

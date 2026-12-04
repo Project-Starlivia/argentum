@@ -1,4 +1,4 @@
-// A value: what is written after `name: ` or `- `, or inside brackets.
+// The value of a line: what is written after `name: ` or `- `.
 
 ///|
 /// Reads the value that starts at `l.text[start]` and goes to the end of the
