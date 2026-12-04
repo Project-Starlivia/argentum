@@ -302,9 +302,9 @@ fn FlatObjects::to_array(self : FlatObjects) -> Array[Object] {
       None
     }
     let value : Value = match object.kind() {
-      String => Raw(String(object.string().to_owned()))
+      String => Value::String(object.string().to_owned())
       Boolean => if object.boolean() { true_value } else { false_value }
-      Number => Raw(Number(read_number(object.string())))
+      Number => Value::Number(read_number(object.string()))
       Null => null_value
       Objects => Objects(object.objects().to_array())
     }

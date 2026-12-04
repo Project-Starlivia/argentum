@@ -84,7 +84,7 @@ fn read_inline_list_object(
     }
     Quoted => {
       inside.at = head.at
-      let value = String(unescape(s, at + 1, head.to, line, true))
+      let value = Value::String(unescape(s, at + 1, head.to, line, true))
       { name: None, value, children: None, }
     }
     Unread =>

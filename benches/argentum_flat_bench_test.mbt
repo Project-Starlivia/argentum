@@ -11,10 +11,10 @@ fn walk_tree(objects : Array[@argentum.Object]) -> Double {
       sum += name.length().to_double()
     }
     match object.value {
-      Raw(String(text)) => sum += text.length().to_double()
-      Raw(Number(number)) => sum += number.to_double()
-      Raw(Boolean(true)) => sum += 1
-      Raw(Boolean(false)) | Raw(Null) => ()
+      String(text) => sum += text.length().to_double()
+      Number(number) => sum += number.to_double()
+      Boolean(true) => sum += 1
+      Boolean(false) | Null => ()
       Objects(inside) => sum += walk_tree(inside)
     }
     if object.children is Some(children) {
