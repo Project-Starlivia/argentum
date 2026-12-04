@@ -973,3 +973,55 @@ test "error: a jump of more than one tab is too-deep, whatever the depth" {
     },
   )
 }
+
+///|
+test "error: shown with the path of the file, and as one line" {
+  let input = "a: {x: }"
+  inspect(
+    diagnostic(input).render(input, path="shop.ag"),
+    content=(
+      #|error[not-a-node]: no value after `:`
+      #| --> shop.ag:1:5
+      #|  |
+      #|1 | a: {x: }
+      #|  |     ^^
+      #|  = help: inside `{…}`, a name without a value is written `name!`
+      #|
+    ),
+  )
+  try @argentum.parse(input) catch {
+    @argentum.ParseError(_) as error => {
+      inspect(
+        error,
+        content="line 1, column 5: no value after `:` (not-a-node)",
+      )
+      inspect(
+        error.render(input),
+        content=(
+          #|error[not-a-node]: no value after `:`
+          #| --> 1:5
+          #|  |
+          #|1 | a: {x: }
+          #|  |     ^^
+          #|  = help: inside `{…}`, a name without a value is written `name!`
+          #|
+        ),
+      )
+    }
+  } noraise {
+    _ => fail("expected an error")
+  }
+}
+
+///|
+test "error: a tree that cannot be written says why" {
+  try @argentum.stringify([Object(Nested(name="a", value=List([])))]) catch {
+    error =>
+      inspect(
+        error,
+        content="nothing below a line that has to have lines below it",
+      )
+  } noraise {
+    _ => fail("expected an error")
+  }
+}

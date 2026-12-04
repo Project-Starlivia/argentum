@@ -1,7 +1,7 @@
 ///|
 /// The kinds of error. They are the codes of the Errors table in SPEC.md.
 #derive(Eq, Debug)
-pub(all) enum ErrorCode {
+pub enum ErrorCode {
   BadChar
   Space
   TooDeep
@@ -105,7 +105,7 @@ pub impl Show for Diagnostic with fn output(self, logger) {
 ///|
 /// Why a file could not be read.
 #derive(Eq, Debug)
-pub(all) suberror ParseError {
+pub suberror ParseError {
   ParseError(Diagnostic)
 }
 
@@ -118,7 +118,7 @@ pub impl Show for ParseError with fn output(self, logger) {
 ///|
 /// Why a tree could not be written: no `.ag` text reads back as that tree.
 #derive(Eq, Debug)
-pub(all) suberror WriteError {
+pub suberror WriteError {
   WriteError(String)
 }
 

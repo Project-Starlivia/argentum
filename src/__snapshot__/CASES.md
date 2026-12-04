@@ -773,6 +773,13 @@ d: {
 
 ```
 
+## 075-escape-hex-case
+
+```text
+a: "\u{1f600}\u{1F600}\u{e9}\u{E9}"
+
+```
+
 # invalid
 
 ## 001-control-char
@@ -1537,6 +1544,62 @@ a: [x]
 
 ```text
 a: [x}y]
+
+```
+
+## 085-inline-bracket-in-name
+
+```text
+a: {[x]: 1}
+
+```
+
+## 086-inline-colon-at-end
+
+```text
+a: {x:}
+
+```
+
+## 087-inline-quoted-name-no-value
+
+```text
+a: {"x":}
+
+```
+
+## 088-inline-quoted-name-no-space
+
+```text
+a: {"x":1}
+
+```
+
+## 089-inline-text-after-quoted-bang
+
+```text
+a: {"x"! y}
+
+```
+
+## 090-inline-unclosed-quote-value
+
+```text
+a: {x: "y}
+
+```
+
+## 091-bad-escape-unclosed-brace
+
+```text
+a: "\u{12"
+
+```
+
+## 092-list-junk-then-whitespace
+
+```text
+a: ["x" y ]
 
 ```
 

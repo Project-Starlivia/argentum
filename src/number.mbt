@@ -17,6 +17,18 @@ pub fn Number::from_double(value : Double) -> Number? {
 ///
 /// The number is a `Double` when a `Double` holds it: when the `Double`,
 /// written back, is the same number. Otherwise the text is kept as it is.
+///
+/// # Example
+/// ```mbt check
+/// test {
+///   assert_true(@argentum.Number::parse("1e3") is Some(Double(1000)))
+///   assert_true(
+///     @argentum.Number::parse("9007199254740993")
+///     is Some(Text("9007199254740993")),
+///   )
+///   assert_true(@argentum.Number::parse("0x10") is None)
+/// }
+/// ```
 pub fn Number::parse(text : StringView) -> Number? {
   guard is_number(text) else { return None }
   let value = try @string.parse_double(text) catch {

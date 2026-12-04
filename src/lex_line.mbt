@@ -42,12 +42,12 @@ fn write_unit(out : StringBuilder, c : UInt16) -> Unit {
 
 ///|
 fn is_whitespace(c : UInt16) -> Bool {
-  c == ' ' || c == '\t'
+  c is (' ' | '\t')
 }
 
 ///|
 fn is_digit(c : UInt16) -> Bool {
-  c >= '0' && c <= '9'
+  c is ('0'..<='9')
 }
 
 ///|
@@ -153,14 +153,11 @@ fn hex(value : Int32, width : Int32) -> String {
 ///|
 /// The value of a hex digit, or -1.
 fn hex_value(c : UInt16) -> Int32 {
-  if is_digit(c) {
-    c.to_int() - '0'
-  } else if c >= 'a' && c <= 'f' {
-    c.to_int() - 'a' + 10
-  } else if c >= 'A' && c <= 'F' {
-    c.to_int() - 'A' + 10
-  } else {
-    -1
+  match c {
+    '0'..<='9' => c.to_int() - '0'
+    'a'..<='f' => c.to_int() - 'a' + 10
+    'A'..<='F' => c.to_int() - 'A' + 10
+    _ => -1
   }
 }
 

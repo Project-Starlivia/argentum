@@ -14,10 +14,10 @@ fn read_inline(
 ) -> (Inline, Int32) raise ParseError {
   if s[start] == '[' {
     let (after, items) = read_list(s, start, end, line, depth)
-    (Inline::List(items), after)
+    (List(items), after)
   } else {
     let (after, pairs) = read_nodes(s, start, end, line, depth)
-    (Inline::Object(pairs), after)
+    (Object(pairs), after)
   }
 }
 
@@ -174,7 +174,7 @@ fn read_inline_value(
   depth : Int32,
   closer : UInt16,
 ) -> (Value, Int32) raise ParseError {
-  if at < end && (s[at] == '[' || s[at] == '{') {
+  if at < end && s[at] is ('[' | '{') {
     let (inline, after) = read_inline(s, at, end, line, depth + 1)
     return (Inline(inline), after)
   }
@@ -200,7 +200,7 @@ fn read_inline_value(
   let mut after = at
   while after < end && s[after] != ',' && s[after] != closer {
     let c = s[after]
-    if c == '[' || c == ']' || c == '{' || c == '}' {
+    if c is ('[' | ']' | '{' | '}') {
       raise fail(
         ListBracket,
         line,

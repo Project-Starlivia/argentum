@@ -92,3 +92,14 @@ test "parse: a quoted value is a string, and a plain one is read by its text" {
     document,
   )
 }
+
+///|
+test "parse: the name of a line, wherever its value is" {
+  let names = @argentum.parse("a: 1\nb:\n\tc!").map(root => {
+    match root {
+      Object(object) => object.name()
+      ListObject(_) => "?"
+    }
+  })
+  assert_eq(names, ["a", "b"])
+}

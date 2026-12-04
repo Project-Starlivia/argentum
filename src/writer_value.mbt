@@ -12,7 +12,9 @@ fn write_value(
 ) -> Unit raise WriteError {
   match value {
     Raw(String(text)) => write_string_value(out, text, depth, after_dash)
-    Raw(raw) => write_raw(out, raw)
+    Raw(Boolean(flag)) => out.write_string(if flag { "true" } else { "false" })
+    Raw(Null) => out.write_string("null")
+    Raw(Number(number)) => out.write_string(number.to_string())
     Inline(inline) => write_inline(out, inline, 1)
   }
 }
@@ -57,29 +59,6 @@ fn write_string_value(
   }
   indent(out, depth + 1)
   out.write_char('"')
-}
-
-///|
-/// Writes a value that is not a string and not made of other values. It is
-/// written the same way everywhere.
-fn write_raw(out : StringBuilder, raw : RawValue) -> Unit raise WriteError {
-  match raw {
-    String(text) => {
-      check_string(text)
-      write_quoted(out, text)
-    }
-    Boolean(true) => out.write_string("true")
-    Boolean(false) => out.write_string("false")
-    Null => out.write_string("null")
-    Number(number) => {
-      let text = number.to_string()
-      // `Number` is only made in ways that keep this true.
-      if !is_number(text) {
-        raise WriteError("not a number: `\{text}`")
-      }
-      out.write_string(text)
-    }
-  }
 }
 
 ///|
@@ -139,7 +118,9 @@ fn write_inline_value(
         write_quoted(out, text)
       }
     }
-    Raw(raw) => write_raw(out, raw)
+    Raw(Boolean(flag)) => out.write_string(if flag { "true" } else { "false" })
+    Raw(Null) => out.write_string("null")
+    Raw(Number(number)) => out.write_string(number.to_string())
     Inline(inline) => write_inline(out, inline, depth + 1)
   }
 }

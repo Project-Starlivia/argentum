@@ -384,7 +384,7 @@ fn read_inline_name(
   let mut colon = false
   while stop < end && s[stop] != ',' && s[stop] != '}' {
     let c = s[stop]
-    if c == '[' || c == ']' || c == '{' {
+    if c is ('[' | ']' | '{') {
       raise fail(
         ListBracket,
         line,
@@ -475,20 +475,14 @@ fn read_quoted_inline_name(
   }
   let text = unescape(s, at + 1, close, line, true)
   let mark = skip_whitespace(s, close + 1, end)
-  guard mark < end && (s[mark] == ':' || s[mark] == '!') else {
+  // The bracket that closes the inline nodes is still ahead, so `mark` is
+  // inside the line.
+  guard s[mark] is (':' | '!') else {
     raise fail(
       NotANode,
       line,
-      if mark < end {
-        mark
-      } else {
-        at
-      },
-      if mark < end {
-        mark + 1
-      } else {
-        close + 1
-      },
+      mark,
+      mark + 1,
       "no `:` or `!` after the name",
       help="only whitespace can be between the closing `\"` and the `:` or `!`",
     )
@@ -575,7 +569,7 @@ fn is_plain_name(name : String) -> Bool {
     return false
   }
   let first = name.at(0)
-  if first == '"' || first == '#' || first == '[' || first == '{' {
+  if first is ('"' | '#' | '[' | '{') {
     return false
   }
   for i in 0..<n {
@@ -598,8 +592,7 @@ fn is_plain_inline_name(name : String) -> Bool {
 /// or value inside brackets cannot have.
 fn has_bracket_or_comma(s : String) -> Bool {
   for i in 0..<s.length() {
-    let c = s.at(i)
-    if c == ',' || c == '[' || c == ']' || c == '{' || c == '}' {
+    if s.at(i) is (',' | '[' | ']' | '{' | '}') {
       return true
     }
   }

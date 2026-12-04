@@ -19,6 +19,17 @@
 /// - an empty `Nested`
 /// - a name or a string with half of a surrogate pair
 /// - lines, or values in brackets, more than 128 deep
+///
+/// # Example
+/// ```mbt check
+/// test {
+///   let document : @argentum.Document = [
+///     Object(Value(name="title", value=Raw(String("a b")), children=None)),
+///     Object(Value(name="closed", value=Raw(Null), children=None)),
+///   ]
+///   inspect(@argentum.stringify(document), content="title: a b\nclosed!\n")
+/// }
+/// ```
 pub fn stringify(document : Document) -> String raise WriteError {
   let out = StringBuilder()
   // Whether the line before was a list item. `None` before the first line.

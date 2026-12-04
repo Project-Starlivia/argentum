@@ -25,6 +25,21 @@ priv enum Below {
 /// Turning the bytes of a file into text is left to the caller: decode them as
 /// UTF-8, and reject bytes that are not UTF-8 instead of replacing them.
 /// A U+FEFF at the very start, the BOM, is ignored.
+///
+/// # Example
+/// ```mbt check
+/// test {
+///   let document = @argentum.parse("name: Argentum\ntags: [a, b]\n- 1")
+///   assert_true(
+///     document
+///     is [
+///       Object(Value(name="name", value=Raw(String("Argentum")), children=None)),
+///       Object(Value(name="tags", value=Inline(List([_, _])), children=None)),
+///       ListObject(ValueObject(value=Raw(Number(_)), children=None)),
+///     ],
+///   )
+/// }
+/// ```
 pub fn parse(input : String) -> Document raise ParseError {
   let lines : Lines = { all: split_lines(input), at: 0, last_depth: -1, }
   let document : Array[RootObject] = []
@@ -33,9 +48,8 @@ pub fn parse(input : String) -> Document raise ParseError {
     lines.take(0)
     document.push(
       match kind {
-        Named(name) => RootObject::Object(read_object(lines, l, name))
-        NamedListItem(name) =>
-          ListObject(ListObject::Object(read_object(lines, l, name)))
+        Named(name) => Object(read_object(lines, l, name))
+        NamedListItem(name) => ListObject(Object(read_object(lines, l, name)))
         UnnamedListItem(start) => ListObject(read_value_object(lines, l, start))
       },
     )
@@ -56,9 +70,9 @@ fn read_below(
     return None
   }
   let nested = match first {
-    Named(_) => Nested::Objects(read_objects(lines, depth))
+    Named(_) => Objects(read_objects(lines, depth))
     NamedListItem(_) | UnnamedListItem(_) =>
-      Nested::List(read_list_objects(lines, depth))
+      List(read_list_objects(lines, depth))
   }
   // A line that is still this deep is of the other kind.
   if next_in_block(lines, depth, Anything) is Some((l, kind)) {
@@ -107,7 +121,7 @@ fn read_list_objects(
       Named(_) => break
       NamedListItem(name) => {
         lines.take(depth)
-        all.push(ListObject::Object(read_object(lines, l, name)))
+        all.push(Object(read_object(lines, l, name)))
       }
       UnnamedListItem(start) => {
         lines.take(depth)
