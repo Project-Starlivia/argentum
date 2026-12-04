@@ -19,6 +19,22 @@ fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32 {
 }
 
 ///|
+/// The index of the first `\` or `"` in `s[from:end]`, or `end`: up to there,
+/// the inside of quotes is read as it is written.
+fn escape_or_quote(s : StringView, from : Int32, end : Int32) -> Int32 {
+  // The same units, read from the text the view is of. This is the loop
+  // that goes over all of a quoted value, so it does as little as it can.
+  let text = s.data()
+  let base = s.start_offset()
+  for i in (base + from)..<(base + end) {
+    if text.unsafe_get(i) is ('\\' | '"') {
+      return i - base
+    }
+  }
+  end
+}
+
+///|
 /// Reads the inside of quotes. `closing` says a `"` follows `s[end - 1]`.
 fn unescape(
   s : StringView,
@@ -28,14 +44,12 @@ fn unescape(
   closing : Bool,
 ) -> String raise ParseError {
   // Without a `\` or a `"`, it is read as it is written: nearly always.
-  for i in start..<end {
-    if s.unsafe_get(i) is ('\\' | '"') {
-      let out = StringBuilder(capacity=end - start)
-      write_unescaped(out, s, start, end, line, closing)
-      return out.to_string()
-    }
+  if escape_or_quote(s, start, end) == end {
+    return substring(s, start, end)
   }
-  substring(s, start, end)
+  let out = StringBuilder(capacity=end - start)
+  write_unescaped(out, s, start, end, line, closing)
+  out.to_string()
 }
 
 ///|
@@ -49,22 +63,17 @@ fn write_unescaped(
   line : Int32,
   closing : Bool,
 ) -> Unit raise ParseError {
-  // What is between two escapes is written in one piece. `from` is where
-  // the piece that is not written yet starts.
-  for i = start, from = start {
-    if i >= end {
-      out.write_view(s.unsafe_view(start=from, end~))
+  // What is between two escapes is written in one piece, which starts at
+  // `from`.
+  for from = start {
+    let slash = escape_or_quote(s, from, end)
+    out.write_view(s.unsafe_view(start=from, end=slash))
+    if slash == end {
       break
     }
-    let c = s.unsafe_get(i)
-    if c == '"' {
-      raise fail(QuoteInsideQuotes, line, i, i + 1)
+    if s.unsafe_get(slash) == '"' {
+      raise fail(QuoteInsideQuotes, line, slash, slash + 1)
     }
-    if c != '\\' {
-      continue i + 1, from
-    }
-    out.write_view(s.unsafe_view(start=from, end=i))
-    let slash = i
     if slash + 1 == end {
       if closing {
         raise fail(ClosingQuoteEscaped, line, slash, end + 1)
@@ -82,12 +91,12 @@ fn write_unescaped(
         match read_braced_code(s, after, end) {
           Ok((char, after)) => {
             out.write_char(char)
-            continue after, after
+            continue after
           }
           Err(after) => raise fail(NotUnicodeEscape, line, slash, after)
         }
       _ => {
-        // The whole character after the `\\`, which may be two units.
+        // The whole character after the `\`, which may be two units.
         let after = if e.is_leading_surrogate() && after < end {
           after + 1
         } else {
@@ -101,7 +110,7 @@ fn write_unescaped(
         )
       }
     }
-    continue after, after
+    continue after
   }
 }
 

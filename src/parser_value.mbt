@@ -26,7 +26,7 @@ fn read_multiline(
   opener : Line,
   at : Int32,
 ) -> String raise ParseError {
-  let value = StringBuilder()
+  let value = StringBuilder(capacity=256)
   for first = true {
     guard lines.next() else {
       raise fail(MultilineNotClosedAtEnd, opener.number, at, at + 1)
