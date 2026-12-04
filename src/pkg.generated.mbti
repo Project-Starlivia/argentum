@@ -76,6 +76,7 @@ pub(all) struct Object {
   value : Value
   children : Array[Object]?
 }
+pub fn Object::children(Self) -> Array[Self]
 
 #derive(Eq, @debug.Debug)
 pub struct Position {
