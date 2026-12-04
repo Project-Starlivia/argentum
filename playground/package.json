@@ -1,0 +1,17 @@
+{
+  "name": "argentum-playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "moon": "moon -C .. build --target js --release",
+    "dev": "pnpm moon && vite",
+    "build": "pnpm moon && tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "monaco-editor-core": "^0.58.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "packageManager": "pnpm@11.23.0"
+}

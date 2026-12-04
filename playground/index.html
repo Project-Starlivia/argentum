@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Argentum Playground</title>
+  </head>
+  <body>
+    <header>
+      <h1>Argentum Playground</h1>
+      <label>
+        Example
+        <select id="examples"></select>
+      </label>
+      <a href="https://github.com/Project-Starlivia/argentum">GitHub</a>
+    </header>
+    <main>
+      <section id="source">
+        <div id="editor"></div>
+        <div id="changed" hidden>
+          The editor cannot hold this example as it is (a CR without LF, or a U+FEFF at the start).
+          What is shown is for the file, and the mark in the editor may be off. It is read again from the editor when you type.
+        </div>
+        <div id="error" aria-live="polite"></div>
+      </section>
+      <section id="result">
+        <nav role="tablist">
+          <button role="tab" id="tab-tree" aria-controls="tree" aria-selected="true">Tree</button>
+          <button role="tab" id="tab-written" aria-controls="written" aria-selected="false">Written</button>
+        </nav>
+        <div id="tree" role="tabpanel" aria-labelledby="tab-tree"></div>
+        <div id="written" role="tabpanel" aria-labelledby="tab-written" hidden></div>
+      </section>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

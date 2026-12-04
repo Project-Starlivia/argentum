@@ -1,0 +1,271 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --panel: #f5f5f4;
+  --line: #d6d3d1;
+  --text: #1c1917;
+  --dim: #78716c;
+  --kind: #57534e;
+  --kind-bg: #e7e5e4;
+  --string: #a31515;
+  --number: #098658;
+  --keyword: #0000ff;
+  --error: #b91c1c;
+  --error-bg: #fef2f2;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e1e;
+    --panel: #252526;
+    --line: #3f3f46;
+    --text: #e7e5e4;
+    --dim: #a8a29e;
+    --kind: #d6d3d1;
+    --kind-bg: #3f3f46;
+    --string: #ce9178;
+    --number: #b5cea8;
+    --keyword: #569cd6;
+    --error: #fca5a5;
+    --error-bg: #3b1f1f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+header label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+}
+
+header select {
+  max-width: 60vw;
+  font: inherit;
+}
+
+header a {
+  margin-left: auto;
+  color: inherit;
+}
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#source {
+  border-right: 1px solid var(--line);
+}
+
+#editor {
+  flex: 1;
+  min-height: 0;
+}
+
+#changed {
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+}
+
+#error {
+  max-height: 40%;
+  overflow: auto;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#error.ok {
+  color: var(--dim);
+}
+
+#error.error {
+  background: var(--error-bg);
+}
+
+#error .code {
+  font-weight: 600;
+  color: var(--error);
+}
+
+#error button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#error .help {
+  margin-top: 4px;
+}
+
+pre,
+code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  tab-size: 4;
+}
+
+pre {
+  margin: 8px 0 0;
+  overflow-x: auto;
+}
+
+nav {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+nav button {
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+nav button[aria-selected="true"] {
+  border-bottom-color: var(--text);
+  color: var(--text);
+}
+
+[role="tabpanel"] {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 16px;
+}
+
+.stale {
+  opacity: 0.4;
+}
+
+.note,
+.empty {
+  margin: 0;
+  color: var(--dim);
+}
+
+pre.error {
+  color: var(--error);
+}
+
+#tree ul {
+  margin: 0;
+  padding-left: 20px;
+  list-style: none;
+}
+
+#tree > ul {
+  padding-left: 0;
+}
+
+#tree .row,
+#tree .children {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+#tree .children {
+  padding-left: 20px;
+}
+
+.kind {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--kind-bg);
+  color: var(--kind);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.label {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.name {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: pre;
+}
+
+code.string {
+  color: var(--string);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+code.number {
+  color: var(--number);
+}
+
+code.boolean {
+  color: var(--keyword);
+}
+
+/* Narrow screens: the editor above, the result below. */
+@media (max-width: 768px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  #source {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
