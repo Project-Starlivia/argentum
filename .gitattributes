@@ -9,3 +9,5 @@ tree-sitter-argentum/src/parser.c linguist-generated
 tree-sitter-argentum/src/grammar.json linguist-generated
 tree-sitter-argentum/src/node-types.json linguist-generated
 tree-sitter-argentum/src/tree_sitter/** linguist-generated
+# Written by `npm run generate` in editors/vscode.
+editors/vscode/syntaxes/argentum.tmLanguage.json linguist-generated

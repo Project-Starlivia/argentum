@@ -56,6 +56,27 @@ jobs:
           rev=$(sed -n 's/^rev = "\(.*\)"$/\1/p' ../editors/zed/extension.toml)
           git diff --exit-code "$rev" HEAD -- src
 
+  vscode:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: The generated grammar is up to date
+        run: |
+          npm run generate
+          git diff --exit-code syntaxes
+      - name: Build the tree-sitter grammar for the web
+        run: npm run grammar
+      - name: The grammar agrees with the tree-sitter grammar on the cases in tests/
+        run: npm test
+      - run: npm run package
+
   js:
     runs-on: ubuntu-latest
     steps:

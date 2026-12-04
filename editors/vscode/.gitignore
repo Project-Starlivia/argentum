@@ -1,0 +1,4 @@
+node_modules/
+*.vsix
+# Copied from the root when the extension is packaged.
+/LICENSE

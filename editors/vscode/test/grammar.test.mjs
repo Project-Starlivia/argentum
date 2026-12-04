@@ -1,0 +1,149 @@
+// What the comparison with the tree-sitter grammar does not say: the names
+// of the scopes, and how a text with an error in it is colored.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { tokenize } from './tokens.mjs';
+
+/**
+ * The scopes of each part of each line of `text`, without `source.argentum`,
+ * the `.argentum` at the end of each, and the parts that are whitespace.
+ */
+function read(text) {
+  return tokenize(text).map(tokens =>
+    tokens
+      .filter(token => token.text.trim() !== '')
+      .map(token => [
+        token.text,
+        token.scopes.slice(1).map(scope => scope.replace(/\.argentum\b/g, '')).join(' '),
+      ]),
+  );
+}
+
+const NAME = 'support.type.property-name';
+const COLON = 'punctuation.separator.key-value';
+const DASH = 'punctuation.definition.list-object';
+const MULTI = 'string.quoted.double.multi-line';
+
+test('an object, a null object and a comment', () => {
+  assert.deepEqual(read('title: Hello world  \nclosed !\n\t# note'), [
+    [['title', NAME], [':', COLON], ['Hello world', 'string.unquoted']],
+    [['closed', NAME], ['!', 'keyword.operator.null']],
+    [
+      ['#', 'comment.line.number-sign punctuation.definition.comment'],
+      [' note', 'comment.line.number-sign'],
+    ],
+  ]);
+});
+
+test('a plain value is read by its whole text', () => {
+  const kinds = text => read(`a: ${text}`)[0][2][1];
+  assert.equal(kinds('true'), 'constant.language.boolean');
+  assert.equal(kinds('null'), 'constant.language.null');
+  assert.equal(kinds('-0.5E-2'), 'constant.numeric');
+  for (const text of ['True', '010', '+1', '.5', '1.', '1 2', '12:30', 'nulls']) {
+    assert.equal(kinds(text), 'string.unquoted', text);
+  }
+});
+
+test('a value that merely starts with a quote or a bracket is plain', () => {
+  for (const text of ['"yes" he said', '[text](https://example.com)', '{a} b']) {
+    assert.deepEqual(read(`a: ${text}`)[0][2], [text, 'string.unquoted']);
+  }
+});
+
+test('a quoted value, its escapes and a wrong escape', () => {
+  assert.deepEqual(read('a: "x\\n\\u{1F600}\\q\\u{D800}"')[0].slice(2), [
+    ['"', 'string.quoted.double punctuation.definition.string.begin'],
+    ['x', 'string.quoted.double'],
+    ['\\n', 'string.quoted.double constant.character.escape'],
+    ['\\u{1F600}', 'string.quoted.double constant.character.escape'],
+    ['\\q', 'string.quoted.double invalid.illegal.escape'],
+    ['\\u', 'string.quoted.double invalid.illegal.escape'],
+    ['{D800}', 'string.quoted.double'],
+    ['"', 'string.quoted.double punctuation.definition.string.end'],
+  ]);
+});
+
+test('a quote that is not closed ends with its line', () => {
+  assert.deepEqual(read('a: "abc\\"\nb: 1')[1], [
+    ['b', NAME], [':', COLON], ['1', 'constant.numeric'],
+  ]);
+  assert.deepEqual(read('a: ["abc, 1]\nb: 1')[1], [
+    ['b', NAME], [':', COLON], ['1', 'constant.numeric'],
+  ]);
+});
+
+test('what follows `- ` is an object or a value', () => {
+  assert.deepEqual(read('- name: 1\n- "a b"!\n- 9:00\n- "todo: buy milk"\n- a b: 1\n- - a'), [
+    [['-', DASH], ['name', NAME], [':', COLON], ['1', 'constant.numeric']],
+    [['-', DASH], ['"a b"', NAME], ['!', 'keyword.operator.null']],
+    [['-', DASH], ['9:00', 'string.unquoted']],
+    [
+      ['-', DASH],
+      ['"', 'string.quoted.double punctuation.definition.string.begin'],
+      ['todo: buy milk', 'string.quoted.double'],
+      ['"', 'string.quoted.double punctuation.definition.string.end'],
+    ],
+    [['-', DASH], ['a b: 1', 'string.unquoted']],
+    [['-', DASH], ['- a', 'string.unquoted']],
+  ]);
+});
+
+test('a multi-line quoted value', () => {
+  assert.deepEqual(
+    read('\ta: "\n\t\tname: \\t# no\n\n\t\t\t"\n\t\t"\n\tb: 1'),
+    [
+      [['a', NAME], [':', COLON], ['"', `${MULTI} punctuation.definition.string.begin`]],
+      [['\t\tname: ', MULTI], ['\\t', `${MULTI} constant.character.escape`], ['# no', MULTI]],
+      [],
+      [['\t\t\t"', MULTI]],
+      [['"', `${MULTI} punctuation.definition.string.end`]],
+      [['b', NAME], [':', COLON], ['1', 'constant.numeric']],
+    ],
+  );
+});
+
+test('a multi-line quoted value of a value object', () => {
+  assert.deepEqual(read('- "\n\tx: 1\n\t"\n- 2'), [
+    [['-', DASH], ['"', `${MULTI} punctuation.definition.string.begin`]],
+    [['\tx: 1', MULTI]],
+    [['"', `${MULTI} punctuation.definition.string.end`]],
+    [['-', DASH], ['2', 'constant.numeric']],
+  ]);
+});
+
+test('a multi-line quoted value that is not closed ends at a line with too few tabs', () => {
+  assert.deepEqual(read('\ta: "\n\t\ttext\n\tb: 1')[2], [
+    ['b', NAME], [':', COLON], ['1', 'constant.numeric'],
+  ]);
+});
+
+test('inline objects: a pair is read as a name and a value', () => {
+  assert.deepEqual(read('- {a:b: x: y, "c d"!, e !}')[0].slice(1), [
+    ['{', 'meta.inline-objects punctuation.definition.inline-objects.begin'],
+    ['a:b', `meta.inline-objects ${NAME}`],
+    [':', `meta.inline-objects ${COLON}`],
+    ['x: y', 'meta.inline-objects string.unquoted'],
+    [',', 'meta.inline-objects punctuation.separator.inline-objects'],
+    ['"c d"', `meta.inline-objects ${NAME}`],
+    ['!', 'meta.inline-objects keyword.operator.null'],
+    [',', 'meta.inline-objects punctuation.separator.inline-objects'],
+    ['e', `meta.inline-objects ${NAME}`],
+    ['!', 'meta.inline-objects keyword.operator.null'],
+    ['}', 'meta.inline-objects punctuation.definition.inline-objects.end'],
+  ]);
+});
+
+test('a line that is not an object has no color', () => {
+  for (const line of ['a b: 1', 'name:value', '-red', '{a: 1}', ' # no comment']) {
+    assert.deepEqual(read(line)[0], [[line, '']], line);
+  }
+});
+
+test('whitespace is space and tab only', () => {
+  // U+3000 is not whitespace: it is part of the name, and of the value.
+  assert.deepEqual(read('a　b: 1　')[0], [
+    ['a　b', NAME], [':', COLON], ['1　', 'string.unquoted'],
+  ]);
+});

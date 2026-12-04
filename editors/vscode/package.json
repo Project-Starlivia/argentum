@@ -1,0 +1,60 @@
+{
+  "name": "argentum",
+  "displayName": "Argentum",
+  "description": "Argentum (.ag) support.",
+  "version": "0.1.0",
+  "publisher": "project-starlivia",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Project-Starlivia/argentum.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "argentum",
+        "aliases": [
+          "Argentum",
+          "argentum"
+        ],
+        "extensions": [
+          ".ag"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "argentum",
+        "scopeName": "source.argentum",
+        "path": "./syntaxes/argentum.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[argentum]": {
+        "editor.insertSpaces": false
+      }
+    }
+  },
+  "scripts": {
+    "generate": "node grammar.mjs",
+    "grammar": "cd ../../tree-sitter-argentum && npm ci && npx tree-sitter build --wasm",
+    "test": "node --test",
+    "vscode:prepublish": "node -e \"require('fs').copyFileSync('../../LICENSE', 'LICENSE')\"",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.0.0",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.0.0",
+    "web-tree-sitter": "^0.27.2"
+  }
+}
