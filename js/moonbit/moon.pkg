@@ -1,0 +1,8 @@
+import {
+  "starlivia/argentum",
+  "moonbitlang/core/json",
+}
+
+supported_targets = "js"
+
+pkgtype(kind: "foreign_library")
