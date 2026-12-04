@@ -1,14 +1,15 @@
 // The inside of quotes, and its escapes: reading them, and writing them.
 
 ///|
-/// The index of the `"` that closes the quotes opened at `s[from]`, if any.
-fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32? {
+/// The index of the `"` that closes the quotes opened at `s[from]`, or `end`
+/// if nothing closes them.
+fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32 {
   for i = from + 1 {
     if i >= end {
-      break None
+      break end
     }
-    match s[i] {
-      '"' => break Some(i)
+    match s.unsafe_get(i) {
+      '"' => break i
       // Only `\"` and `\\` need the two steps. Any other character can be
       // taken with the `\` too: it changes nothing, and this is shorter.
       '\\' => continue i + 2
@@ -26,43 +27,72 @@ fn unescape(
   line : Int32,
   closing : Bool,
 ) -> String raise ParseError {
-  let out = StringBuilder()
-  let mut i = start
-  while i < end {
-    let c = s[i]
-    i += 1
+  // Without a `\` or a `"`, it is read as it is written: nearly always.
+  for i in start..<end {
+    if s.unsafe_get(i) is ('\\' | '"') {
+      let out = StringBuilder(capacity=end - start)
+      write_unescaped(out, s, start, end, line, closing)
+      return out.to_string()
+    }
+  }
+  substring(s, start, end)
+}
+
+///|
+/// Writes the inside of quotes, with its escapes read. `closing` says a `"`
+/// follows `s[end - 1]`.
+fn write_unescaped(
+  out : StringBuilder,
+  s : StringView,
+  start : Int32,
+  end : Int32,
+  line : Int32,
+  closing : Bool,
+) -> Unit raise ParseError {
+  // What is between two escapes is written in one piece. `from` is where
+  // the piece that is not written yet starts.
+  for i = start, from = start {
+    if i >= end {
+      out.write_view(s.unsafe_view(start=from, end~))
+      break
+    }
+    let c = s.unsafe_get(i)
     if c == '"' {
-      raise fail(QuoteInsideQuotes, line, i - 1, i)
+      raise fail(QuoteInsideQuotes, line, i, i + 1)
     }
     if c != '\\' {
-      write_unit(out, c)
-      continue
+      continue i + 1, from
     }
-    let slash = i - 1
-    if i == end {
+    out.write_view(s.unsafe_view(start=from, end=i))
+    let slash = i
+    if slash + 1 == end {
       if closing {
         raise fail(ClosingQuoteEscaped, line, slash, end + 1)
       }
       raise fail(NothingAfterBackslash, line, slash, end)
     }
-    let e = s[i]
-    i += 1
+    let e = s.unsafe_get(slash + 1)
+    let after = slash + 2
     match e {
       '\\' => out.write_char('\\')
       '"' => out.write_char('"')
       'n' => out.write_char('\n')
       't' => out.write_char('\t')
       'u' =>
-        match read_braced_code(s, i, end) {
+        match read_braced_code(s, after, end) {
           Ok((char, after)) => {
             out.write_char(char)
-            i = after
+            continue after, after
           }
           Err(after) => raise fail(NotUnicodeEscape, line, slash, after)
         }
       _ => {
         // The whole character after the `\\`, which may be two units.
-        let after = if e.is_leading_surrogate() && i < end { i + 1 } else { i }
+        let after = if e.is_leading_surrogate() && after < end {
+          after + 1
+        } else {
+          after
+        }
         raise fail(
           UnknownEscape(substring(s, slash, after)),
           line,
@@ -71,8 +101,8 @@ fn unescape(
         )
       }
     }
+    continue after, after
   }
-  out.to_string()
 }
 
 ///|
@@ -142,27 +172,41 @@ fn write_quoted(out : StringBuilder, s : String) -> Unit {
 /// A line between the `"` that opens a multi-line value and the `"` that
 /// closes it.
 priv enum ValueLine {
-  /// A line of the value, without its tabs and with its escapes read.
-  Text(String)
+  /// A line of the value.
+  Text
   /// The line that closes the value.
   Close
 }
 
 ///|
-/// Reads a line of a multi-line value whose lines are `tabs` tabs deep.
-/// A blank line is an empty line of the value. Nothing here is a comment or
-/// an object.
+/// Says what a line is, after the `"` that opened a multi-line value whose
+/// lines are `tabs` tabs deep. A blank line is an empty line of the value.
+/// Nothing here is a comment or an object.
 fn read_value_line(l : Line, tabs : Int32) -> ValueLine raise ParseError {
   if l.end == 0 {
-    return Text("")
+    return Text
   }
   if l.depth < tabs {
     raise fail(MultilineNotClosedBy(tabs), l.number, l.depth, l.end)
   }
   if l.end == tabs + 1 && l.text[tabs] == '"' {
-    return Close
+    Close
+  } else {
+    Text
   }
-  Text(unescape(l.text, tabs, l.end, l.number, false))
+}
+
+///|
+/// Writes a line of a multi-line value whose lines are `tabs` tabs deep:
+/// without its tabs, and with its escapes read.
+fn write_value_line(
+  out : StringBuilder,
+  l : Line,
+  tabs : Int32,
+) -> Unit raise ParseError {
+  if l.end > 0 {
+    write_unescaped(out, l.text, tabs, l.end, l.number, false)
+  }
 }
 
 ///|

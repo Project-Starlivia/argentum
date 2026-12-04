@@ -52,7 +52,8 @@ fn read_quoted_name(
   end : Int32,
   line : Int32,
 ) -> Name raise ParseError {
-  guard closing_quote(s, at, end) is Some(close) else {
+  let close = closing_quote(s, at, end)
+  if close == end {
     raise fail(NameNotClosed, line, at, end)
   }
   let text = unescape(s, at + 1, close, line, true)
@@ -60,7 +61,7 @@ fn read_quoted_name(
   if mark == end {
     raise fail(NoColonOrBang, line, at, close + 1)
   }
-  let ending = match s[mark] {
+  let ending : Ending = match s[mark] {
     '!' => {
       if mark + 1 != end {
         let rest = skip_whitespace(s, mark + 1, end)
@@ -102,7 +103,7 @@ fn read_plain_name(
     raise fail(NameStartsWith(substring(s, at, at + 1)), line, at, at + 1)
   }
   check_no_whitespace(s, at, name_to, line)
-  let ending = if s[mark] == '!' {
+  let ending : Ending = if s[mark] == '!' {
     Bang
   } else if mark + 1 == end {
     Nested

@@ -1,19 +1,24 @@
 // A pair inside `{…}`: its name, and the `:` or `!` after it.
 
 ///|
-/// A name inside `{…}`, and what follows it.
+/// A name inside `{…}`, and what follows it. It is passed around as it is,
+/// without being kept anywhere else.
+#valtype
 priv struct PairName {
   text : String
   ending : PairEnding
+  /// After `name!`, the index after it, where `,` or `}` comes. After
+  /// `name: `, where the value starts.
+  at : Int32
 }
 
 ///|
 /// What follows a name inside `{…}`.
 priv enum PairEnding {
-  /// `name!`: the index after it, where `,` or `}` comes.
-  BangThen(Int32)
-  /// `name: value`: where the value starts.
-  ValueAt(Int32)
+  /// `name!`
+  Bang
+  /// `name: value`
+  Value
 }
 
 ///|
@@ -51,13 +56,13 @@ fn read_pair_name(
     let name_to = name_end(s, at, stop, line)
     check_no_whitespace(s, at, name_to, line)
     let start = pair_value_start(s, at, stop, end, line)
-    return { text: substring(s, at, name_to), ending: ValueAt(start), }
+    return { text: substring(s, at, name_to), ending: Value, at: start, }
   }
   let to = trim_end_at(s, at, stop)
   if s[to - 1] == '!' {
     let name_to = name_end(s, at, to - 1, line)
     check_no_whitespace(s, at, name_to, line)
-    return { text: substring(s, at, name_to), ending: BangThen(stop), }
+    return { text: substring(s, at, name_to), ending: Bang, at: stop, }
   }
   // Neither `name: value` nor `name!`. What it is closest to says which
   // error it is.
@@ -86,7 +91,8 @@ fn read_quoted_pair_name(
   end : Int32,
   line : Int32,
 ) -> PairName raise ParseError {
-  guard closing_quote(s, at, end) is Some(close) else {
+  let close = closing_quote(s, at, end)
+  if close == end {
     raise fail(NameNotClosed, line, at, end)
   }
   let text = unescape(s, at + 1, close, line, true)
@@ -97,14 +103,18 @@ fn read_quoted_pair_name(
     raise fail(NoColonOrBangAfterQuoted, line, mark, mark + 1)
   }
   if s[mark] == ':' {
-    return { text, ending: ValueAt(pair_value_start(s, at, mark, end, line)), }
+    return {
+      text,
+      ending: Value,
+      at: pair_value_start(s, at, mark, end, line),
+    }
   }
   let rest = skip_whitespace(s, mark + 1, end)
   if rest < end && s[rest] != ',' && s[rest] != '}' {
     let to = trim_end_at(s, rest + 1, inline_value_end(s, rest, end, '}'))
     raise fail(TextAfterBang, line, rest, to)
   }
-  { text, ending: BangThen(mark + 1), }
+  { text, ending: Bang, at: mark + 1, }
 }
 
 ///|

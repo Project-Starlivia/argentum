@@ -10,8 +10,9 @@ fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError 
     Quoted => Raw(String(unescape(s, start + 1, l.end - 1, l.number, true)))
     Plain => Raw(read_plain(s.unsafe_view(start~, end=l.end)))
     Inline => {
-      let (inline, after) = read_inline(s, start, l.end, l.number, 1)
-      check_inline_ends_line(s, start, after, l.end, l.number)
+      let inside = Inside::{ s, end: l.end, line: l.number, at: start, }
+      let inline = read_inline(inside, 1)
+      check_inline_ends_line(s, start, inside.at, l.end, l.number)
       Inline(inline)
     }
   }
@@ -25,15 +26,20 @@ fn read_multiline(
   opener : Line,
   at : Int32,
 ) -> String raise ParseError {
-  let value : Array[String] = []
-  while true {
+  let value = StringBuilder()
+  for first = true {
     guard lines.next() else {
       raise fail(MultilineNotClosedAtEnd, opener.number, at, at + 1)
     }
-    match read_value_line(lines.line, opener.depth + 1) {
-      Text(text) => value.push(text)
-      Close => break
+    let l = lines.line
+    if read_value_line(l, opener.depth + 1) is Close {
+      break
     }
+    if !first {
+      value.write_char('\n')
+    }
+    write_value_line(value, l, opener.depth + 1)
+    continue false
   }
-  value.join("\n")
+  value.to_string()
 }

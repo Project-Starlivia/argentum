@@ -2,109 +2,109 @@
 // objects, `{x: 1, y: 2}`.
 
 ///|
-/// Reads the value that starts at `s[start]`, which is `[` or `{`. `depth`
-/// says how deep it is nested: 1 for the outermost. Returns it, and the
-/// index after its closing bracket.
-fn read_inline(
-  s : StringView,
-  start : Int32,
-  end : Int32,
-  line : Int32,
-  depth : Int32,
-) -> (Inline, Int32) raise ParseError {
+/// A line with a value in brackets, and how far it has been read.
+priv struct Inside {
+  s : StringView
+  /// Where the content of the line ends.
+  end : Int32
+  /// The number of the line.
+  line : Int32
+  /// Where what is read next starts.
+  mut at : Int32
+}
+
+///|
+/// Reads the value that starts at `inside.at`, which is `[` or `{`, up to
+/// after its closing bracket. `depth` says how deep it is nested: 1 for the
+/// outermost.
+fn read_inline(inside : Inside, depth : Int32) -> Inline raise ParseError {
+  let { s, end, line, at: start, } = inside
   check_inline_depth(s, start, line, depth)
-  let first = skip_whitespace(s, start + 1, end)
+  inside.at = skip_whitespace(s, start + 1, end)
   if s[start] == '[' {
-    let (values, after) = read_inline_list(s, start, first, end, line, depth)
-    (List(values), after)
+    List(read_inline_list(inside, start, depth))
   } else {
-    let (pairs, after) = read_inline_objects(s, start, first, end, line, depth)
-    (Objects(pairs), after)
+    Objects(read_inline_objects(inside, start, depth))
   }
 }
 
 ///|
-/// Reads the values of the inline list that opens at `s[start]`, the first
-/// of which starts at `s[first]`. Returns them, and the index after the `]`.
+/// Reads the values of the inline list that opens at `start`, the first of
+/// which starts at `inside.at`, up to after the `]`.
 fn read_inline_list(
-  s : StringView,
+  inside : Inside,
   start : Int32,
-  first : Int32,
-  end : Int32,
-  line : Int32,
   depth : Int32,
-) -> (Array[Value], Int32) raise ParseError {
+) -> Array[Value] raise ParseError {
+  let { s, end, line, .. } = inside
   let values : Array[Value] = []
   // `[]`: right after the `[`, a `]` may come instead of a value.
-  if first < end && s[first] == ']' {
-    return (values, first + 1)
+  if inside.at < end && s[inside.at] == ']' {
+    inside.at += 1
+    return values
   }
-  for at = first {
-    let (value, after) = read_inline_value(s, at, end, line, depth, ']')
-    values.push(value)
-    match read_inline_next(s, start, after, end, line, ']') {
-      Another(next) => continue next
-      Closed(after) => break (values, after)
+  while true {
+    values.push(read_inline_value(inside, depth, ']'))
+    let next = read_inline_next(s, start, inside.at, end, line, ']')
+    inside.at = next.at
+    if next.closed {
+      break
     }
   }
+  values
 }
 
 ///|
-/// Reads the pairs of the inline objects that open at `s[start]`, the first
-/// of which starts at `s[first]`. Returns them, and the index after the `}`.
+/// Reads the pairs of the inline objects that open at `start`, the first of
+/// which starts at `inside.at`, up to after the `}`.
 fn read_inline_objects(
-  s : StringView,
+  inside : Inside,
   start : Int32,
-  first : Int32,
-  end : Int32,
-  line : Int32,
   depth : Int32,
-) -> (Array[InlinePair], Int32) raise ParseError {
+) -> Array[InlinePair] raise ParseError {
+  let { s, end, line, .. } = inside
   let pairs : Array[InlinePair] = []
   // `{}`: right after the `{`, a `}` may come instead of a pair.
-  if first < end && s[first] == '}' {
-    return (pairs, first + 1)
+  if inside.at < end && s[inside.at] == '}' {
+    inside.at += 1
+    return pairs
   }
-  for at = first {
-    let { text: name, ending, } = read_pair_name(s, at, end, line)
-    let after = match ending {
-      BangThen(after) => {
-        pairs.push({ name, value: Raw(Null), })
-        after
-      }
-      ValueAt(at) => {
-        let (value, after) = read_inline_value(s, at, end, line, depth, '}')
-        pairs.push({ name, value, })
-        after
-      }
+  while true {
+    let { text: name, ending, at, } = read_pair_name(s, inside.at, end, line)
+    inside.at = at
+    let value = match ending {
+      Bang => Raw(Null)
+      Value => read_inline_value(inside, depth, '}')
     }
-    match read_inline_next(s, start, after, end, line, '}') {
-      Another(next) => continue next
-      Closed(after) => break (pairs, after)
+    pairs.push({ name, value, })
+    let next = read_inline_next(s, start, inside.at, end, line, '}')
+    inside.at = next.at
+    if next.closed {
+      break
     }
   }
+  pairs
 }
 
 ///|
-/// Reads one value inside brackets, which starts at `s[at]`. `closer` is the
-/// bracket that ends what the value is in, `]` or `}`. Returns the value and
-/// the index after it.
+/// Reads one value inside brackets, which starts at `inside.at`, up to after
+/// it. `closer` is the bracket that ends what the value is in, `]` or `}`.
 fn read_inline_value(
-  s : StringView,
-  at : Int32,
-  end : Int32,
-  line : Int32,
+  inside : Inside,
   depth : Int32,
   closer : UInt16,
-) -> (Value, Int32) raise ParseError {
-  match inline_value_form(s, at, end, line, closer) {
-    Quoted(close) =>
-      (Raw(String(unescape(s, at + 1, close, line, true))), close + 1)
-    Inline => {
-      let (inline, after) = read_inline(s, at, end, line, depth + 1)
-      (Inline(inline), after)
+) -> Value raise ParseError {
+  let { s, end, line, at, } = inside
+  let { form, to, after, } = inline_value_form(s, at, end, line, closer)
+  match form {
+    Quoted => {
+      inside.at = after
+      Raw(String(unescape(s, at + 1, to, line, true)))
     }
-    Plain(to~, after~) =>
-      (Raw(read_plain(s.unsafe_view(start=at, end=to))), after)
+    Inline => Inline(read_inline(inside, depth + 1))
+    Plain => {
+      inside.at = after
+      Raw(read_plain(s.unsafe_view(start=at, end=to)))
+    }
   }
 }

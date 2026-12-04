@@ -1,18 +1,6 @@
 // A value: how it is written, on a line or inside brackets.
 
 ///|
-/// How a value on one line is written, and where it is.
-priv enum ValueForm {
-  /// `"…"`: the index of the closing `"`.
-  Quoted(Int32)
-  /// `[…]` or `{…}`
-  Inline
-  /// Anything else: where it ends, and the index after it. Inside brackets
-  /// the two differ by the whitespace before the `,` or the closing bracket.
-  Plain(to~ : Int32, after~ : Int32)
-}
-
-///|
 /// How the value of a line is written. All of them go to the end of the
 /// line, but the first.
 priv enum LineValueForm {
