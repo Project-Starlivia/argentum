@@ -4,9 +4,11 @@
 
 # About
 
-Argentum is a simple data format built to make structure easy to see.
+Argentum is a simple structured data format that can be written without stumbling over syntax, and is easy for programs to use.
 The file extension is `.ag`.
 
+> [!WARNING]
+> Argentum is in beta. Breaking changes may be made without notice.
 
 ## Sample
 
@@ -14,22 +16,34 @@ The file extension is `.ag`.
 # Aequo animo audi.
 titulus: Argentum me spectat
 auctoritas!
-notae: [argentum, argentum, fortasse argentum]
+notae: [argentum, argentum, [fortasse argentum]]
+cochlear: {materia: lignum, numerus: 1, argenteum: false}
 
 factum: "
-	Cochlearia ex argento fiunt.
-	Meum non est argenteum,
+	Cochlear meum non est argenteum,
 	sed cochlear ipsum errat.
 	"
-	fons: somnium
+	fons: C:\somnia\heri.ag
+	hora: 3:17
 
 factum: Glans argentea non exstat.
 	deinde: Quid ergo erat illud heri?
+		responsum: null
 	deinde: "Noli eam \"glandem\" vocare"
+
+testes:
+	- luna: {plena: true, irata: true}
+	- felis: Nihil vidit
+		fides: 0
+	# Noli quaerere cur.
+	- cochlear!
 
 agenda:
 	- A luna veniam petere
 	- Lac emere
+	- cras:
+		- Cochleari ignoscere
+		- Glandem reddere
 ```
 
 ## `{name}: {value}`

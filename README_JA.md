@@ -4,9 +4,11 @@
 
 # About
 
-Argentum は、構造の見通しに特化した、シンプルなデータ形式です。
+Argentum は、記法に引っかからずに書けて、プログラムから扱いやすい、シンプルな構造化データ形式です。
 拡張子は `.ag`。
 
+> [!WARNING]
+> Argentum はまだベータ版です。予告なく破壊的な変更が入ることがあります。
 
 ## Sample
 
@@ -14,22 +16,34 @@ Argentum は、構造の見通しに特化した、シンプルなデータ形�
 # Aequo animo audi.
 titulus: Argentum me spectat
 auctoritas!
-notae: [argentum, argentum, fortasse argentum]
+notae: [argentum, argentum, [fortasse argentum]]
+cochlear: {materia: lignum, numerus: 1, argenteum: false}
 
 factum: "
-	Cochlearia ex argento fiunt.
-	Meum non est argenteum,
+	Cochlear meum non est argenteum,
 	sed cochlear ipsum errat.
 	"
-	fons: somnium
+	fons: C:\somnia\heri.ag
+	hora: 3:17
 
 factum: Glans argentea non exstat.
 	deinde: Quid ergo erat illud heri?
+		responsum: null
 	deinde: "Noli eam \"glandem\" vocare"
+
+testes:
+	- luna: {plena: true, irata: true}
+	- felis: Nihil vidit
+		fides: 0
+	# Noli quaerere cur.
+	- cochlear!
 
 agenda:
 	- A luna veniam petere
 	- Lac emere
+	- cras:
+		- Cochleari ignoscere
+		- Glandem reddere
 ```
 
 ## `{name}: {value}`
