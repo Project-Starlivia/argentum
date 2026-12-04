@@ -4,13 +4,13 @@
 ///|
 /// The values that are written as a word. A value is never changed, so
 /// each of these is made once, and every `true` that is read is the same one.
-let true_value : Value = Raw(Boolean(true))
+let true_value : Value = Boolean(true)
 
 ///|
-let false_value : Value = Raw(Boolean(false))
+let false_value : Value = Boolean(false)
 
 ///|
-let null_value : Value = Raw(Null)
+let null_value : Value = Null
 
 ///|
 /// What a plain value is read as, by its whole text: `true` and `false` are
@@ -23,8 +23,8 @@ fn read_plain(text : StringView) -> Value {
     "null" => null_value
     _ =>
       match Number::parse(text) {
-        Some(number) => Raw(Number(number))
-        None => Raw(String(text.to_owned()))
+        Some(number) => Number(number)
+        None => String(text.to_owned())
       }
   }
 }
@@ -33,7 +33,7 @@ fn read_plain(text : StringView) -> Value {
 /// Whether a string, written plain, would be read as something that is not a
 /// string.
 fn is_typed(s : String) -> Bool {
-  !(read_plain(s) is Raw(String(_)))
+  !(read_plain(s) is String(_))
 }
 
 ///|

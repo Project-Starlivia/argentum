@@ -25,11 +25,10 @@ fn object_json(object : @argentum.Object) -> Json {
 ///|
 fn value_json(value : @argentum.Value) -> Json {
   match value {
-    Raw(String(string)) => { "kind": "string", "value": Json::string(string) }
-    Raw(Boolean(boolean)) =>
-      { "kind": "boolean", "value": Json::boolean(boolean) }
-    Raw(Number(number)) => number_json(number)
-    Raw(Null) => { "kind": "null" }
+    String(string) => { "kind": "string", "value": Json::string(string) }
+    Boolean(boolean) => { "kind": "boolean", "value": Json::boolean(boolean) }
+    Number(number) => number_json(number)
+    Null => { "kind": "null" }
     Objects(objects) => { "kind": "objects", "of": document_json(objects) }
   }
 }

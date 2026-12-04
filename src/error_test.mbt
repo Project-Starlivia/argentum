@@ -1009,7 +1009,7 @@ test "error: shown with the path of the file, and as one line" {
 ///|
 test "error: a tree that cannot be written says why" {
   let document : @argentum.Document = [
-    { name: Some("a"), value: Raw(Null), children: Some([]), },
+    { name: Some("a"), value: Null, children: Some([]), },
   ]
   try @argentum.stringify(document) catch {
     error => inspect(error, content="children with nothing in them")

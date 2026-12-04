@@ -34,16 +34,15 @@ fn read_object(json : Json) -> @argentum.Object raise BadTree {
 ///|
 fn read_value(json : Json) -> @argentum.Value raise BadTree {
   match json {
-    { "kind": String("string"), "value": String(string), .. } =>
-      Raw(String(string))
-    { "kind": String("boolean"), "value": True, .. } => Raw(Boolean(true))
-    { "kind": String("boolean"), "value": False, .. } => Raw(Boolean(false))
+    { "kind": String("string"), "value": String(string), .. } => String(string)
+    { "kind": String("boolean"), "value": True, .. } => Boolean(true)
+    { "kind": String("boolean"), "value": False, .. } => Boolean(false)
     { "kind": String("number"), "value": String(text), .. } =>
       match @argentum.Number::parse(text) {
-        Some(number) => Raw(Number(number))
+        Some(number) => Number(number)
         None => raise BadTree("not the text of a number: \{text}")
       }
-    { "kind": String("null"), .. } => Raw(Null)
+    { "kind": String("null"), .. } => Null
     { "kind": String("objects"), "of": objects, .. } =>
       Objects(read_document(objects))
     _ => raise BadTree("not a value")

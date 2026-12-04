@@ -2,17 +2,17 @@
 
 ///|
 fn text(value : String) -> @argentum.Value {
-  Raw(String(value))
+  String(value)
 }
 
 ///|
 fn number(value : Double) -> @argentum.Value {
-  Raw(Number(@argentum.Number::from_double(value).unwrap()))
+  Number(@argentum.Number::from_double(value).unwrap())
 }
 
 ///|
 fn written(value : String) -> @argentum.Value {
-  Raw(Number(@argentum.Number::parse(value).unwrap()))
+  Number(@argentum.Number::parse(value).unwrap())
 }
 
 ///|
@@ -30,7 +30,7 @@ fn line(name : String, value : @argentum.Value) -> @argentum.Object {
 ///|
 /// `name!`
 fn flag(name : String) -> @argentum.Object {
-  { name: Some(name), value: Raw(Null), children: None, }
+  { name: Some(name), value: Null, children: None, }
 }
 
 ///|
@@ -262,23 +262,23 @@ test "stringify: a string that would be read as another type is quoted" {
     line("d", text("-1.5e3")),
     line("e", text("True")),
     line("f", text("010")),
-    line("g", Raw(Boolean(true))),
+    line("g", Boolean(true)),
     line("h", number(1.5)),
     line(
       "i",
       objects([
         value_object(text("false")),
-        value_object(Raw(Boolean(false))),
+        value_object(Boolean(false)),
         value_object(text("0")),
         value_object(number(0)),
       ]),
     ),
     line("j", objects([line("k", text("null"))])),
     value_object(text("false")),
-    value_object(Raw(Boolean(false))),
+    value_object(Boolean(false)),
     value_object(text("0")),
     value_object(number(0)),
-    value_object(Raw(Null)),
+    value_object(Null),
   ]
   inspect(
     @argentum.stringify(document),
@@ -308,11 +308,11 @@ test "stringify: null with nothing nested is `name!`, and children are not the v
   let x = [one("x")]
   let document : @argentum.Document = [
     flag("a"),
-    { name: Some("b"), value: Raw(Null), children: Some(x), },
+    { name: Some("b"), value: Null, children: Some(x), },
     line("c", objects(x)),
     { name: Some("d"), value: text("v"), children: Some(x), },
     line("e", objects([flag("x")])),
-    line("f", objects([value_object(Raw(Null))])),
+    line("f", objects([value_object(Null)])),
   ]
   inspect(
     @argentum.stringify(document),

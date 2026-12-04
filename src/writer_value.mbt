@@ -1,21 +1,12 @@
-// Writing a raw value on a line.
+// Writing a value that is not objects on a line.
 
 ///|
-/// Writes a raw value as the value of a line at `depth`, without the final
-/// line break. `is_plain` says whether a one-line string reads back as
-/// itself without quotes where it is written.
-fn write_raw(
-  out : StringBuilder,
-  raw : RawValue,
-  depth : Int32,
-  is_plain : (String) -> Bool,
-) -> Unit raise WriteError {
-  match raw {
-    String(text) => write_string_value(out, text, depth, is_plain)
-    Boolean(flag) => out.write_string(if flag { "true" } else { "false" })
-    Null => out.write_string("null")
-    Number(number) => out.write_string(number.to_string())
-  }
+/// Writes a line with a value that is a word: `true`, `null`, a number.
+/// `head` is what comes before the value.
+fn write_word(out : StringBuilder, head : String, word : String) -> Unit {
+  out.write_string(head)
+  out.write_string(word)
+  out.write_char('\n')
 }
 
 ///|

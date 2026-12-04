@@ -26,7 +26,7 @@ fn write_inline(
     match object.name {
       Some(name) => {
         write_name(out, name, is_plain_pair_name)
-        if object.value is Raw(Null) {
+        if object.value is Null {
           out.write_char('!')
         } else {
           out.write_string(": ")
@@ -51,7 +51,7 @@ fn write_inline_value(
   is_plain : (String) -> Bool,
 ) -> Unit raise WriteError {
   match value {
-    Raw(String(text)) => {
+    String(text) => {
       check_string(text)
       if is_plain(text) {
         out.write_string(text)
@@ -59,9 +59,9 @@ fn write_inline_value(
         write_quoted(out, text)
       }
     }
-    Raw(Boolean(flag)) => out.write_string(if flag { "true" } else { "false" })
-    Raw(Null) => out.write_string("null")
-    Raw(Number(number)) => out.write_string(number.to_string())
+    Boolean(flag) => out.write_string(if flag { "true" } else { "false" })
+    Null => out.write_string("null")
+    Number(number) => out.write_string(number.to_string())
     Objects(objects) => write_inline(out, objects, depth + 1)
   }
 }
