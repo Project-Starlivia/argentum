@@ -32,21 +32,17 @@ pub(all) struct Object {
 /// The value of an object.
 #derive(Eq, Debug)
 pub(all) enum Value {
-  /// `a`, `1`, `true`, `null`, `"a b"`
-  Raw(RawValue)
+  /// `a`, `"a b"`
+  String(String)
+  /// `true`, `false`
+  Boolean(Bool)
+  /// `1`, `-0.5`, `1e3`
+  Number(Number)
+  /// `null`, and the value of `name!`
+  Null
   /// `[a, b]`, `{x: 1}`, or the lines nested in `name:`. `[]` and `{}` have
   /// no objects.
   Objects(Array[Object])
-}
-
-///|
-/// A value that is not made of other values.
-#derive(Eq, Debug)
-pub(all) enum RawValue {
-  String(String)
-  Boolean(Bool)
-  Number(Number)
-  Null
 }
 
 ///|

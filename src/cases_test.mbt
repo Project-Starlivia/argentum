@@ -136,11 +136,11 @@ fn object_json(object : @argentum.Object) -> Json {
 ///|
 fn value_json(value : @argentum.Value) -> Json {
   match value {
-    Raw(String(text)) => Json::string(text)
-    Raw(Boolean(flag)) => Json::boolean(flag)
-    Raw(Null) => Json::null()
-    Raw(Number(Double(number))) => Json::number(number)
-    Raw(Number(Text(text))) => { "number": Json::string(text) }
+    String(text) => Json::string(text)
+    Boolean(flag) => Json::boolean(flag)
+    Null => Json::null()
+    Number(Double(number)) => Json::number(number)
+    Number(Text(text)) => { "number": Json::string(text) }
     Objects(objects) => document_json(objects)
   }
 }

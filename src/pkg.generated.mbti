@@ -84,14 +84,6 @@ pub struct Position {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum RawValue {
-  String(String)
-  Boolean(Bool)
-  Number(Number)
-  Null
-}
-
-#derive(Eq, @debug.Debug)
 pub struct Span {
   start : Position
   end : Position
@@ -99,7 +91,10 @@ pub struct Span {
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Value {
-  Raw(RawValue)
+  String(String)
+  Boolean(Bool)
+  Number(Number)
+  Null
   Objects(Array[Object])
 }
 

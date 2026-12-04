@@ -3,7 +3,7 @@
 
 ///|
 fn number_one() -> @argentum.Value {
-  Raw(Number(@argentum.Number::from_double(1).unwrap()))
+  Number(@argentum.Number::from_double(1).unwrap())
 }
 
 ///|
@@ -22,7 +22,7 @@ test "parse: a list in brackets and nested are the same tree" {
       name: Some("l"),
       value: Objects([
         { name: None, value: number_one(), children: None, },
-        { name: None, value: Raw(String("a")), children: None, },
+        { name: None, value: String("a"), children: None, },
       ]),
       children: None,
     },
@@ -45,9 +45,9 @@ test "parse: an object in an inline list is read as after `- `" {
     {
       name: Some("l"),
       value: Objects([
-        { name: None, value: Raw(String("a")), children: None, },
+        { name: None, value: String("a"), children: None, },
         one("x"),
-        { name: Some("y"), value: Raw(Null), children: None, },
+        { name: Some("y"), value: Null, children: None, },
         { name: Some("z"), value: Objects([one("w")]), children: None, },
       ]),
       children: None,
@@ -65,7 +65,7 @@ test "parse: an object in an inline list is read as after `- `" {
 test "parse: null on the line with nested lines, and `name:` with nested lines" {
   let x = [one("x")]
   let null_and_children : @argentum.Document = [
-    { name: Some("a"), value: Raw(Null), children: Some(x), },
+    { name: Some("a"), value: Null, children: Some(x), },
   ]
   assert_eq(@argentum.parse("a: null\n\tx: 1"), null_and_children)
   let value_nested : @argentum.Document = [
@@ -86,9 +86,9 @@ test "parse: `name!` and `name: null` are the same" {
 test "parse: objects with and without a name follow each other, at any depth" {
   let lines : Array[@argentum.Object] = [
     one("a"),
-    { name: None, value: Raw(String("b")), children: None, },
+    { name: None, value: String("b"), children: None, },
     one("c"),
-    { name: Some("d"), value: Raw(Boolean(true)), children: None, },
+    { name: Some("d"), value: Boolean(true), children: None, },
   ]
   assert_eq(@argentum.parse("a: 1\n- b\n- c: 1\nd: true"), lines)
   let nested : @argentum.Document = [
@@ -103,12 +103,12 @@ test "parse: a quoted value is a string, and a plain one is read by its text" {
     { name: Some(name), value, children: None, }
   }
   let document : @argentum.Document = [
-    line("a", Raw(String("1"))),
+    line("a", String("1")),
     line("b", number_one()),
-    line("c", Raw(String("true"))),
-    line("d", Raw(Boolean(true))),
-    line("e", Raw(String("null"))),
-    line("f", Raw(String("yes"))),
+    line("c", String("true")),
+    line("d", Boolean(true)),
+    line("e", String("null")),
+    line("f", String("yes")),
   ]
   assert_eq(
     @argentum.parse("a: \"1\"\nb: 1\nc: \"true\"\nd: true\ne: \"null\"\nf: yes"),
