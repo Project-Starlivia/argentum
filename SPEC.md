@@ -15,11 +15,14 @@ A supplement to the [README](README.md). What the README already says is not rep
 
 - A document is the text of a `.ag` file. The file is UTF-8. Bytes that are not UTF-8 are rejected, never replaced with other characters.
 - Turning bytes into characters is outside Argentum. Everything below is about characters.
-- A leading U+FEFF (BOM) is ignored.
+- A U+FEFF (BOM) as the first character is ignored.
 - Line breaks are LF or CRLF. A line break inside a value is always LF. The final line break is optional.
 - "Whitespace" means space and tab. Trailing whitespace is ignored on every line.
-- Control characters other than tab and line breaks, and a CR without LF, cannot be written directly.
-  Write them as `\u{…}` inside quotes.
+- These cannot be written directly. Write them as `\u{…}` inside quotes.
+  - Control characters other than tab and line breaks: U+0000 to U+001F, and U+007F to U+009F.
+  - A CR without LF.
+  - U+FEFF anywhere but as the first character.
+  - U+FFFE and U+FFFF, which are not characters.
 - An empty document, or one with only comments, is valid. It has zero objects.
 
 ## Classifying lines
@@ -230,7 +233,7 @@ So are objects, as inline objects or nested.
 | Code | Error | Example |
 |---|---|---|
 | `after-bang` | Text after `name!` on its line | `closed! x` |
-| `bad-char` | A character that cannot be written directly | control characters, CR without LF |
+| `bad-char` | A character that cannot be written directly | control characters, CR without LF, U+FEFF after the first character |
 | `empty-list-object` | Nothing in a list object | a line with only `-` |
 | `indent-deep` | Indented too deep | two or more tabs deeper than the previous line; tabs on the first line |
 | `indent-limit` | More tabs than a line can have | a line with 129 tabs |

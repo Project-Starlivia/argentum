@@ -1,0 +1,2 @@
+a: "x\u{85}y"
+"b\u{FEFF}": "\u{FFFE}\u{FFFF}\u{9F}"

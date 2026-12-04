@@ -794,6 +794,14 @@ l:
 
 ```
 
+## 077-escape-unwritable
+
+```text
+a: "x\u{85}y"
+"b\u{FEFF}": "\u{FFFE}\u{FFFF}\u{9F}"
+
+```
+
 # invalid
 
 ## 001-control-char
@@ -1598,6 +1606,57 @@ a: "\u{12"
 
 ```text
 a: ["x" y ]
+
+```
+
+## 093-bad-char-c1-control
+
+```text
+a: xy
+
+```
+
+## 094-bad-char-c1-control-last
+
+```text
+a: 1
+b: 
+
+```
+
+## 095-bad-char-bom-in-value
+
+```text
+a: x[U+FEFF]
+
+```
+
+## 096-bad-char-bom-second-line
+
+```text
+a: 1
+[U+FEFF]b: 2
+
+```
+
+## 097-bad-char-bom-twice
+
+```text
+[U+FEFF][U+FEFF]a: 1
+
+```
+
+## 098-bad-char-not-a-character
+
+```text
+a: x￾
+
+```
+
+## 099-bad-char-not-a-character-ffff
+
+```text
+a: ￿
 
 ```
 
