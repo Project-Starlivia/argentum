@@ -1,9 +1,7 @@
 ///|
 /// Reads `source` and returns the result as JSON text, for the page to show.
 ///
-/// A document that is read:
-/// `{"document": [...], "written": "..."}`. `written` is what `stringify`
-/// writes for the tree; when it fails, `writeError` has the reason instead.
+/// A document that is read: `{"document": [...]}`.
 ///
 /// A document that is not: `{"error": {...}}`.
 ///
@@ -15,15 +13,7 @@ pub fn read(source : String) -> String {
     @argentum.ParseError(diagnostic) =>
       { "error": diagnostic_json(diagnostic, source) }
   } noraise {
-    document => {
-      let tree : Json = Json::array(document.map(root_json))
-      try @argentum.stringify(document) catch {
-        @argentum.WriteError(message) =>
-          { "document": tree, "writeError": Json::string(message) }
-      } noraise {
-        written => { "document": tree, "written": Json::string(written) }
-      }
-    }
+    document => { "document": Json::array(document.map(root_json)) }
   }
   result.stringify()
 }

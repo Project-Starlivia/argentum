@@ -2,7 +2,7 @@ import { indentWithTab } from "@codemirror/commands";
 import { indentUnit } from "@codemirror/language";
 import { type Diagnostic as Mark, lintGutter, setDiagnostics } from "@codemirror/lint";
 import { Compartment, EditorState } from "@codemirror/state";
-import { EditorView, highlightWhitespace, keymap } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import type { Diagnostic, Position } from "./argentum";
 
@@ -11,28 +11,27 @@ import type { Diagnostic, Position } from "./argentum";
 
 export function createEditor(
   parent: HTMLElement,
+  source: string,
   onChange: (source: string) => void,
 ) {
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const scheme = new Compartment();
-  // True while an example is being put in: `onChange` is not called then.
-  let loading = false;
   const view = new EditorView({
     parent,
+    doc: source,
     extensions: [
       basicSetup,
       scheme.of(EditorView.darkTheme.of(dark.matches)),
       // Only LF ends a line here, so the text is kept as it is: the CR of a
       // CRLF, a CR without LF and a U+FEFF stay, and are shown as marks.
       EditorState.lineSeparator.of("\n"),
-      // Indentation is tabs, and a space there is an error: show both.
+      // Indentation is tabs.
       EditorState.tabSize.of(4),
       indentUnit.of("\t"),
       keymap.of([indentWithTab]),
-      highlightWhitespace(),
       lintGutter(),
       EditorView.updateListener.of((update) => {
-        if (update.docChanged && !loading) onChange(update.state.doc.toString());
+        if (update.docChanged) onChange(update.state.doc.toString());
       }),
     ],
   });
@@ -53,14 +52,6 @@ export function createEditor(
   }
 
   return {
-    /** Puts `source` in the editor, without calling `onChange`. */
-    setSource(source: string) {
-      loading = true;
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: source },
-      });
-      loading = false;
-    },
     /** Marks the place of the error, or removes the mark. */
     mark(error: Diagnostic | null) {
       const marks: Mark[] = [];

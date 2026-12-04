@@ -4,14 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Argentum Playground</title>
+    <link rel="icon" type="image/svg+xml" href="../logo.svg" />
   </head>
   <body>
     <header>
       <h1>Argentum Playground</h1>
-      <label>
-        Example
-        <select id="examples"></select>
-      </label>
       <a href="https://github.com/Project-Starlivia/argentum">GitHub</a>
     </header>
     <main>
@@ -20,14 +17,8 @@
         <div id="error" aria-live="polite"></div>
       </section>
       <section id="result">
-        <nav role="tablist">
-          <button role="tab" id="tab-tree" aria-controls="tree" aria-selected="true">Tree</button>
-          <button role="tab" id="tab-json" aria-controls="json" aria-selected="false">JSON</button>
-          <button role="tab" id="tab-written" aria-controls="written" aria-selected="false">Written</button>
-        </nav>
-        <div id="tree" role="tabpanel" aria-labelledby="tab-tree"></div>
-        <div id="json" role="tabpanel" aria-labelledby="tab-json" hidden></div>
-        <div id="written" role="tabpanel" aria-labelledby="tab-written" hidden></div>
+        <h2>JSON</h2>
+        <pre id="json"></pre>
       </section>
     </main>
     <script type="module" src="./src/main.ts"></script>

@@ -5,7 +5,7 @@ export default defineConfig({
   // it from /<repository>/).
   base: "./",
   server: {
-    // The parser and the cases are read from outside this folder.
+    // The parser is read from outside this folder.
     fs: { allow: [".."] },
   },
 });

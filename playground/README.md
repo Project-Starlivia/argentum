@@ -1,6 +1,6 @@
 # Argentum Playground
 
-A page to try Argentum on: an editor, the error of the parser where it is, the tree, and what `stringify` writes for the tree.
+A page to try Argentum on: an editor, the error of the parser where it is, and the tree as JSON.
 
 It runs the MoonBit parser of this repository, built for JavaScript. `moonbit/` is the MoonBit package the page calls; `src/` is the page.
 
