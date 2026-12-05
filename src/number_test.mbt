@@ -118,3 +118,78 @@ test "number: shown as it is written in a file" {
   inspect(@argentum.Number::parse("1.50").unwrap(), content="1.5")
   inspect(@argentum.Number::parse("1e400").unwrap(), content="1e400")
 }
+
+///|
+test "number: at the two ends of what a Double holds" {
+  // Just above the largest.
+  inspect(held("1.7976931348623159e308"), content="Text 1.7976931348623159e308")
+  inspect(held("1.8e308"), content="Text 1.8e308")
+  inspect(held("5e308"), content="Text 5e308")
+  inspect(held("1e309"), content="Text 1e309")
+  inspect(held("0.1e310"), content="Text 0.1e310")
+  inspect(
+    held("17976931348623157e292"),
+    content="Double 1.7976931348623157e+308",
+  )
+  inspect(
+    held("0.00017976931348623157e312"),
+    content="Double 1.7976931348623157e+308",
+  )
+  // Around the smallest: no `Double` is between it and zero.
+  inspect(held("4.9e-324"), content="Text 4.9e-324")
+  inspect(held("1e-323"), content="Double 1e-323")
+  inspect(held("1e-324"), content="Text 1e-324")
+  inspect(held("3e-324"), content="Text 3e-324")
+  inspect(held("0.5e-323"), content="Double 5e-324")
+  inspect(held("50e-325"), content="Double 5e-324")
+  inspect(held("0.05e-323"), content="Text 0.05e-323")
+  inspect(
+    held("2.2250738585072014e-308"),
+    content="Double 2.2250738585072014e-308",
+  )
+  inspect(
+    held("2.225073858507201e-308"),
+    content="Double 2.225073858507201e-308",
+  )
+  inspect(
+    held("2.2250738585072011e-308"),
+    content="Text 2.2250738585072011e-308",
+  )
+  // Zero is zero with any exponent.
+  inspect(held("0e400"), content="Double 0")
+  inspect(held("0.000e-400"), content="Double 0")
+  inspect(held("0e99999999999999999999"), content="Double 0")
+}
+
+///|
+test "number: how many digits a Double holds" {
+  // 17 digits that a `Double` writes back, and 17 that it does not.
+  inspect(held("0.30000000000000004"), content="Double 0.30000000000000004")
+  inspect(held("0.30000000000000003"), content="Text 0.30000000000000003")
+  // The zeros at the two ends are not digits of the number.
+  inspect(held("100000000000000000000"), content="Double 100000000000000000000")
+  inspect(held("12345678901234567000"), content="Double 12345678901234567000")
+  inspect(
+    held("0.000000000000000000012345678901234567"),
+    content="Double 1.2345678901234567e-20",
+  )
+  inspect(
+    held("0.3000000000000000400000"),
+    content="Double 0.30000000000000004",
+  )
+  inspect(held("000.5"), content="not a number")
+  // 18 digits or more are never what a `Double` writes.
+  inspect(held("123456789012345678"), content="Text 123456789012345678")
+  inspect(
+    held("0.300000000000000040000001"),
+    content="Text 0.300000000000000040000001",
+  )
+  inspect(
+    held("1.00000000000000000000000001"),
+    content="Text 1.00000000000000000000000001",
+  )
+  inspect(
+    held("100000000000000000000000001"),
+    content="Text 100000000000000000000000001",
+  )
+}
