@@ -3,3 +3,6 @@ dist/
 
 # The MoonBit build, copied by `pnpm moon`
 src/bridge.js
+
+# The package as a file, written by `pnpm tarball`
+*.tgz

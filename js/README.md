@@ -1,10 +1,12 @@
 # Argentum for TypeScript
 
-The parser and the writer of [Argentum](../README.md), for JavaScript and
-TypeScript. The reading and the writing are done by the MoonBit library in
-`../src`, built for JavaScript.
+The parser and the writer of
+[Argentum](https://github.com/Project-Starlivia/argentum#readme), for
+JavaScript and TypeScript. The reading and the writing are done by the
+[MoonBit library](https://github.com/Project-Starlivia/argentum/tree/main/src),
+built for JavaScript.
 
-It is not published yet.
+It is an alpha, and it is not on npm yet.
 
 ```ts
 import { parse, stringify, renderError } from "@starlivia/argentum";
@@ -132,6 +134,7 @@ what is not an error. With the types kept, that does not happen.
 pnpm install
 pnpm test    # builds the MoonBit side, checks the types, runs the tests
 pnpm build   # writes dist/
+pnpm tarball # tests, builds, and writes the file a release has
 ```
 
 The tests read the cases in `../tests`, the same ones the MoonBit library
