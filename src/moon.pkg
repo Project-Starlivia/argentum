@@ -8,3 +8,7 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/x/fs",
 } for "test"
+
+options(
+  targets: { "scratch_js.mbt": [ "js" ], "scratch_nonjs.mbt": [ "not", "js" ] },
+)

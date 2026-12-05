@@ -47,9 +47,9 @@ fn unescape(
   if escape_or_quote(s, start, end) == end {
     return substring(s, start, end)
   }
-  let out = StringBuilder(capacity=end - start)
+  let out = scratch()
   write_unescaped(out, s, start, end, line, closing)
-  out.to_string()
+  scratch_string(out)
 }
 
 ///|
