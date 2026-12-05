@@ -1,86 +1,68 @@
-// What ../src/index.ts calls. A tree crosses to JavaScript and back as JSON
-// text: tree_json.mbt writes it and tree_read.mbt reads it.
-//
-// The JSON is the tree as it is. It is not a way to turn Argentum into JSON.
+// What ../src/index.ts calls. A tree crosses to JavaScript and back as values
+// of JavaScript: tree_js.mbt makes them and tree_read.mbt reads them.
 
 ///|
 /// Reads `source`.
 ///
-/// A document that is read: `{"document": [...]}`.
+/// A document that is read: `{ document: [...] }`.
 ///
-/// A document that is not: `{"error": {...}}`.
+/// A document that is not: `{ error: {...} }`.
 #export_name("parse")
-pub fn parse(source : String) -> String {
-  let result : Json = try @argentum.parse(source) catch {
+pub fn parse(source : String) -> JsValue {
+  let result = js_object()
+  try @argentum.parse(source) catch {
     @argentum.ParseError(diagnostic) =>
-      { "error": diagnostic_json(diagnostic, source) }
+      js_set(result, "error", diagnostic_js(diagnostic, source))
   } noraise {
-    document => { "document": document_json(document) }
+    document => js_set(result, "document", document_js(document))
   }
-  result.stringify()
+  result
 }
 
 ///|
-/// Writes the document that `tree` is, as JSON text.
+/// Writes the document that `tree` is.
 ///
-/// A document that is written: `{"text": "..."}`.
+/// A document that is written: `{ text: "..." }`.
 ///
-/// A document that is not: `{"error": "..."}`.
+/// A tree that no text reads back as: `{ error: "..." }`.
+///
+/// What is not a tree: `{ notTree: "..." }`.
 #export_name("stringify")
-pub fn stringify(tree : String) -> String {
-  let json = @json.parse(tree) catch { _ => return not_written("not JSON") }
-  let document = read_document(json) catch {
-    BadTree(message) => return not_written(message)
+pub fn stringify(tree : JsValue) -> JsValue {
+  let result = js_object()
+  let document = read_document(tree) catch {
+    BadTree(message) => {
+      js_set(result, "notTree", js_string(message))
+      return result
+    }
   }
-  let text = @argentum.stringify(document) catch {
-    @argentum.WriteError(message) => return not_written(message)
+  try @argentum.stringify(document) catch {
+    @argentum.WriteError(message) => js_set(result, "error", js_string(message))
+  } noraise {
+    text => js_set(result, "text", js_string(text))
   }
-  let result : Json = { "text": Json::string(text) }
-  result.stringify()
+  result
 }
 
 ///|
-fn not_written(message : String) -> String {
-  let result : Json = { "error": Json::string(message) }
-  result.stringify()
-}
-
-///|
-/// Reads the text of a number: `number_json`, or `null` if the text does not
-/// have the form of a number.
-#export_name("parseNumber")
-pub fn parse_number(text : String) -> String {
-  optional_number_json(@argentum.Number::parse(text)).stringify()
-}
-
-///|
-fn optional_number_json(number : @argentum.Number?) -> Json {
-  match number {
-    Some(number) => number_json(number)
-    None => Json::null()
-  }
-}
-
-///|
-fn diagnostic_json(diagnostic : @argentum.Diagnostic, source : String) -> Json {
+fn diagnostic_js(diagnostic : @argentum.Diagnostic, source : String) -> JsValue {
   let { code, span, message, help, } = diagnostic
-  {
-    "code": Json::string(code.to_string()),
-    "message": Json::string(message),
-    "help": match help {
-      Some(help) => Json::string(help)
-      None => Json::null()
-    },
-    "start": position_json(span.start),
-    "end": position_json(span.end),
-    "rendered": Json::string(diagnostic.render(source)),
+  let made = js_object()
+  js_set(made, "code", js_string(code.to_string()))
+  js_set(made, "message", js_string(message))
+  if help is Some(help) {
+    js_set(made, "help", js_string(help))
   }
+  js_set(made, "start", position_js(span.start))
+  js_set(made, "end", position_js(span.end))
+  js_set(made, "rendered", js_string(diagnostic.render(source)))
+  made
 }
 
 ///|
-fn position_json(position : @argentum.Position) -> Json {
-  {
-    "line": Json::number(position.line.to_double()),
-    "column": Json::number(position.column.to_double()),
-  }
+fn position_js(position : @argentum.Position) -> JsValue {
+  let made = js_object()
+  js_set(made, "line", js_number(position.line.to_double()))
+  js_set(made, "column", js_number(position.column.to_double()))
+  made
 }

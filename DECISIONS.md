@@ -844,6 +844,28 @@ was written, in a tree that keeps nothing else of it: the quotes of a string are
 kept either. Whether a tree that keeps the writing is made, and whether `exact` moves
 there, is [#85](https://github.com/Project-Starlivia/argentum/issues/85).
 
+## A tree crosses to JavaScript as values, not as JSON text
+
+2026-12-05
+
+The MoonBit side of the TypeScript package makes the objects of JavaScript itself,
+through `extern "js"` functions (`js/moonbit/js_value.mbt`), in the shape the package
+gives: `{ name, value, exact, children }`. `stringify` reads the same values back.
+Before, a tree was written as JSON text on one side and read on the other, both ways.
+
+**Why:** on the cases of `tests/valid` joined (78,000 characters), `parse` went from
+15.8 ms to 3.1 ms and `stringify` from 13.7 ms to 2.7 ms, and the built file from 503 KB
+to 352 KB, without the JSON package. An infinity and NaN cross as they are, so nothing
+in TypeScript knows how a number is spelled. mizchi/markdown.mbt builds its tree the
+same way.
+
+**Weighed and left out:** a second way in built for wasm-gc, as mizchi/markdown.mbt has
+(`./wasm`). It was built and measured: the same tree and the same text, 10% to 20%
+faster, 94 KB against 352 KB (47 KB against 57 KB with gzip). It needs Wasm GC and JS
+String Builtins where it runs, and two ways in to test and to publish. It is one line
+for each `extern "js"` function and a few in `moon.pkg`, so it can be added when a use
+asks for it.
+
 ## What these changed in the sections above
 
 2026-12-05

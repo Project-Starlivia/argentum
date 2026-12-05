@@ -2,15 +2,15 @@
 package "starlivia/argentum-js"
 
 // Values
-pub fn parse(String) -> String
+pub fn parse(String) -> JsValue
 
-pub fn parse_number(String) -> String
-
-pub fn stringify(String) -> String
+pub fn stringify(JsValue) -> JsValue
 
 // Errors
 
 // Types and methods
+#external
+pub type JsValue
 
 // Type aliases
 

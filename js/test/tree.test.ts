@@ -151,4 +151,17 @@ test("what is not a value is not written", () => {
   // @ts-expect-error a bigint is not a value
   const withBigint: AgDocument = [{ name: "a", value: 1n }];
   assert.throws(() => stringify(withBigint), TypeError);
+
+  const notTrees: unknown[] = [
+    "a: 1",
+    [["a", 1]],
+    [null],
+    [{ name: "a" }],
+    [{ name: 1, value: "x" }],
+    [{ name: "a", value: "x", children: null }],
+    [{ name: "a", value: { x: 1 } }],
+  ];
+  for (const notTree of notTrees) {
+    assert.throws(() => stringify(notTree as AgDocument), TypeError, JSON.stringify(notTree));
+  }
 });
