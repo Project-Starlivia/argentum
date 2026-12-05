@@ -1,4 +1,4 @@
-// A pair inside `{…}`: its name, and the `:` or `!` after it.
+// An object inside `{…}`: its name, and the `:` or `!` after it.
 
 ///|
 /// A name inside `{…}`, and what follows it. It is passed around as it is,
@@ -22,11 +22,11 @@ priv enum PairEnding {
 }
 
 ///|
-/// Reads the name of one pair inside `{…}`, which starts at `s[at]`, up to
-/// where its value starts. A pair with nothing in it is an error.
+/// Reads the name of one object inside `{…}`, which starts at `s[at]`, up to
+/// where its value starts. An object with nothing in it is an error.
 ///
 /// A name is written as on a line. A plain one ends at the first `:` that
-/// whitespace follows; without such a `:`, the pair is `name!`.
+/// whitespace follows; without such a `:`, the object is `name!`.
 fn read_pair_name(
   s : StringView,
   at : Int32,
@@ -39,7 +39,7 @@ fn read_pair_name(
   if s[at] == '"' {
     return read_quoted_pair_name(s, at, end, line)
   }
-  // Up to the `:` of the name, or to where the pair ends.
+  // Up to the `:` of the name, or to where the object ends.
   let (stop, colon) = for i = at {
     if i >= end || s[i] is (',' | '}') {
       break (i, false)

@@ -38,7 +38,7 @@ priv enum ErrorKind {
   InlineListTooDeep
   InlineObjectsTooDeep
   // nested-after-bang
-  LineBelowBang
+  LineNestedInBang
   // nested-none
   NothingNested(String)
   // no-space
@@ -149,7 +149,9 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
       (
         NotAnObject,
         "a list object inside `{`",
-        Some("inside `{`, every line has a name; open with `[` for a list"),
+        Some(
+          "inside `{`, every line has a name; open with `[` for objects without a name",
+        ),
       )
     InlineListNotClosed =>
       (
@@ -184,7 +186,7 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
     EmptyPair =>
       (
         InlineEmpty,
-        "empty pair in inline objects",
+        "empty object in inline objects",
         Some("write `name: value` or `name!` between the `,`"),
       )
     JunkInInlineList =>
@@ -215,16 +217,16 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
           "inline lists and inline objects can be nested at most \{MAX_NESTING} deep together",
         ),
       )
-    LineBelowBang =>
+    LineNestedInBang =>
       (
         NestedAfterBang,
-        "a line below `name!`",
-        Some("`name!` has nothing below it; write `name:` to put lines below"),
+        "a line nested in `name!`",
+        Some("nothing is nested in `name!`; write `name:` to nest lines in it"),
       )
     NothingNested(name) =>
       (
         NestedNone,
-        "`\{name}:` has nothing below it",
+        "nothing is nested in `\{name}:`",
         Some("write `\{name}!` if there is nothing"),
       )
     NoSpaceAfterColon =>

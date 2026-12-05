@@ -16,7 +16,7 @@ test "parse: objects in brackets and nested are the same tree" {
 }
 
 ///|
-test "parse: a list in brackets and nested are the same tree" {
+test "parse: objects without a name, in brackets and nested, are the same tree" {
   let l : @argentum.Document = [
     {
       name: Some("l"),
