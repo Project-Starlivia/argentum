@@ -179,3 +179,5 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 | In `[…]`, `name: value` is an object | `[color: blue]` is `- color: blue`; for the string, write `["color: blue"]` |
 
 Details: [SPEC.md](SPEC.md).
+
+The library for MoonBit: [src/README.mbt.md](src/README.mbt.md).
