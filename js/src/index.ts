@@ -1,87 +1,22 @@
 // Argentum for TypeScript. The reading and the writing are the MoonBit ones:
 // ../moonbit/bridge.mbt says what `bridge` gives and takes.
 //
-// The types are the ones of ../../src/types.mbt, with `Ag` in front. A
-// string, a boolean and null are the values of JavaScript.
+// The types are the ones of ../../src/types.mbt, with `Ag` in front, but for a
+// number: a value is a value of JavaScript, and what a `number` does not hold
+// is beside it, in `exact`.
 import * as bridge from "./bridge.js";
-
-// ---------------------------------------------------------------- numbers
-
-let newNumber: (text: string, double: boolean) => AgNumber;
-
-/**
- * A number. Make one with `AgNumber.parse` or `AgNumber.fromNumber`.
- *
- * A `number` of JavaScript cannot hold every number that can be written, so
- * a number keeps its text.
- */
-export class AgNumber {
-  readonly #text: string;
-  readonly #double: boolean;
-
-  private constructor(text: string, double: boolean) {
-    this.#text = text;
-    this.#double = double;
-  }
-
-  static {
-    newNumber = (text, double) => new AgNumber(text, double);
-  }
-
-  /**
-   * Reads the text of a number: `0`, `-1`, `1.5`, `1e3`, and `inf`, `-inf`,
-   * `nan`. `undefined` if the text does not have the form of a number.
-   */
-  static parse(text: string): AgNumber | undefined {
-    return numberFromWire(JSON.parse(bridge.parseNumber(text)));
-  }
-
-  /** A `number` as a number. Infinity is `inf`, and NaN is `nan`. */
-  static fromNumber(value: number): AgNumber {
-    return numberFromWire(JSON.parse(bridge.numberFromDouble(value)))!;
-  }
-
-  /**
-   * The number, when a `number` holds it: when the `number`, written back, is
-   * the same number. Otherwise `undefined`.
-   */
-  get number(): number | undefined {
-    return this.#double ? this.toNumber() : undefined;
-  }
-
-  /**
-   * The number as a `number`. For a number a `number` cannot hold, it is the
-   * nearest one: an infinity when the number is too large.
-   */
-  toNumber(): number {
-    switch (this.#text) {
-      case "inf":
-        return Infinity;
-      case "-inf":
-        return -Infinity;
-      case "nan":
-        return NaN;
-      default:
-        return Number(this.#text);
-    }
-  }
-
-  /** The number as it is written in a file. */
-  toString(): string {
-    return this.#text;
-  }
-}
 
 // ---------------------------------------------------------------- the tree
 
-/** A value that is not made of other values. */
-export type AgRawValue = string | boolean | AgNumber | null;
-
 /**
- * The value of an object: a raw value, or objects. `[a, b]`, `{x: 1}` and the
- * lines nested in `name:` are objects.
+ * The value of an object. `[a, b]`, `{x: 1}` and the lines nested in `name:`
+ * are objects.
+ *
+ * A number is a `number` of JavaScript: `inf` is `Infinity`, and `nan` is
+ * `NaN`. A number that a `number` does not hold is the nearest one, and the
+ * object has what was written in `exact`.
  */
-export type AgValue = AgRawValue | AgObject[];
+export type AgValue = string | boolean | number | null | AgObject[];
 
 /** An object: `name: value`, `name:`, `name!`, or `- value`. */
 export interface AgObject {
@@ -92,12 +27,23 @@ export interface AgObject {
   name?: string;
   /** What is written on the line. For `name:`, the lines nested in it. */
   value: AgValue;
+  /**
+   * The text of the number, when `value` is a number that a `number` does not
+   * hold: `9007199254740993`, `0.1000000000000000000001`, `1e400`. `value` is
+   * then the nearest `number`.
+   *
+   * `stringify` writes `exact` when it is the text of a number and `value` is
+   * the nearest `number` to it. Otherwise it writes `value`: after
+   * `object.value = 5`, an `exact` that is left there is not looked at.
+   */
+  exact?: string;
   /** The lines nested in a line that has its value on it. */
   children?: AgObject[];
 }
 
 /** What a document holds: its objects, in order. */
 export type AgDocument = AgObject[];
+
 // ---------------------------------------------------------------- errors
 
 /** The kinds of error. They are the codes of the Errors table in SPEC.md. */
@@ -216,42 +162,71 @@ type WireDiagnostic = {
   rendered: string;
 };
 
-function numberFromWire(wire: WireNumber | null): AgNumber | undefined {
-  return wire === null ? undefined : newNumber(wire.value, wire.double);
-}
-
-function valueFromWire(wire: WireValue): AgValue {
-  switch (wire.kind) {
-    case "string":
-    case "boolean":
-      return wire.value;
-    case "number":
-      return newNumber(wire.value, wire.double);
-    case "null":
-      return null;
-    case "objects":
-      return wire.of.map(objectFromWire);
+/** The `number` that is nearest to the number `text` is the text of. */
+function numberOfText(text: string): number {
+  switch (text) {
+    case "inf":
+      return Infinity;
+    case "-inf":
+      return -Infinity;
+    case "nan":
+      return NaN;
+    default:
+      return Number(text);
   }
 }
 
+/** A `number` as it is written in a file. */
+function textOfNumber(value: number): string {
+  if (Number.isNaN(value)) return "nan";
+  if (value === Infinity) return "inf";
+  if (value === -Infinity) return "-inf";
+  return String(value);
+}
+
+/** The text to write for a number: `exact`, when `value` is the nearest `number` to it. */
+function textToWrite(value: number, exact: unknown): string {
+  if (typeof exact === "string") {
+    const read: WireNumber | null = JSON.parse(bridge.parseNumber(exact));
+    if (read !== null && Object.is(numberOfText(read.value), value)) return read.value;
+  }
+  return textOfNumber(value);
+}
+
 function objectFromWire(wire: WireObject): AgObject {
-  const value = valueFromWire(wire.value);
-  const object: AgObject = wire.name === null ? { value } : { name: wire.name, value };
+  // The value is set below, after the name: an object is printed in that order.
+  const object = (wire.name === null ? {} : { name: wire.name }) as AgObject;
+  const value = wire.value;
+  switch (value.kind) {
+    case "string":
+    case "boolean":
+      object.value = value.value;
+      break;
+    case "number":
+      object.value = numberOfText(value.value);
+      if (!value.double) object.exact = value.value;
+      break;
+    case "null":
+      object.value = null;
+      break;
+    case "objects":
+      object.value = value.of.map(objectFromWire);
+      break;
+  }
   if (wire.children !== null) object.children = wire.children.map(objectFromWire);
   return object;
 }
 
-function valueToWire(value: AgValue): WireValue {
+function valueToWire(object: AgObject): WireValue {
+  const value = object.value;
   if (value === null) return { kind: "null" };
   if (typeof value === "string") return { kind: "string", value };
   if (typeof value === "boolean") return { kind: "boolean", value };
-  if (value instanceof AgNumber) {
-    return { kind: "number", value: value.toString(), double: value.number !== undefined };
+  if (typeof value === "number") {
+    // `double` is not read on the way back: the text says it.
+    return { kind: "number", value: textToWrite(value, object.exact), double: true };
   }
   if (Array.isArray(value)) return { kind: "objects", of: objectsToWire(value) };
-  if (typeof value === "number") {
-    throw new TypeError("a number of JavaScript is not a value: make one with AgNumber.fromNumber");
-  }
   throw new TypeError("not a value");
 }
 
@@ -266,7 +241,7 @@ function objectToWire(object: AgObject): WireObject {
   }
   return {
     name: object.name ?? null,
-    value: valueToWire(object.value),
+    value: valueToWire(object),
     children: object.children === undefined ? null : objectsToWire(object.children),
   };
 }

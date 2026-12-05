@@ -797,6 +797,53 @@ back as a string, and one a `Double` holds would be read back as that `Double`. 
   has. An integer could be taken without a check, but there would be two ways to write
   every other value.
 
+## In TypeScript a number is a `number`, with what was written beside it
+
+2026-12-05
+
+```ts
+type AgValue = string | boolean | number | null | AgObject[];
+
+{ name: "port", value: 8080 }
+{ name: "id", value: 9007199254740992, exact: "9007199254740993" }
+```
+
+`value` is always a `number` of JavaScript. For a number it does not hold, `value` is
+the nearest one and the object has the text in `exact`. `AgNumber` is removed.
+
+`stringify` writes `exact` when it is the text of a number and `value` is the nearest
+`number` to it, and `value` otherwise. So a file that is read and written keeps its
+numbers, and an `exact` left behind after `object.value = 5` is not looked at.
+
+This is the one place where the TypeScript tree is not the MoonBit one. "A number is a
+`Double`, or its text when a `Double` cannot hold it" turned this shape down for
+MoonBit, and still holds there.
+
+**Why:** to read a number as a number. Nearly every library of JavaScript gives a
+`number` and rounds (`JSON.parse`, kdljs, jsonc-parser, momoa, the floats of smol-toml).
+The two reasons against a value with its text weigh less here: there is no `==` on a
+tree in TypeScript, so nothing has to choose which one to compare, and when the two
+disagree `value` is taken, as yaml does with its `source`.
+
+**Considered instead:**
+
+- `number | { number: "…" }`, as the MoonBit `Number` is. `value` is then an object
+  now and then, and what reads a number has to say what it does with it.
+- Every number wrapped, `{ type: "double", value: 8080 }`, or the `AgNumber` class
+  that was there, as lossless-json has. A plain number takes two steps to read.
+- Rounding, with nothing beside it. A file read and written would change.
+- `bigint`. As in MoonBit, it holds one of the three kinds of number only.
+
+**What others do:** yaml (`source`), @bgotink/kdl (`representation`) and
+toml-eslint-parser (`number`) hold a `number` with its text beside it, on every value:
+they keep how a thing was written, which Argentum does not. No tree of data that was
+looked at holds the text only where it is needed.
+
+**Not settled:** the name `exact`, and whether it stays. It is one piece of how a file
+was written, in a tree that keeps nothing else of it: the quotes of a string are not
+kept either. Whether a tree that keeps the writing is made, and whether `exact` moves
+there, is [#85](https://github.com/Project-Starlivia/argentum/issues/85).
+
 ## What these changed in the sections above
 
 2026-12-05

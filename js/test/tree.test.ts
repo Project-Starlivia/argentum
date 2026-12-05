@@ -1,10 +1,8 @@
 // What is expected here is written by hand, from SPEC.md.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AgNumber, AgParseError, AgWriteError, parse, stringify } from "../src/index.ts";
+import { AgParseError, AgWriteError, parse, stringify } from "../src/index.ts";
 import type { AgDocument } from "../src/index.ts";
-
-const one = AgNumber.parse("1")!;
 
 test("a document is its objects, in order", () => {
   assert.deepEqual(parse("title: Argentum\nready: true\nowner!\n- a\n"), [
@@ -16,11 +14,11 @@ test("a document is its objects, in order", () => {
 });
 
 test("a value in brackets and nested lines are the same tree", () => {
-  const pos = [{ name: "pos", value: [{ name: "x", value: one }] }];
+  const pos = [{ name: "pos", value: [{ name: "x", value: 1 }] }];
   assert.deepEqual(parse("pos: {x: 1}\n"), pos);
   assert.deepEqual(parse("pos:\n\tx: 1\n"), pos);
 
-  const tags = [{ name: "tags", value: [{ value: "red" }, { name: "n", value: one }] }];
+  const tags = [{ name: "tags", value: [{ value: "red" }, { name: "n", value: 1 }] }];
   assert.deepEqual(parse("tags: [red, n: 1]\n"), tags);
   assert.deepEqual(parse("tags:\n\t- red\n\t- n: 1\n"), tags);
 });
@@ -31,46 +29,70 @@ test("the `- ` before a name changes nothing", () => {
 
 test("the lines nested in a line that has a value are its children", () => {
   assert.deepEqual(parse("item: apple\n\tcount: 1\n\t- a\n"), [
-    { name: "item", value: "apple", children: [{ name: "count", value: one }, { value: "a" }] },
+    { name: "item", value: "apple", children: [{ name: "count", value: 1 }, { value: "a" }] },
   ]);
 });
 
-test("a number that a number of JavaScript holds", () => {
-  const n = parse("n: 1e3\n")[0].value;
-  assert.ok(n instanceof AgNumber);
-  assert.equal(n.number, 1000);
-  assert.equal(n.toNumber(), 1000);
-  assert.equal(n.toString(), "1000");
+test("a number is a number of JavaScript", () => {
+  const object = parse("n: 1e3\n")[0];
+  assert.equal(object.exact, undefined);
+  assert.deepEqual(object, { name: "n", value: 1000 });
+  assert.deepEqual(
+    parse("a: inf\nb: -inf\n").map((one) => one.value),
+    [Infinity, -Infinity],
+  );
+  assert.ok(Number.isNaN(parse("a: nan\n")[0].value));
 });
 
-test("a number that a number of JavaScript does not hold keeps its text", () => {
-  const id = parse("id: 9007199254740993\n")[0].value;
-  assert.ok(id instanceof AgNumber);
-  assert.equal(id.number, undefined);
-  assert.equal(id.toNumber(), 9007199254740992);
-  assert.equal(id.toString(), "9007199254740993");
-  assert.equal(BigInt(id.toString()), 9007199254740993n);
-
-  const huge = parse("huge: 1e400\n")[0].value;
-  assert.ok(huge instanceof AgNumber);
-  assert.equal(huge.number, undefined);
-  assert.equal(huge.toNumber(), Infinity);
+test("a number that a number of JavaScript does not hold is the nearest one, with what was written beside it", () => {
+  assert.deepEqual(parse("id: 9007199254740993\n"), [
+    { name: "id", value: 9007199254740992, exact: "9007199254740993" },
+  ]);
+  assert.deepEqual(parse("f: 0.1000000000000000000001\nhuge: 1e400\n"), [
+    { name: "f", value: 0.1, exact: "0.1000000000000000000001" },
+    { name: "huge", value: Infinity, exact: "1e400" },
+  ]);
+  assert.deepEqual(parse("ids: [1, 9007199254740993]\n")[0].value, [
+    { value: 1 },
+    { value: 9007199254740992, exact: "9007199254740993" },
+  ]);
 });
 
-test("a number is made from its text or from a number of JavaScript", () => {
-  assert.equal(AgNumber.parse("1.5")?.number, 1.5);
-  assert.equal(AgNumber.parse("9007199254740993")?.number, undefined);
-  assert.equal(AgNumber.parse("0x10"), undefined);
-  assert.equal(AgNumber.parse("abc"), undefined);
-  assert.equal(AgNumber.fromNumber(42).toString(), "42");
-  assert.equal(AgNumber.fromNumber(0.1).number, 0.1);
-  assert.equal(AgNumber.fromNumber(Infinity).toString(), "inf");
-  assert.equal(AgNumber.fromNumber(-Infinity).toString(), "-inf");
-  assert.equal(AgNumber.fromNumber(NaN).toString(), "nan");
-  assert.equal(AgNumber.parse("inf")?.number, Infinity);
-  assert.equal(AgNumber.parse("-inf")?.number, -Infinity);
-  assert.ok(Number.isNaN(AgNumber.parse("nan")?.number));
-  assert.equal(AgNumber.parse("Infinity"), undefined);
+test("a number is written", () => {
+  const document: AgDocument = [
+    { name: "a", value: 8080 },
+    { name: "b", value: 0.1 },
+    { name: "c", value: Infinity },
+    { name: "d", value: -Infinity },
+    { name: "e", value: NaN },
+    { name: "f", value: -1.5 },
+    { name: "g", value: 1e21 },
+    { name: "h", value: 1e-7 },
+    { name: "i", value: 5e-324 },
+    { name: "j", value: 1.7976931348623157e308 },
+  ];
+  const text = stringify(document);
+  assert.ok(text.startsWith("a: 8080\nb: 0.1\nc: inf\nd: -inf\ne: nan\nf: -1.5\n"));
+  assert.deepEqual(parse(text), document);
+});
+
+test("what was written is written back, when the value is still the nearest number to it", () => {
+  const text = "id: 9007199254740993\nf: 0.1000000000000000000001\nhuge: 1e400\n";
+  assert.equal(stringify(parse(text)), text);
+  assert.equal(
+    stringify([{ name: "id", value: 9007199254740992, exact: "9007199254740993" }]),
+    "id: 9007199254740993\n",
+  );
+});
+
+test("what was written is not looked at, when the value is another number or it is not the text of a number", () => {
+  const [object] = parse("id: 9007199254740993\n");
+  object.value = 5;
+  assert.equal(stringify([object]), "id: 5\n");
+
+  assert.equal(stringify([{ name: "a", value: 1, exact: "abc" }]), "a: 1\n");
+  assert.equal(stringify([{ name: "a", value: "x", exact: "1" }]), "a: x\n");
+  assert.equal(stringify([{ name: "a", value: 1, exact: "1.0" }]), "a: 1\n");
 });
 
 test("a file that is not read throws an error that says where", () => {
@@ -94,7 +116,7 @@ test("a document is written", () => {
   const document: AgDocument = [
     { name: "title", value: "Argentum" },
     { name: "owner", value: null },
-    { name: "pos", value: [{ name: "x", value: one }] },
+    { name: "pos", value: [{ name: "x", value: 1 }] },
     { name: "tags", value: [{ value: "red" }, { value: true }] },
     { name: "item", value: "apple", children: [{ value: "a" }, { name: "b", value: "c" }] },
     { value: "last" },
@@ -126,7 +148,7 @@ test("a tree that no text reads back as is not written", () => {
 });
 
 test("what is not a value is not written", () => {
-  // @ts-expect-error a number of JavaScript is not a value
-  const withNumber: AgDocument = [{ name: "a", value: 1 }];
-  assert.throws(() => stringify(withNumber), TypeError);
+  // @ts-expect-error a bigint is not a value
+  const withBigint: AgDocument = [{ name: "a", value: 1n }];
+  assert.throws(() => stringify(withBigint), TypeError);
 });

@@ -54,13 +54,6 @@ pub fn parse_number(text : String) -> String {
 }
 
 ///|
-/// A `Double` as a number: `number_json`.
-#export_name("numberFromDouble")
-pub fn number_from_double(value : Double) -> String {
-  number_json(Double(value)).stringify()
-}
-
-///|
 fn optional_number_json(number : @argentum.Number?) -> Json {
   match number {
     Some(number) => number_json(number)

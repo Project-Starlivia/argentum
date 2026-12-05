@@ -7,7 +7,7 @@ TypeScript. The reading and the writing are done by the MoonBit library in
 It is not published yet.
 
 ```ts
-import { parse, stringify, AgNumber, AgParseError } from "@starlivia/argentum";
+import { parse, stringify, AgParseError } from "@starlivia/argentum";
 
 const document = parse("title: Argentum\npos: {x: 1, y: 2}\n- red\n");
 // [
@@ -21,7 +21,8 @@ stringify(document); // the same text
 
 ## The tree
 
-The types are the ones of the MoonBit library, with `Ag` in front.
+The types are the ones of the MoonBit library, with `Ag` in front, but for a
+number.
 
 ```ts
 type AgDocument = AgObject[];
@@ -29,10 +30,11 @@ type AgDocument = AgObject[];
 interface AgObject {
   name?: string; // not there for `- value`
   value: AgValue;
+  exact?: string; // what was written, for a number that `value` does not hold
   children?: AgObject[];
 }
 
-type AgValue = string | boolean | AgNumber | null | AgObject[];
+type AgValue = string | boolean | number | null | AgObject[];
 ```
 
 - A document is its objects, in the order they are written. A name may be
@@ -42,17 +44,26 @@ type AgValue = string | boolean | AgNumber | null | AgObject[];
 - The lines nested in `name: value` are its `children`. The lines nested in
   `name:` are its `value`.
 
-A string, a boolean and null are the values of JavaScript. A number is an
-`AgNumber`:
+A string, a boolean, a number and null are the values of JavaScript. `inf` is
+`Infinity`, and `nan` is `NaN`.
+
+A number that a `number` of JavaScript does not hold is the nearest one, and
+the object has what was written in `exact`:
 
 ```ts
-const id = parse("id: 9007199254740993\n")[0].value;
-if (id instanceof AgNumber) {
-  id.number; // undefined: a number of JavaScript does not hold it
-  id.toNumber(); // 9007199254740992, the nearest one
-  id.toString(); // "9007199254740993"
-}
+parse("port: 8080\nid: 9007199254740993\n");
+// [
+//   { name: "port", value: 8080 },
+//   { name: "id", value: 9007199254740992, exact: "9007199254740993" },
+// ]
 ```
+
+`stringify` writes `exact` when `value` is still the nearest `number` to it,
+so a file that is read and written keeps its numbers. After `object.value = 5`
+it writes `5`: an `exact` that is left there is not looked at.
+
+This is the one place where the tree is not the MoonBit one, which holds such
+a number as its text only.
 
 `stringify` writes a value that is objects in brackets when the line is at
 most 80 long, and on nested lines otherwise.

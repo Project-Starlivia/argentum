@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { AgNumber, AgParseError, parse, stringify } from "../src/index.ts";
-import type { AgDocument, AgObject, AgValue } from "../src/index.ts";
+import { AgParseError, parse, stringify } from "../src/index.ts";
+import type { AgDocument, AgObject } from "../src/index.ts";
 
 const cases = join(import.meta.dirname, "../../tests");
 
@@ -25,16 +25,19 @@ function documentJson(document: AgDocument): unknown {
 function objectJson(object: AgObject): unknown {
   const json: Record<string, unknown> = {};
   if (object.name !== undefined) json.name = object.name;
-  json.value = valueJson(object.value);
+  json.value = valueJson(object);
   if (object.children !== undefined) json.children = documentJson(object.children);
   return json;
 }
 
-function valueJson(value: AgValue): unknown {
-  if (value instanceof AgNumber) {
-    // JSON holds neither an infinity nor NaN.
-    const number = value.number;
-    return number !== undefined && Number.isFinite(number) ? number : { number: value.toString() };
+function valueJson(object: AgObject): unknown {
+  const value = object.value;
+  if (typeof value === "number") {
+    // JSON holds neither an infinity nor NaN, nor a number that was rounded.
+    if (object.exact !== undefined) return { number: object.exact };
+    if (Number.isNaN(value)) return { number: "nan" };
+    if (!Number.isFinite(value)) return { number: value > 0 ? "inf" : "-inf" };
+    return value;
   }
   if (Array.isArray(value)) return documentJson(value);
   return value;

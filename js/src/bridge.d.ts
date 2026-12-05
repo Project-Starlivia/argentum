@@ -3,4 +3,3 @@
 export function parse(source: string): string;
 export function stringify(tree: string): string;
 export function parseNumber(text: string): string;
-export function numberFromDouble(value: number): string;
