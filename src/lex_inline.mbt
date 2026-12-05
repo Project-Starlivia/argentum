@@ -15,7 +15,7 @@ fn has_bracket_or_comma(s : String) -> Bool {
 
 ///|
 /// The index of the first `,` or `closer` at or after `from`, or `end`:
-/// where a value or a pair inside brackets ends.
+/// where a value or an object inside brackets ends.
 fn inline_value_end(
   s : StringView,
   from : Int32,
@@ -169,19 +169,19 @@ fn inline_value_form(
 }
 
 ///|
-/// What comes after a value or a pair inside brackets. It is passed around
+/// What comes after a value or an object inside brackets. It is passed around
 /// as it is, without being kept anywhere else.
 #valtype
 priv struct InlineNext {
   /// Whether it is the closing bracket. If not, it is a `,`.
   closed : Bool
   /// After the closing bracket, the index after it. After a `,`, where the
-  /// next value or pair starts.
+  /// next value or object starts.
   at : Int32
 }
 
 ///|
-/// Reads what comes after the value or the pair that ends before
+/// Reads what comes after the value or the object that ends before
 /// `s[after]`, inside the brackets that open at `s[start]` and close with
 /// `closer`. Anything but `,` or the closing bracket is an error.
 fn read_inline_next(

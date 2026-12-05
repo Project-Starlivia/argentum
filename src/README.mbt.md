@@ -82,12 +82,12 @@ test "a value and children" {
     #|	host: localhost
     #|
   let document = @argentum.parse(text)
-  // `user: alice` has its value on the line, and the line below is a child.
+  // `user: alice` has its value on the line, and the line nested in it is a child.
   assert_true(
     document[0]
     is { name: Some("user"), value: String("alice"), children: Some([_]), },
   )
-  // The lines below `server:` are its value.
+  // The lines nested in `server:` are its value.
   assert_true(
     document[1]
     is { name: Some("server"), value: Objects([_]), children: None, },
