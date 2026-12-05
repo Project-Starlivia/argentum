@@ -41,7 +41,13 @@ test('a plain value is read by its whole text', () => {
   assert.equal(kinds('true'), 'constant.language.boolean');
   assert.equal(kinds('null'), 'constant.language.null');
   assert.equal(kinds('-0.5E-2'), 'constant.numeric');
-  for (const text of ['True', '010', '+1', '.5', '1.', '1 2', '12:30', 'nulls']) {
+  for (const text of ['inf', '-inf', 'nan']) {
+    assert.equal(kinds(text), 'constant.numeric', text);
+  }
+  for (const text of [
+    'True', '010', '+1', '.5', '1.', '1 2', '12:30', 'nulls',
+    'Inf', '+inf', '-nan', 'NaN', 'Infinity', 'infx',
+  ]) {
     assert.equal(kinds(text), 'string.unquoted', text);
   }
 });

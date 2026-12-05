@@ -140,3 +140,78 @@ f!
     value: (number))
   (object
     name: (name)))
+
+================================================================================
+Infinities and the value that is not a number
+================================================================================
+
+a: inf
+b: -inf
+c: nan
+d: [inf, -inf, nan]
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (number))
+  (object
+    name: (name)
+    value: (inline_list
+      (number)
+      (number)
+      (number))))
+
+================================================================================
+Not read as an infinity
+================================================================================
+
+a: Inf
+b: +inf
+c: -nan
+d: NaN
+e: Infinity
+f: inf inity
+g: infx
+h: - inf
+i: [Inf, -nan]
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (string))
+  (object
+    name: (name)
+    value: (inline_list
+      (string)
+      (string))))

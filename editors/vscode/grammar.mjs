@@ -56,7 +56,8 @@ const PLAIN_AFTER_DASH = `(?!["\\[{])${PLAIN}`;
 // either.
 const PLAIN_IN_PAIR = `[^ \\t\\r\\n,\\[\\]{}"][^ \\t\\r\\n,\\[\\]{}]*?`;
 
-const NUMBER = '-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?';
+const NUMBER =
+  '(?:-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|-?inf|nan)';
 
 const scope = name => ({ name: `${name}.argentum` });
 
