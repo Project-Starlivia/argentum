@@ -1,10 +1,5 @@
 [
   {
-    "type": "boolean",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "bracket_list",
     "named": true,
     "fields": {},
@@ -183,11 +178,6 @@
         }
       ]
     }
-  },
-  {
-    "type": "null",
-    "named": true,
-    "fields": {}
   },
   {
     "type": "object",
@@ -436,6 +426,10 @@
     "named": false
   },
   {
+    "type": "boolean",
+    "named": true
+  },
+  {
     "type": "comment",
     "named": true,
     "extra": true
@@ -445,12 +439,8 @@
     "named": true
   },
   {
-    "type": "false",
-    "named": false
-  },
-  {
     "type": "null",
-    "named": false
+    "named": true
   },
   {
     "type": "number",
@@ -459,10 +449,6 @@
   {
     "type": "string",
     "named": true
-  },
-  {
-    "type": "true",
-    "named": false
   },
   {
     "type": "{",

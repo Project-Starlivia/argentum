@@ -58,6 +58,19 @@ A comment before a line that is more or less deep is outside the nested lines it
 - the lines of a multi-line quoted value, and the line that closes it;
 - which lines are in brackets over lines, what each line in `[` is, and the line that closes the brackets.
 
+It also reads the plain names and values inside brackets, and the escapes inside quotes, so that each is read once.
+
+## How fast it is
+
+The time goes to tree-sitter itself, for each token and each node, more than to the scanner. So the grammar makes few of them:
+
+- a plain name is one token, and that token is the `name` node;
+- the end of a line is no token: the next token is that of the line that follows;
+- the text inside quotes is in no token. A `quoted` has its two `"` and its `escape`s, and a `value_line` without an escape is one token;
+- the rules that only group others are written `inline`, and make no node.
+
+`npm run bench` reads texts like those of [`benches/`](../benches) and prints the time for each. With the folder of a grammar for YAML, it reads the same data in YAML with that grammar too.
+
 ## What the grammar does not see
 
 These are errors in the SPEC, and the grammar reads them without an error:
@@ -74,6 +87,7 @@ npm install
 npx tree-sitter generate   # after a change to grammar.js; commit src/
 npx tree-sitter test       # test/corpus (trees) and test/highlight (colors)
 npm run cases              # the cases in ../tests
+npm run bench              # how long the grammar takes
 ```
 
 `src/parser.c` is generated, and it is committed: Zed builds the grammar from the repository and does not run `tree-sitter generate`.
