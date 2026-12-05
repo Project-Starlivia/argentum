@@ -145,7 +145,7 @@ fn write_object(
     (_, Boolean(flag), _) =>
       write_word(out, head, if flag { "true" } else { "false" })
     (_, Null, _) => write_word(out, head, "null")
-    (_, Number(number), _) => write_word(out, head, number.to_string())
+    (_, Number(number), _) => write_word(out, head, number_text(number))
   }
   if children is Some(children) {
     write_objects(out, children, depth + 1, Line)

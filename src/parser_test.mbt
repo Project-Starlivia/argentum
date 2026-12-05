@@ -3,7 +3,7 @@
 
 ///|
 fn number_one() -> @argentum.Value {
-  Number(@argentum.Number::from_double(1).unwrap())
+  Number(Double(1))
 }
 
 ///|

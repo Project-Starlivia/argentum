@@ -917,6 +917,23 @@ d: [a
 
 ```
 
+## 086-numbers-inf-nan
+
+```text
+a: inf
+b: -inf
+c: nan
+d: "inf"
+e: Inf
+f: +inf
+g: -nan
+h: Infinity
+i: [inf, -inf, nan, NaN]
+inf: 1
+- nan
+
+```
+
 # invalid
 
 ## 001-control-char

@@ -60,11 +60,10 @@ pub fn ErrorCode::to_string(Self) -> String
 pub impl Show for ErrorCode
 
 #derive(Eq, @debug.Debug)
-pub enum Number {
+pub(all) enum Number {
   Double(Double)
   Text(String)
 }
-pub fn Number::from_double(Double) -> Self?
 pub fn Number::parse(StringView) -> Self?
 pub fn Number::to_double(Self) -> Double
 pub fn Number::to_string(Self) -> String

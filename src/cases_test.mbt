@@ -68,7 +68,8 @@ test "cases: tests/valid, written and read again, is the same tree" {
       error => failures.push("valid/\{name}: \{error}\n\{written}")
     } noraise {
       second =>
-        if first != second {
+        // As .json, because a tree with `nan` is not equal to itself.
+        if document_json(first) != document_json(second) {
           failures.push(
             "valid/\{name}:\n  read    \{document_json(first).stringify()}\n  reread  \{document_json(second).stringify()}\n\{written}",
           )
@@ -115,7 +116,7 @@ fn read(path : String) -> String raise {
 /// when it has none (`- a`) and without `children` when there are none. A
 /// value is a JSON string, number, boolean, or null, or an array of objects.
 /// A number that a JSON number cannot hold is `{"number": "…"}`, with its
-/// text.
+/// text: one a `Double` does not hold, and `inf`, `-inf` and `nan`.
 fn document_json(document : @argentum.Document) -> Json {
   Json::array(document.map(object_json))
 }
@@ -139,6 +140,8 @@ fn value_json(value : @argentum.Value) -> Json {
     String(text) => Json::string(text)
     Boolean(flag) => Json::boolean(flag)
     Null => Json::null()
+    Number(Double(number)) if number.is_nan() || number.is_inf() =>
+      { "number": Json::string(@argentum.Number::Double(number).to_string()) }
     Number(Double(number)) => Json::number(number)
     Number(Text(text)) => { "number": Json::string(text) }
     Objects(objects) => document_json(objects)

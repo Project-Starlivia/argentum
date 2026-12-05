@@ -54,11 +54,10 @@ pub fn parse_number(text : String) -> String {
 }
 
 ///|
-/// A `Double` as a number: `number_json`, or `null` for NaN and the
-/// infinities.
+/// A `Double` as a number: `number_json`.
 #export_name("numberFromDouble")
 pub fn number_from_double(value : Double) -> String {
-  optional_number_json(@argentum.Number::from_double(value)).stringify()
+  number_json(Double(value)).stringify()
 }
 
 ///|

@@ -62,10 +62,15 @@ test("a number is made from its text or from a number of JavaScript", () => {
   assert.equal(AgNumber.parse("9007199254740993")?.number, undefined);
   assert.equal(AgNumber.parse("0x10"), undefined);
   assert.equal(AgNumber.parse("abc"), undefined);
-  assert.equal(AgNumber.fromNumber(42)?.toString(), "42");
-  assert.equal(AgNumber.fromNumber(0.1)?.number, 0.1);
-  assert.equal(AgNumber.fromNumber(NaN), undefined);
-  assert.equal(AgNumber.fromNumber(Infinity), undefined);
+  assert.equal(AgNumber.fromNumber(42).toString(), "42");
+  assert.equal(AgNumber.fromNumber(0.1).number, 0.1);
+  assert.equal(AgNumber.fromNumber(Infinity).toString(), "inf");
+  assert.equal(AgNumber.fromNumber(-Infinity).toString(), "-inf");
+  assert.equal(AgNumber.fromNumber(NaN).toString(), "nan");
+  assert.equal(AgNumber.parse("inf")?.number, Infinity);
+  assert.equal(AgNumber.parse("-inf")?.number, -Infinity);
+  assert.ok(Number.isNaN(AgNumber.parse("nan")?.number));
+  assert.equal(AgNumber.parse("Infinity"), undefined);
 });
 
 test("a file that is not read throws an error that says where", () => {

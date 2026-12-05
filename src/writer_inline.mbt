@@ -59,7 +59,7 @@ fn write_inline_value(
       }
     Boolean(flag) => out.write_string(if flag { "true" } else { "false" })
     Null => out.write_string("null")
-    Number(number) => out.write_string(number.to_string())
+    Number(number) => out.write_string(number_text(number))
     Objects(objects) => write_inline(out, objects, depth + 1)
   }
 }
