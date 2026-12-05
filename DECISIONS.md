@@ -919,3 +919,16 @@ them as a table, "Words".
 
 The names inside the code that have the old words (`PairName`, `lex_pair.mbt`) are not
 changed here.
+## The playground reads with the TypeScript package
+
+2026-12-05
+
+The playground calls `parse` of `js/`, as any other user of the package does, and
+shows the tree as `parse` gives it, written as JavaScript: `{ name: "port", value: 8080 }`.
+It had a MoonBit package of its own (`playground/moonbit/`) that gave the tree as JSON
+text in another shape, with a `kind` on each value and a number as its text.
+
+**Why:** two ways from MoonBit to JavaScript were two shapes of one tree to keep the
+same. And the page showed a shape that no library gives.
+
+Nothing in `js/` was changed for it.
