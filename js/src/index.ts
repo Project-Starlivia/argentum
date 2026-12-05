@@ -87,11 +87,11 @@ export class AgParseError extends Error {
   readonly #rendered: string;
 
   /** @internal */
-  constructor(wire: WireDiagnostic) {
+  constructor(wire: bridge.Diagnostic) {
     super(wire.message);
     this.name = "AgParseError";
     this.code = wire.code;
-    this.help = wire.help ?? undefined;
+    this.help = wire.help;
     this.start = wire.start;
     this.end = wire.end;
     this.#rendered = wire.rendered;
@@ -120,128 +120,21 @@ export class AgWriteError extends Error {
 
 /** Reads the text of a file. Throws `AgParseError`. */
 export function parse(text: string): AgDocument {
-  const result: { document: WireObject[] } | { error: WireDiagnostic } = JSON.parse(
-    bridge.parse(text),
-  );
+  const result = bridge.parse(text);
   if ("error" in result) throw new AgParseError(result.error);
-  return result.document.map(objectFromWire);
+  return result.document;
 }
 
 /**
  * Writes a document. A value that is objects is written in brackets when the
- * line is short, and on nested lines otherwise. Throws `AgWriteError`.
+ * line is short, and on nested lines otherwise.
+ *
+ * Throws `AgWriteError` for a tree that no text reads back as, and
+ * `TypeError` for what is not a tree.
  */
 export function stringify(document: AgDocument): string {
-  const result: { text: string } | { error: string } = JSON.parse(
-    bridge.stringify(JSON.stringify(objectsToWire(document))),
-  );
+  const result = bridge.stringify(document);
+  if ("notTree" in result) throw new TypeError(result.notTree);
   if ("error" in result) throw new AgWriteError(result.error);
   return result.text;
-}
-
-// ---------------------------------------------------------------- the tree as JSON
-// As ../moonbit/tree_json.mbt writes it.
-
-type WireNumber = { kind: "number"; value: string; double: boolean };
-
-type WireValue =
-  | { kind: "string"; value: string }
-  | { kind: "boolean"; value: boolean }
-  | WireNumber
-  | { kind: "null" }
-  | { kind: "objects"; of: WireObject[] };
-
-type WireObject = { name: string | null; value: WireValue; children: WireObject[] | null };
-
-type WireDiagnostic = {
-  code: AgErrorCode;
-  message: string;
-  help: string | null;
-  start: AgPosition;
-  end: AgPosition;
-  rendered: string;
-};
-
-/** The `number` that is nearest to the number `text` is the text of. */
-function numberOfText(text: string): number {
-  switch (text) {
-    case "inf":
-      return Infinity;
-    case "-inf":
-      return -Infinity;
-    case "nan":
-      return NaN;
-    default:
-      return Number(text);
-  }
-}
-
-/** A `number` as it is written in a file. */
-function textOfNumber(value: number): string {
-  if (Number.isNaN(value)) return "nan";
-  if (value === Infinity) return "inf";
-  if (value === -Infinity) return "-inf";
-  return String(value);
-}
-
-/** The text to write for a number: `exact`, when `value` is the nearest `number` to it. */
-function textToWrite(value: number, exact: unknown): string {
-  if (typeof exact === "string") {
-    const read: WireNumber | null = JSON.parse(bridge.parseNumber(exact));
-    if (read !== null && Object.is(numberOfText(read.value), value)) return read.value;
-  }
-  return textOfNumber(value);
-}
-
-function objectFromWire(wire: WireObject): AgObject {
-  // The value is set below, after the name: an object is printed in that order.
-  const object = (wire.name === null ? {} : { name: wire.name }) as AgObject;
-  const value = wire.value;
-  switch (value.kind) {
-    case "string":
-    case "boolean":
-      object.value = value.value;
-      break;
-    case "number":
-      object.value = numberOfText(value.value);
-      if (!value.double) object.exact = value.value;
-      break;
-    case "null":
-      object.value = null;
-      break;
-    case "objects":
-      object.value = value.of.map(objectFromWire);
-      break;
-  }
-  if (wire.children !== null) object.children = wire.children.map(objectFromWire);
-  return object;
-}
-
-function valueToWire(object: AgObject): WireValue {
-  const value = object.value;
-  if (value === null) return { kind: "null" };
-  if (typeof value === "string") return { kind: "string", value };
-  if (typeof value === "boolean") return { kind: "boolean", value };
-  if (typeof value === "number") {
-    // `double` is not read on the way back: the text says it.
-    return { kind: "number", value: textToWrite(value, object.exact), double: true };
-  }
-  if (Array.isArray(value)) return { kind: "objects", of: objectsToWire(value) };
-  throw new TypeError("not a value");
-}
-
-function objectsToWire(objects: AgObject[]): WireObject[] {
-  if (!Array.isArray(objects)) throw new TypeError("not an array of objects");
-  return objects.map(objectToWire);
-}
-
-function objectToWire(object: AgObject): WireObject {
-  if (object.name !== undefined && typeof object.name !== "string") {
-    throw new TypeError("the name of an object is not a string");
-  }
-  return {
-    name: object.name ?? null,
-    value: valueToWire(object),
-    children: object.children === undefined ? null : objectsToWire(object.children),
-  };
 }
