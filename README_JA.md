@@ -177,3 +177,5 @@ value が null で、子はない。`name: null` の短い書き方。flag と�
 | `[…]` の中の `name: value` は名前つきの行 | `[color: 青]` は `- color: 青`。文字列にするなら `["color: 青"]` |
 
 詳細: [SPEC.md](SPEC.md)。
+
+MoonBit のライブラリ: [src/README.mbt.md](src/README.mbt.md)（英語）。
