@@ -44,12 +44,8 @@ fn Number::written_back(text : StringView) -> Number {
   if decimal.is_out_of_reach() {
     return Text(text.to_owned())
   }
-  let value = try @string.parse_double(text) catch {
-    // Too large for a `Double`.
-    _ => return Text(text.to_owned())
-  } noraise {
-    value => value
-  }
+  let value = read_double(text)
+  // Too large for a `Double`.
   if value.is_inf() {
     return Text(text.to_owned())
   }
