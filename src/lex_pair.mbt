@@ -142,7 +142,7 @@ fn pair_value_start(
 }
 
 ///|
-/// The error for a `name:` inside `{…}`, at `[at, to)`, that no value
+/// The error for a `name:` inside brackets, at `[at, to)`, that no value
 /// follows.
 fn no_pair_value(at : Int32, to : Int32, line : Int32) -> ParseError {
   fail(NoPairValue, line, at, to)

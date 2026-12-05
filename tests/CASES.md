@@ -1056,7 +1056,7 @@ a b: c
 
 ```
 
-## 017-not-an-object-space-before-bang
+## 017-not-an-object-space-in-name-bang
 
 ```text
 a b!

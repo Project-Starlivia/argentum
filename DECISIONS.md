@@ -607,7 +607,7 @@ how:
 
 **Why:** the tree before had a type for every way of writing (`RootObject`,
 `ListObject`, `Nested`, `Inline`, `InlinePair`). Reading it meant matching on how a
-value was written before getting to the value, and the types of the top of a file and
+value was written before getting to the value, and the types of the top of a document and
 of the lines below it were not the same. With one `Object`, the same code reads every
 depth.
 
@@ -805,7 +805,11 @@ back as a string, and one a `Double` holds would be read back as that `Double`. 
   `Array`" describe the tree before "One tree".
 - "A list item can have children", "A line with a name can be an item" and "At the top
   level, lines with a name and lists can follow each other" still hold; they are now
-  one rule, at every depth.
+  one rule, at every depth. One thing in the second does not: `- - a` is not an
+  error, since "Only the first `- ` of a line makes a list object".
+- "The lex files are named after what they read" lists "two kinds of nested lines"
+  among the errors that stay in the parser. That error, `nested-mixed`, is gone.
 - "No function looks a node up by its name" still holds, with more that was weighed.
-- The writer has two errors left that the types do not rule out: children that are
-  empty, and lines or brackets more than 128 deep; and the one for a `Text`.
+- The writer has three errors left that the types do not rule out: children that are
+  empty, lines or brackets more than 128 deep, and a `Text` that `Number::parse` would
+  not give.

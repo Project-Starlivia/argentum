@@ -80,7 +80,7 @@ test "cases: tests/valid, written and read again, is the same tree" {
 }
 
 ///|
-/// The names of the cases in tests/<dir>, in the order of their numbers.
+/// The names of the cases in tests/<dir>, in the order of their names.
 fn case_names(dir : String) -> Array[String] raise {
   let names = @fs.read_dir("tests/\{dir}").to_owned()
   names.sort_by(by_letters)

@@ -4,7 +4,7 @@ A supplement to the [README](README.md). What the README already says is not rep
 
 ## Principles
 
-- **A line is an object.** An object has a name and a value. A list object is an object after `- `, or a value without a name.
+- **A line is an object.** An object has a value, and a name or none. A list object is an object after `- `, or a value without a name.
 - **One shape.** A document is objects, and so is everything inside it. `- ` writes an object that has no name.
 - **Few types, read narrowly.** A value is a string unless it is exactly `true`, `false`, `null`, `inf`, `-inf`, `nan`, or a number.
 - **What you see is the value.** Invisible things (trailing whitespace, the kind of line break) carry no meaning.
@@ -43,7 +43,7 @@ Blank lines are skipped. A comment may have any number of tabs.
 | Form | Value | Children |
 |---|---|---|
 | `name: value` | what is written on the line | optional |
-| `name:` | the lines below it; there must be some | none |
+| `name:` | the lines nested in it; there must be some | none |
 | `name!` | null | none |
 
 - A line may have at most one more tab than the previous line. The first line has zero.
@@ -51,8 +51,8 @@ Blank lines are skipped. A comment may have any number of tabs.
 - `:` is followed by whitespace (a space or a tab) or the end of the line.
   All the whitespace after it is left out of the value: `name:    value`.
 - If nothing is left after removing whitespace, the line is the same as `name:`.
-- The lines one tab deeper than a line are nested in it. Below `name: value` they are its children,
-  and below `name:` they are its value.
+- The lines one tab deeper than a line are nested in it. Nested in `name: value` they are its children,
+  and nested in `name:` they are its value.
 - Objects and list objects can follow each other anywhere: at the top level, and nested in a line.
   Blank lines and comments change nothing.
 
