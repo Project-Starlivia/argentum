@@ -54,24 +54,24 @@ tags: [
   (object
     name: (name)
     value: (bracket_list
-      (value_object
+      (object
         value: (string))
       (object
         name: (name)
         value: (string))
       (object
         name: (name))
-      (value_object
+      (object
         value: (string))
-      (value_object
+      (object
         value: (quoted))
       (object
         name: (name
           (quoted))
         value: (string))
-      (value_object
+      (object
         value: (string))
-      (value_object
+      (object
         value: (string)))))
 
 ================================================================================
@@ -102,9 +102,9 @@ f: [
 
 (document
   (list_object
-    (value_object
+    (object
       value: (bracket_list
-        (value_object
+        (object
           value: (string)))
       children: (nested
         (object
@@ -113,9 +113,9 @@ f: [
   (object
     name: (name)
     value: (bracket_list
-      (value_object
+      (object
         value: (bracket_list
-          (value_object
+          (object
             value: (number))))
       (object
         name: (name)
@@ -125,7 +125,7 @@ f: [
             value: (inline_list
               (string)
               (string)))))
-      (value_object
+      (object
         value: (inline_objects))))
   (object
     name: (name)

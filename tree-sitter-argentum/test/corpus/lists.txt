@@ -13,14 +13,14 @@ tags:
     name: (name)
     value: (nested
       (list_object
-        (value_object
+        (object
           value: (string)))
       (list_object
-        (value_object
+        (object
           value: (string))))))
 
 ================================================================================
-Objects and value objects in one list
+Objects with a name and without one in one list
 ================================================================================
 
 l:
@@ -39,7 +39,7 @@ l:
     name: (name)
     value: (nested
       (list_object
-        (value_object
+        (object
           value: (string)))
       (list_object
         (object
@@ -85,40 +85,40 @@ Text that is not exactly an object is a value
 
 (document
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (number)))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (quoted)))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (string))))
 
 ================================================================================
@@ -182,17 +182,17 @@ Only the first dash makes a list object
 
 (document
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (list_object
-    (value_object
+    (object
       value: (string))))
 
 ================================================================================
-A multi-line quoted value object, and its children
+A multi-line quoted value without a name, and its children
 ================================================================================
 
 - "
@@ -206,7 +206,7 @@ A multi-line quoted value object, and its children
 
 (document
   (list_object
-    (value_object
+    (object
       value: (multi_line_quoted
         (value_line)
         (value_line))
@@ -215,7 +215,7 @@ A multi-line quoted value object, and its children
           name: (name)
           value: (string)))))
   (list_object
-    (value_object
+    (object
       value: (string))))
 
 ================================================================================
@@ -236,7 +236,7 @@ b:
     name: (name)
     value: (number))
   (list_object
-    (value_object
+    (object
       value: (string)
       children: (nested
         (object
@@ -246,10 +246,10 @@ b:
     name: (name)
     value: (nested
       (list_object
-        (value_object
+        (object
           value: (string)))))
   (list_object
-    (value_object
+    (object
       value: (string))))
 
 ================================================================================
@@ -271,7 +271,7 @@ e: [x]
     name: (name)
     value: (nested
       (list_object
-        (value_object
+        (object
           value: (string)))
       (object
         name: (name)
@@ -289,5 +289,5 @@ e: [x]
         name: (name)
         value: (number))
       (list_object
-        (value_object
+        (object
           value: (string))))))

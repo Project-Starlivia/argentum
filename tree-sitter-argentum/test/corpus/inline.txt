@@ -85,51 +85,51 @@ b: [  a :   1  ,  b !  , a:b: 1, c!d!, -x: 2, e!: 4, f: g: h, i! : 5]
     name: (name)
     value: (inline_list
       (string)
-      (pair
+      (object
         name: (name)
         value: (string))
-      (pair
+      (object
         name: (name))
-      (pair
+      (object
         name: (name
           (quoted))
         value: (string))
-      (pair
+      (object
         name: (name
           (quoted)))
-      (pair
+      (object
         name: (name)
         value: (inline_list
           (number)))
-      (pair
+      (object
         name: (name)
         value: (inline_objects
-          (pair
+          (object
             name: (name)
             value: (number))))))
   (object
     name: (name)
     value: (inline_list
-      (pair
+      (object
         name: (name)
         value: (number))
-      (pair
+      (object
         name: (name))
-      (pair
+      (object
         name: (name)
         value: (number))
-      (pair
+      (object
         name: (name))
-      (pair
+      (object
         name: (name)
         value: (number))
-      (pair
+      (object
         name: (name)
         value: (number))
-      (pair
+      (object
         name: (name)
         value: (string))
-      (pair
+      (object
         name: (name)
         value: (number)))))
 
@@ -171,10 +171,10 @@ spaces: {  a :   1  ,  b !  }
   (object
     name: (name)
     value: (inline_objects
-      (pair
+      (object
         name: (name)
         value: (number))
-      (pair
+      (object
         name: (name)
         value: (number))))
   (object
@@ -183,26 +183,26 @@ spaces: {  a :   1  ,  b !  }
   (object
     name: (name)
     value: (inline_objects
-      (pair
+      (object
         name: (name))
-      (pair
+      (object
         name: (name)
         value: (string))
-      (pair
+      (object
         name: (name
           (quoted))
         value: (string))))
   (object
     name: (name)
     value: (inline_objects
-      (pair
+      (object
         name: (name)
         value: (number))
-      (pair
+      (object
         name: (name)))))
 
 ================================================================================
-Names of pairs
+Names inside brackets
 ================================================================================
 
 a: {a:b: 1, c!d!, -x: 2, e!: 4, f: g: h, i! : 5}
@@ -213,21 +213,21 @@ a: {a:b: 1, c!d!, -x: 2, e!: 4, f: g: h, i! : 5}
   (object
     name: (name)
     value: (inline_objects
-      (pair
+      (object
         name: (name)
         value: (number))
-      (pair
+      (object
         name: (name))
-      (pair
+      (object
         name: (name)
         value: (number))
-      (pair
+      (object
         name: (name)
         value: (number))
-      (pair
+      (object
         name: (name)
         value: (string))
-      (pair
+      (object
         name: (name)
         value: (number)))))
 
@@ -243,27 +243,27 @@ a: {p: {x: 1}, l: [1, {y: 2}], q: "x, y", e: {}, n: []}
   (object
     name: (name)
     value: (inline_objects
-      (pair
+      (object
         name: (name)
         value: (inline_objects
-          (pair
+          (object
             name: (name)
             value: (number))))
-      (pair
+      (object
         name: (name)
         value: (inline_list
           (number)
           (inline_objects
-            (pair
+            (object
               name: (name)
               value: (number)))))
-      (pair
+      (object
         name: (name)
         value: (quoted))
-      (pair
+      (object
         name: (name)
         value: (inline_objects))
-      (pair
+      (object
         name: (name)
         value: (inline_list)))))
 
@@ -282,7 +282,7 @@ Inline values after a dash, and children under inline values
 
 (document
   (list_object
-    (value_object
+    (object
       value: (inline_list
         (string))
       children: (nested
@@ -290,14 +290,14 @@ Inline values after a dash, and children under inline values
           name: (name)
           value: (number)))))
   (list_object
-    (value_object
+    (object
       value: (inline_objects
-        (pair
+        (object
           name: (name)
           value: (string)))
       children: (nested
         (list_object
-          (value_object
+          (object
             value: (string))))))
   (list_object
     (object

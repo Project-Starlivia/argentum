@@ -8,8 +8,6 @@
 (string) @string
 (multi_line_quoted) @string
 (object value: (quoted) @string)
-(value_object value: (quoted) @string)
-(pair value: (quoted) @string)
 (inline_list (quoted) @string)
 
 (escape) @string.escape

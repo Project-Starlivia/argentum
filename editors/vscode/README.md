@@ -50,7 +50,7 @@ A TextMate grammar reads one line at a time with regular expressions. Each line 
 | `[` `]`, `{` `}` on one line | `punctuation.definition.inline-list.begin.argentum`, … |
 | `[` `]`, `{` `}` over lines | `punctuation.definition.bracket-list.begin.argentum`, … |
 | `,` | `punctuation.separator.inline-list.argentum`, `….inline-objects.argentum` |
-| an escape that does not exist | `invalid.illegal.escape.argentum` |
+| an unknown escape, or a code point that is not a Unicode scalar value | `invalid.illegal.escape.argentum` |
 
 The names are those of the grammars of JSON, YAML and TOML that VS Code has, so the common themes color them.
 
