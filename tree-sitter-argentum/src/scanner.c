@@ -5,7 +5,7 @@
 // - What a line is: a comment, a list object (`- `), or an object.
 // - Where a plain name ends: at the first `:` that whitespace or the end of
 //   the line follows, or at a `!` at the end.
-// - After `- `, whether an object or a value follows.
+// - After `- `, whether the object has a name.
 // - How a value on a line is written, by its first and its last character
 //   together, and what a plain one is read as.
 // - A multi-line quoted value: its lines, and the line that closes it.
@@ -40,10 +40,10 @@ enum TokenType {
   COMMENT,
   PLAIN_NAME,
   NAME_TAIL,
-  PLAIN_PAIR_NAME,
+  PLAIN_INLINE_NAME,
   COLON,
-  DASH_OBJECT,
-  DASH_VALUE,
+  DASH_WITH_NAME,
+  DASH_WITHOUT_NAME,
   LINE_STRING,
   LINE_NUMBER,
   LINE_BOOLEAN,
@@ -64,8 +64,8 @@ enum TokenType {
   OPEN_OBJECTS,
   CLOSE_LIST,
   CLOSE_OBJECTS,
-  ITEM_OBJECT,
-  ITEM_VALUE,
+  LINE_WITH_NAME,
+  LINE_WITHOUT_NAME,
   ESCAPE,
   QUOTE_END,
   BRACKET_END,
@@ -131,11 +131,11 @@ static inline bool at_line_end(TSLexer *lexer) {
   return at_line_break(lexer) || at_end(lexer);
 }
 
-// Where an object ends: at the end of the line, and inside brackets (`pair`)
+// Where an object ends: at the end of the line, and inside brackets (`inside`)
 // at `,` or a closing bracket too.
-static inline bool at_object_end(TSLexer *lexer, bool pair) {
+static inline bool at_object_end(TSLexer *lexer, bool inside) {
   int32_t c = lexer->lookahead;
-  return at_line_end(lexer) || (pair && (c == ',' || c == ']' || c == '}'));
+  return at_line_end(lexer) || (inside && (c == ',' || c == ']' || c == '}'));
 }
 
 static inline bool accept(TSLexer *lexer, enum TokenType type) {
@@ -342,25 +342,25 @@ static bool scan_plain_value(TSLexer *lexer, Plain *plain, bool inside) {
 // is here is not `name: …`, `name:` or `name!`. The token ends where the
 // name ends; `length` is how much of the name is already taken.
 //
-// `pair` says the name is inside brackets: it ends at `,` or a closing
+// `inside` says the name is inside brackets: it ends at `,` or a closing
 // bracket too, and has no bracket in it. A `:` right before one of them ends
 // the name as well: no value follows it, and the grammar sees the error.
 // `look` says nothing is marked: the name is only looked at.
 // `plain`, if there is one, gets every character that is taken: what is not
 // a name can then be read on as a plain value.
-static bool scan_plain_name(Scanner *scanner, TSLexer *lexer, bool pair,
+static bool scan_plain_name(Scanner *scanner, TSLexer *lexer, bool inside,
                             bool look, uint32_t length, Plain *plain) {
   // Whether the last character taken is `!`. The end of the token is then
   // marked before it.
   bool bang = false;
   for (;;) {
     int32_t c = lexer->lookahead;
-    if (is_whitespace(c) || at_object_end(lexer, pair)) break;
-    if (pair && (c == '[' || c == '{')) return false;
+    if (is_whitespace(c) || at_object_end(lexer, inside)) break;
+    if (inside && (c == '[' || c == '{')) return false;
     if (c == ':') {
       if (!look) lexer->mark_end(lexer);
       take(lexer, plain);
-      if (is_whitespace(lexer->lookahead) || at_object_end(lexer, pair)) {
+      if (is_whitespace(lexer->lookahead) || at_object_end(lexer, inside)) {
         return length > 0;
       }
       length++;
@@ -380,16 +380,16 @@ static bool scan_plain_name(Scanner *scanner, TSLexer *lexer, bool pair,
   }
   if (length == 0) return false;
   if (!is_whitespace(lexer->lookahead)) {
-    // The line or the pair ends here: `name!`.
+    // The line or the object ends here: `name!`.
     return bang && length >= 2;
   }
   // Whitespace, and then the `:` or the `!`, or the end after a `!`.
   if (!bang && !look) lexer->mark_end(lexer);
   while (is_whitespace(lexer->lookahead)) take(lexer, plain);
-  if (bang && at_object_end(lexer, pair)) return length >= 2;
+  if (bang && at_object_end(lexer, inside)) return length >= 2;
   if (lexer->lookahead == ':') {
     take(lexer, plain);
-    if (!is_whitespace(lexer->lookahead) && !at_object_end(lexer, pair)) {
+    if (!is_whitespace(lexer->lookahead) && !at_object_end(lexer, inside)) {
       return false;
     }
     // `a! : 1`: the `!` is in the name, and it is the next token.
@@ -400,7 +400,7 @@ static bool scan_plain_name(Scanner *scanner, TSLexer *lexer, bool pair,
   if (lexer->lookahead == '!') {
     take(lexer, plain);
     while (is_whitespace(lexer->lookahead)) take(lexer, plain);
-    return at_object_end(lexer, pair);
+    return at_object_end(lexer, inside);
   }
   return false;
 }
@@ -505,8 +505,8 @@ static bool look_quoted_name(TSLexer *lexer) {
 }
 
 // Whether what is here, after `- ` or on a line in `[`, is exactly an
-// object. If not, it is a value. Nothing is marked.
-static bool look_object(Scanner *scanner, TSLexer *lexer) {
+// object with a name. If not, it is a value. Nothing is marked.
+static bool look_name(Scanner *scanner, TSLexer *lexer) {
   if (lexer->lookahead == '"') return look_quoted_name(lexer);
   if (lexer->lookahead == '[' || lexer->lookahead == '{' ||
       at_line_end(lexer)) {
@@ -516,27 +516,27 @@ static bool look_object(Scanner *scanner, TSLexer *lexer) {
 }
 
 // The `-` of a list object is taken, and whitespace or the end of the line
-// follows it. Says whether an object or a value comes after it.
+// follows it. Says whether the object after it has a name.
 static bool scan_dash(Scanner *scanner, TSLexer *lexer) {
   lexer->mark_end(lexer);
   while (is_whitespace(lexer->lookahead)) advance(lexer);
-  return accept(lexer, look_object(scanner, lexer) ? DASH_OBJECT : DASH_VALUE);
+  return accept(lexer, look_name(scanner, lexer) ? DASH_WITH_NAME : DASH_WITHOUT_NAME);
 }
 
 // At the start of a line in `[`: the `]` that closes the brackets, or an
-// empty token that says whether an object or a value is on the line.
-static bool scan_item(Scanner *scanner, TSLexer *lexer) {
+// empty token that says whether the object on the line has a name.
+static bool scan_list_line(Scanner *scanner, TSLexer *lexer) {
   lexer->mark_end(lexer);
   if (lexer->lookahead != ']') {
-    return accept(lexer, look_object(scanner, lexer) ? ITEM_OBJECT : ITEM_VALUE);
+    return accept(lexer, look_name(scanner, lexer) ? LINE_WITH_NAME : LINE_WITHOUT_NAME);
   }
   advance(lexer);
   bool alone = is_whitespace(lexer->lookahead) || at_line_end(lexer);
   // `]a: 1` has the name `]a`.
   if (scan_plain_name(scanner, lexer, false, true, 1, NULL)) {
-    return accept(lexer, ITEM_OBJECT);
+    return accept(lexer, LINE_WITH_NAME);
   }
-  if (!alone || !at_line_end(lexer)) return accept(lexer, ITEM_VALUE);
+  if (!alone || !at_line_end(lexer)) return accept(lexer, LINE_WITHOUT_NAME);
   // The whitespace after the `]` is in the token: nothing is marked while
   // the line is looked at.
   lexer->mark_end(lexer);
@@ -769,7 +769,7 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer,
       return dedent(scanner, lexer);
     }
     uint8_t lines = *lines_at(scanner, 0);
-    if (lines == LINES_IN_LIST) return scan_item(scanner, lexer);
+    if (lines == LINES_IN_LIST) return scan_list_line(scanner, lexer);
     if (lines == LINES_IN_OBJECTS && lexer->lookahead == '}') {
       return scan_closing_brace(scanner, lexer);
     }
@@ -822,11 +822,11 @@ static bool scan_in_line(Scanner *scanner, TSLexer *lexer, const bool *valid,
   if (recovery) return scan_mark(lexer, valid);
   if (valid[ESCAPE]) return scan_quoted(lexer);
   int32_t c = lexer->lookahead;
-  if (valid[PLAIN_NAME] && !valid[DASH_VALUE] && !valid[CLOSE_OBJECTS]) {
+  if (valid[PLAIN_NAME] && !valid[DASH_WITHOUT_NAME] && !valid[CLOSE_OBJECTS]) {
     // After `- `, where an object follows: only a name can come.
     return scan_name(scanner, lexer, 0);
   }
-  if (valid[PLAIN_PAIR_NAME] || valid[INLINE_STRING]) {
+  if (valid[PLAIN_INLINE_NAME] || valid[INLINE_STRING]) {
     // Inside brackets. The grammar has no place for an empty value.
     if (c == '"' || c == '[' || c == '{' || at_object_end(lexer, true)) {
       return scan_mark(lexer, valid);
@@ -834,9 +834,9 @@ static bool scan_in_line(Scanner *scanner, TSLexer *lexer, const bool *valid,
     // What is not exactly `name: …` or `name!` is a value: it is read on
     // from where the name ended. In `{…}` the grammar has no place for it.
     Plain plain = plain_new();
-    if (valid[PLAIN_PAIR_NAME] &&
+    if (valid[PLAIN_INLINE_NAME] &&
         scan_plain_name(scanner, lexer, true, false, 0, &plain)) {
-      return accept(lexer, PLAIN_PAIR_NAME);
+      return accept(lexer, PLAIN_INLINE_NAME);
     }
     scanner->name_tail = false;
     return scan_plain_value(lexer, &plain, true);
@@ -851,7 +851,7 @@ static bool scan_in_line(Scanner *scanner, TSLexer *lexer, const bool *valid,
   if (scan_mark(lexer, valid)) return true;
   // Where a line can start, the line before it is complete: nothing more
   // can be on it.
-  if (valid[PLAIN_NAME] || valid[ITEM_VALUE] || valid[DEDENT]) {
+  if (valid[PLAIN_NAME] || valid[LINE_WITHOUT_NAME] || valid[DEDENT]) {
     return reject(lexer);
   }
   return false;

@@ -40,7 +40,7 @@ const ESCAPE = `\\\\(?:["\\\\nt]|u\\{(?:${SCALAR_VALUE}))`;
 // A quoted name with every escape well formed: what follows `- ` is an
 // object only then.
 const QUOTED_STRICT = `"(?:[^"\\\\\\r\\n]|${ESCAPE})*"`;
-// A quoted name at the start of a line. A wrong escape in it is an error,
+// A quoted name at the start of a line. An unknown escape in it is an error,
 // and it is still colored as a name.
 const QUOTED_LOOSE = `"(?:[^"\\\\\\r\\n]|\\\\.)*"`;
 
@@ -54,7 +54,7 @@ const PLAIN_AT_START = `(?!["\\[{#]|-(?:${WS}|$))${PLAIN}`;
 const PLAIN_AFTER_DASH = `(?!["\\[{])${PLAIN}`;
 // Inside `{…}` and `[…]` a plain name has no `,` and no bracket in it
 // either.
-const PLAIN_IN_PAIR = `[^ \\t\\r\\n,\\[\\]{}"][^ \\t\\r\\n,\\[\\]{}]*?`;
+const PLAIN_INLINE = `[^ \\t\\r\\n,\\[\\]{}"][^ \\t\\r\\n,\\[\\]{}]*?`;
 
 const NUMBER =
   '(?:-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|-?inf|nan)';
@@ -74,7 +74,7 @@ const QUOTED_NAME = {
 // tabs are capture 1. `kind` says what the line is:
 // - 'line': a line that starts with its name;
 // - 'dash': a list object, `- ` and then the name;
-// - 'item': a line in `[`, read as what follows `- `. It starts where the
+// - 'list': a line in `[`, read as what follows `- `. It starts where the
 //   pattern before it ended (`\G`), which is the start of the line.
 function named(kind, quoted) {
   const name = quoted
@@ -83,7 +83,7 @@ function named(kind, quoted) {
   const start = {
     line: `^(\\t*)(${name})`,
     dash: `^(\\t*)(-)${WS}+(${name})`,
-    item: `\\G(\\t*)(${name})`,
+    list: `\\G(\\t*)(${name})`,
   }[kind];
   const captures = kind === 'dash'
     ? { 2: DASH, 3: quoted ? QUOTED_NAME : PLAIN_NAME }
@@ -130,7 +130,7 @@ function bracketList(begin, beginCaptures) {
     beginCaptures,
     end: `^(?:\\1\\t(\\])${END}|(?!\\1\\t|${WS}*$|\\t*#))`,
     endCaptures: { 1: scope('punctuation.definition.bracket-list.end') },
-    patterns: [{ include: '#comment' }, { include: '#items' }],
+    patterns: [{ include: '#comment' }, { include: '#list-lines' }],
   };
 }
 
@@ -180,7 +180,7 @@ function lines(kind) {
 // A line in `[`, and the lines nested in it, which are deeper: they are
 // read as lines. Blank lines and comments do not end it. The tabs of the
 // line are capture 1 of `begin`.
-const item = (begin, patterns) => ({
+const listLine = (begin, patterns) => ({
   begin,
   while: `^(?=\\1\\t|${WS}*$|\\t*#)`,
   patterns: [{ include: '#comment' }, ...patterns, { include: '$self' }],
@@ -192,12 +192,12 @@ const item = (begin, patterns) => ({
 // because that could only be a line the patterns for lines read the same
 // way. A line with any other value is taken from its tabs on, so that `\G`
 // is not at the start of a nested line.
-const ITEM_OBJECT =
+const LINE_WITH_NAME =
   `(?:${QUOTED_STRICT}|${PLAIN_AFTER_DASH})${WS}*(?::(?:${WS}|$)|!${END})`;
-const items = {
+const listLines = {
   patterns: [
-    item(`^(?=(\\t*)(?:${ITEM_OBJECT}|["\\[]${END}))`, lines('item')),
-    item(`^(\\t*)(?=${NW})`, [{ include: '#line-value' }]),
+    listLine(`^(?=(\\t*)(?:${LINE_WITH_NAME}|["\\[]${END}))`, lines('list')),
+    listLine(`^(\\t*)(?=${NW})`, [{ include: '#line-value' }]),
   ],
 };
 
@@ -227,10 +227,10 @@ const quoted = (begin, closes) => ({
 
 // `name: value` inside brackets: a name, and a value up to the next `,` or
 // closing bracket.
-const pair = name => ({
+const inlineObject = name => ({
   begin: `(${name})${WS}*(:)(?=${WS})`,
   beginCaptures: {
-    1: name === PLAIN_IN_PAIR ? PLAIN_NAME : QUOTED_NAME,
+    1: name === PLAIN_INLINE ? PLAIN_NAME : QUOTED_NAME,
     2: COLON,
   },
   end: '(?=[,\\]}])|$',
@@ -238,19 +238,19 @@ const pair = name => ({
 });
 
 // `name!` inside brackets
-const nullPair = name => ({
+const nullInlineObject = name => ({
   match: `(${name})${WS}*(!)(?=${WS}*[,\\]}])`,
   captures: {
-    1: name === PLAIN_IN_PAIR ? PLAIN_NAME : QUOTED_NAME,
+    1: name === PLAIN_INLINE ? PLAIN_NAME : QUOTED_NAME,
     2: BANG,
   },
 });
 
-const pairs = [
-  pair(QUOTED_LOOSE),
-  nullPair(QUOTED_LOOSE),
-  pair(PLAIN_IN_PAIR),
-  nullPair(PLAIN_IN_PAIR),
+const inlineObjectRules = [
+  inlineObject(QUOTED_LOOSE),
+  nullInlineObject(QUOTED_LOOSE),
+  inlineObject(PLAIN_INLINE),
+  nullInlineObject(PLAIN_INLINE),
 ];
 
 // Each part of `[…]` is read as what follows `- ` on a line: an object if
@@ -264,7 +264,7 @@ const inlineList = begin => ({
   endCaptures: { 0: scope('punctuation.definition.inline-list.end') },
   patterns: [
     { match: ',', ...scope('punctuation.separator.inline-list') },
-    ...pairs,
+    ...inlineObjectRules,
     { include: '#inline-value' },
   ],
 });
@@ -277,7 +277,7 @@ const inlineObjects = begin => ({
   endCaptures: { 0: scope('punctuation.definition.inline-objects.end') },
   patterns: [
     { match: ',', ...scope('punctuation.separator.inline-objects') },
-    ...pairs,
+    ...inlineObjectRules,
   ],
 });
 
@@ -297,7 +297,7 @@ const grammar = {
   ],
   repository: {
     comment,
-    items,
+    'list-lines': listLines,
     // A value on a line: told by its first and its last character together.
     // `\G` is where the value starts.
     'line-value': {

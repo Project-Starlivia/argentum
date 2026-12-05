@@ -58,7 +58,7 @@ test('a value that merely starts with a quote or a bracket is plain', () => {
   }
 });
 
-test('a quoted value, its escapes and a wrong escape', () => {
+test('a quoted value, its escapes and an unknown escape', () => {
   assert.deepEqual(read('a: "x\\n\\u{1F600}\\q\\u{D800}"')[0].slice(2), [
     ['"', 'string.quoted.double punctuation.definition.string.begin'],
     ['x', 'string.quoted.double'],
@@ -110,7 +110,7 @@ test('a multi-line quoted value', () => {
   );
 });
 
-test('a multi-line quoted value of a value object', () => {
+test('a multi-line quoted value of an object without a name', () => {
   assert.deepEqual(read('- "\n\tx: 1\n\t"\n- 2'), [
     [['-', DASH], ['"', `${MULTI} punctuation.definition.string.begin`]],
     [['\tx: 1', MULTI]],
@@ -125,7 +125,7 @@ test('a multi-line quoted value that is not closed ends at a line with too few t
   ]);
 });
 
-test('inline objects: a pair is read as a name and a value', () => {
+test('inline objects: each object is read as a name and a value', () => {
   assert.deepEqual(read('- {a:b: x: y, "c d"!, e !}')[0].slice(1), [
     ['{', 'meta.inline-objects punctuation.definition.inline-objects.begin'],
     ['a:b', `meta.inline-objects ${NAME}`],

@@ -23,10 +23,10 @@ module.exports = grammar({
     $.comment,
     $._plain_name,
     $._name_tail,
-    $._plain_pair_name,
+    $._plain_inline_name,
     $._colon,
-    $._dash_object,
-    $._dash_value,
+    $._dash_with_name,
+    $._dash_without_name,
     $._line_string,
     $._line_number,
     $._line_boolean,
@@ -47,8 +47,8 @@ module.exports = grammar({
     $._open_objects,
     $._close_list,
     $._close_objects,
-    $._item_object,
-    $._item_value,
+    $._line_with_name,
+    $._line_without_name,
     $.escape,
     $._quote_end,
     $._bracket_end,
@@ -65,7 +65,7 @@ module.exports = grammar({
   // even a hidden one.
   inline: $ => [
     $._name,
-    $._pair_name,
+    $._inline_name,
     $._value_and_children,
     $._nested,
     $._inline_list_object,
@@ -84,13 +84,16 @@ module.exports = grammar({
       ),
     ),
 
-    // `- ` and an object, or `- ` and a value
+    // `- ` and an object, with a name or without one
     list_object: $ => choice(
-      seq(alias($._dash_object, '-'), $.object),
-      seq(alias($._dash_value, '-'), $.value_object),
+      seq(alias($._dash_with_name, '-'), $.object),
+      seq(
+        alias($._dash_without_name, '-'),
+        alias($.object_without_name, $.object),
+      ),
     ),
 
-    value_object: $ => $._value_and_children,
+    object_without_name: $ => $._value_and_children,
 
     // A value, and the lines nested in its line. The lines of brackets over
     // lines are as deep as those, and come before them.
@@ -112,8 +115,8 @@ module.exports = grammar({
       alias($._open_list, '['),
       $._indent,
       repeat(choice(
-        seq($._item_object, $.object),
-        seq($._item_value, $.value_object),
+        seq($._line_with_name, $.object),
+        seq($._line_without_name, alias($.object_without_name, $.object)),
       )),
       alias($._close_list, ']'),
     ),
@@ -178,30 +181,31 @@ module.exports = grammar({
       alias($._bracket_end, ']'),
     ),
 
-    // What follows `- ` on a line, inside `[…]`: an object or a value.
-    _inline_list_object: $ => choice($.pair, $._inline_value),
+    // What follows `- ` on a line, inside `[…]`: an object with a name, or a
+    // value.
+    _inline_list_object: $ => choice(alias($.inline_object, $.object), $._inline_value),
 
     inline_objects: $ => seq(
       alias($._brace, '{'),
-      optional(seq($.pair, repeat(seq(alias($._comma, ','), $.pair)))),
+      optional(seq(alias($.inline_object, $.object), repeat(seq(alias($._comma, ','), alias($.inline_object, $.object))))),
       alias($._brace_end, '}'),
     ),
 
-    // `name: value` or `name!` inside brackets
-    pair: $ => seq(
-      field('name', $._pair_name),
+    // An object with a name inside brackets: `name: value` or `name!`
+    inline_object: $ => seq(
+      field('name', $._inline_name),
       choice(
         seq(alias($._colon, ':'), field('value', $._inline_value)),
         alias($._bang, '!'),
       ),
     ),
 
-    _pair_name: $ => choice(
-      alias($._plain_pair_name, $.name),
-      alias($.pair_name, $.name),
+    _inline_name: $ => choice(
+      alias($._plain_inline_name, $.name),
+      alias($.inline_name, $.name),
     ),
 
-    pair_name: $ => choice(seq($._plain_pair_name, $._name_tail), $.quoted),
+    inline_name: $ => choice(seq($._plain_inline_name, $._name_tail), $.quoted),
 
     // A value inside brackets: told by its first character alone.
     _inline_value: $ => choice(

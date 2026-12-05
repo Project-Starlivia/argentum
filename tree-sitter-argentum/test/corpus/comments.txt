@@ -54,7 +54,7 @@ b: [#c, d]
     name: (name)
     value: (string))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (object
     name: (name)
@@ -81,11 +81,11 @@ b: 2
     name: (name)
     value: (number))
   (list_object
-    (value_object
+    (object
       value: (string)))
   (comment)
   (list_object
-    (value_object
+    (object
       value: (string)))
   (object
     name: (name)
