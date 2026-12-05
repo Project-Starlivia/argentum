@@ -2,8 +2,6 @@
 package "starlivia/argentum-js"
 
 // Values
-pub fn number_from_double(Double) -> String
-
 pub fn parse(String) -> String
 
 pub fn parse_number(String) -> String
