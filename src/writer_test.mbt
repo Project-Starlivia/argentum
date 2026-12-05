@@ -719,14 +719,38 @@ test "stringify: inf, -inf and nan" {
 }
 
 ///|
-test "stringify: a number text that is not a number is an error" {
+test "stringify: a number text is the text of a number a Double does not hold" {
+  // As `Number::parse` gives it: written and read again, it is the same tree.
+  inspect(
+    message([line("a", Number(Text("1e400")))]),
+    content="written: a: 1e400\n",
+  )
+  inspect(
+    message([
+      line("a", objects([value_object(Number(Text("9007199254740993")))])),
+    ]),
+    content="written: a: [9007199254740993]\n",
+  )
+  // Not the text of a number: it would be read back as a string.
   inspect(
     message([line("a", Number(Text("abc")))]),
     content="a number text that is not a number: abc",
   )
-  // One a `Double` holds is written as it is.
+  inspect(
+    message([line("a", Number(Text("NaN")))]),
+    content="a number text that is not a number: NaN",
+  )
+  // A number a `Double` holds: it would be read back as that `Double`.
   inspect(
     message([line("a", Number(Text("1.50")))]),
-    content="written: a: 1.50\n",
+    content="a number text of a number that a Double holds: 1.50",
+  )
+  inspect(
+    message([line("a", Number(Text("nan")))]),
+    content="a number text of a number that a Double holds: nan",
+  )
+  inspect(
+    message([line("a", objects([value_object(Number(Text("1")))]))]),
+    content="a number text of a number that a Double holds: 1",
   )
 }

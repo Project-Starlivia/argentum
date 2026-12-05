@@ -6,7 +6,7 @@
 // `stringify` reports as an error:
 //
 // - children that are empty
-// - a number text that is not the text of a number
+// - a number text that `Number::parse` would not give
 // - lines more than 128 tabs deep
 
 ///|
@@ -71,10 +71,9 @@ pub(all) enum Value {
 ///   `Double` does not hold: written back from a `Double`, it would be
 ///   another number.
 ///
-/// `Number::parse` chooses between the two. Made by hand, a `Text` can hold
-/// a number that a `Double` holds too, which is then not equal to that
-/// `Double`; a `Text` that is not the text of a number is an error in
-/// `stringify`.
+/// `Number::parse` chooses between the two. A `Text` made by hand that it
+/// would not give is an error in `stringify`: one that is not the text of a
+/// number, or that is a number a `Double` holds.
 ///
 /// How a number was written is not kept: `1`, `1.0` and `1e0` are the same
 /// `Double(1)`.
