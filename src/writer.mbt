@@ -30,7 +30,6 @@ const MAX_WIDTH : Int32 = 80
 /// What no text reads back as is an error:
 ///
 /// - children that are empty
-/// - a name or a string with half of a surrogate pair
 /// - lines more than 128 tabs deep
 ///
 /// # Example
@@ -210,10 +209,7 @@ fn write_name(
   out : StringBuilder,
   name : String,
   is_plain : (String) -> Bool,
-) -> Unit raise WriteError {
-  if has_half_pair(name) {
-    raise WriteError("a name has half of a surrogate pair")
-  }
+) -> Unit {
   if is_plain(name) {
     out.write_string(name)
   } else {

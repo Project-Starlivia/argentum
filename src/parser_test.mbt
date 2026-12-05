@@ -115,3 +115,47 @@ test "parse: a quoted value is a string, and a plain one is read by its text" {
     document,
   )
 }
+
+///|
+/// One UTF-16 unit as a string: half of a surrogate pair, when `code` is one.
+fn unit(code : Int32) -> String {
+  let out = StringBuilder()
+  out.write_char(code.unsafe_to_char())
+  out.to_string()
+}
+
+///|
+test "parse: half of a surrogate pair is kept as it is" {
+  // Whether the text is well formed is not looked at: that is for whoever
+  // turns the bytes of a file into text.
+  let low = unit(0xDC00)
+  let high = unit(0xD83D)
+  // In a value, in a name, and at the start of a line.
+  assert_eq(@argentum.parse("a: x" + low), [line("a", String("x" + low))])
+  assert_eq(@argentum.parse(low + "b: x"), [line(low + "b", String("x"))])
+  assert_eq(@argentum.parse("a: " + high), [line("a", String(high))])
+  // In quotes, in brackets, after `- `, and in a multi-line value.
+  assert_eq(@argentum.parse("a: \"" + low + " b\""), [
+    line("a", String(low + " b")),
+  ])
+  assert_eq(@argentum.parse("a: [" + high + ", c]"), [
+    line(
+      "a",
+      Objects([
+        { name: None, value: String(high), children: None, },
+        { name: None, value: String("c"), children: None, },
+      ]),
+    ),
+  ])
+  assert_eq(@argentum.parse("- " + low), [
+    { name: None, value: String(low), children: None, },
+  ])
+  assert_eq(@argentum.parse("a: \"\n\t" + high + "\n\t\""), [
+    line("a", String(high)),
+  ])
+  // In a comment.
+  assert_eq(@argentum.parse("# " + low + "\na: 1"), [line("a", number_one())])
+  // Read back from what is written.
+  let document = @argentum.parse("a: x" + low + "\n" + high + ": [" + low + "]")
+  assert_eq(@argentum.parse(@argentum.stringify(document)), document)
+}

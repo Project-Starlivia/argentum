@@ -18,7 +18,6 @@ fn write_string_value(
   depth : Int32,
   is_plain : (String) -> Bool,
 ) -> Unit raise WriteError {
-  check_string(text)
   if !text.contains("\n") {
     if is_plain(text) {
       out.write_string(text)
@@ -32,12 +31,4 @@ fn write_string_value(
   write_value_lines(out, text, () => indent(out, depth + 1))
   indent(out, depth + 1)
   out.write_char('"')
-}
-
-///|
-/// Fails on a string that no text can hold: one with half of a surrogate pair.
-fn check_string(text : String) -> Unit raise WriteError {
-  if has_half_pair(text) {
-    raise WriteError("a value has half of a surrogate pair")
-  }
 }

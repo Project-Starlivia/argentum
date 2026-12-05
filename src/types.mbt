@@ -6,7 +6,6 @@
 // `stringify` reports as an error:
 //
 // - children that are empty
-// - a string with half of a surrogate pair
 // - lines more than 128 tabs deep
 
 ///|
