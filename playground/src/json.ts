@@ -4,7 +4,8 @@
 // name or for children that are not there. A raw value is the JSON value of
 // the same type, and a value that is objects is an array of them.
 //
-// What fits on one line is written on one line.
+// What fits on one line is written on one line. What does not can be closed
+// and opened, as in the console of a browser.
 import type { AgObject, Value } from "./argentum";
 
 /** The longest line, in characters, that is not broken. */
@@ -82,8 +83,33 @@ function span(className: string, text: string): HTMLElement {
 
 const punctuation = (text: string) => span("json-punctuation", text);
 
-/** `start` is how far into its line `part` begins. */
-function write(out: HTMLElement, part: Part, indent: string, start: number) {
+/**
+ * The brackets that are closed, each by where it is in the tree: the keys
+ * and the indexes from the top. They stay closed when the tree is written
+ * again.
+ */
+const closed = new Set<string>();
+
+/** What stands for what is in closed brackets. */
+function summary({ open, entries }: Extract<Part, { open: string }>): HTMLElement {
+  const out = span("json-summary", "");
+  if (open === "[") {
+    out.append(`… ${entries.length} ${entries.length === 1 ? "object" : "objects"}`);
+    return out;
+  }
+  // The name says which object it is.
+  const [{ key, part }] = entries;
+  out.append(" ", span("json-key", JSON.stringify(key)), punctuation(":"), " ");
+  if ("text" in part) out.append(span(part.className, part.text));
+  out.append(punctuation(","), " … ");
+  return out;
+}
+
+/**
+ * `indent` is the indent of the line `part` begins on, `start` is how far
+ * into that line it begins, and `path` is where it is in the tree.
+ */
+function write(out: HTMLElement, part: Part, indent: string, start: number, path: string) {
   if ("text" in part) {
     out.append(span(part.className, part.text));
     return;
@@ -97,23 +123,54 @@ function write(out: HTMLElement, part: Part, indent: string, start: number) {
   const line = start + length(part) + 1 <= width;
   const inner = indent + "  ";
   const pad = open === "{" ? " " : "";
-  out.append(punctuation(open), line ? pad : "\n");
+  // What is over lines can be closed. It is in an element of its own, that
+  // closes by a class.
+  let body = out;
+  if (!line) {
+    const node = span("json-node", "");
+    const toggle = document.createElement("button");
+    toggle.className = "json-toggle";
+    // At the start of the line, in the two columns before its text.
+    toggle.style.left = `${indent.length}ch`;
+    const set = (isClosed: boolean) => {
+      node.classList.toggle("closed", isClosed);
+      toggle.setAttribute("aria-expanded", String(!isClosed));
+      toggle.setAttribute("aria-label", isClosed ? "Open" : "Close");
+    };
+    const flip = () => {
+      const isClosed = !closed.has(path);
+      if (isClosed) closed.add(path);
+      else closed.delete(path);
+      set(isClosed);
+    };
+    toggle.addEventListener("click", flip);
+    const short = summary(part);
+    short.addEventListener("click", flip);
+    body = span("json-body", "");
+    node.append(toggle, punctuation(open), body, short, punctuation(close));
+    set(closed.has(path));
+    out.append(node);
+  } else {
+    out.append(punctuation(open), pad);
+  }
+  if (!line) body.append("\n");
   entries.forEach(({ key, part }, index) => {
-    if (!line) out.append(inner);
+    if (!line) body.append(inner);
     let at = inner.length;
     if (key !== null) {
-      out.append(span("json-key", JSON.stringify(key)), punctuation(":"), " ");
+      body.append(span("json-key", JSON.stringify(key)), punctuation(":"), " ");
       at += key.length + 4;
     }
-    write(out, part, inner, at);
-    if (index < entries.length - 1) out.append(punctuation(","), line ? " " : "");
-    if (!line) out.append("\n");
+    write(body, part, inner, at, `${path}/${key ?? index}`);
+    if (index < entries.length - 1) body.append(punctuation(","), line ? " " : "");
+    if (!line) body.append("\n");
   });
-  out.append(line ? pad : indent, punctuation(close));
+  if (line) out.append(pad, punctuation(close));
+  else body.append(indent);
 }
 
-/** Puts `objects` in `out` as JSON. */
+/** Puts `objects` in `out` as JSON. What is over lines can be closed. */
 export function showTree(out: HTMLElement, objects: AgObject[]) {
   out.replaceChildren();
-  write(out, objectsPart(objects), "", 0);
+  write(out, objectsPart(objects), "", 0, "");
 }
