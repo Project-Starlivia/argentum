@@ -6,12 +6,7 @@ JavaScript and TypeScript. The reading and the writing are done by the
 [MoonBit library](https://github.com/Project-Starlivia/argentum/tree/main/src),
 built for JavaScript.
 
-It is an alpha, and it is not on npm yet. A release on GitHub has the package
-as a file:
-
-```sh
-npm install https://github.com/Project-Starlivia/argentum/releases/download/js-v0.1.0-alpha.0/starlivia-argentum-0.1.0-alpha.0.tgz
-```
+It is an alpha, and it is not on npm yet.
 
 ```ts
 import { parse, stringify, renderError } from "@starlivia/argentum";
