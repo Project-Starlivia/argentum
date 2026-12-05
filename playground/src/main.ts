@@ -1,12 +1,12 @@
 import "./style.css";
-import { AgParseError, parse } from "@starlivia/argentum";
+import { type AgDiagnostic, parse, renderError } from "@starlivia/argentum";
 import { createEditor } from "./editor";
 import { showTree } from "./tree";
 import { sample } from "./sample";
 
 const $ = (id: string) => document.getElementById(id)!;
 
-function showError(error: AgParseError | null) {
+function showError(error: AgDiagnostic | null, source: string) {
   const box = $("error");
   box.replaceChildren();
   box.className = error ? "error" : "ok";
@@ -15,7 +15,7 @@ function showError(error: AgParseError | null) {
     return;
   }
   const place = document.createElement("button");
-  place.textContent = `line ${error.start.line}, column ${error.start.column}`;
+  place.textContent = `line ${error.span.start.line}, column ${error.span.start.column}`;
   place.addEventListener("click", () => editor.reveal(error));
   const code = document.createElement("code");
   code.className = "code";
@@ -30,27 +30,24 @@ function showError(error: AgParseError | null) {
     box.append(help);
   }
   const rendered = document.createElement("pre");
-  rendered.textContent = error.render();
+  rendered.textContent = renderError(error, source);
   box.append(rendered);
 }
 
 function update(source: string) {
   const tree = $("tree");
-  let objects;
-  try {
-    objects = parse(source);
-  } catch (error) {
-    if (!(error instanceof AgParseError)) throw error;
-    editor.mark(error);
-    showError(error);
+  const read = parse(source);
+  if (!read.ok) {
+    editor.mark(read.error);
+    showError(read.error, source);
     // What was shown before stays, greyed: the document is not read.
     tree.classList.add("stale");
     return;
   }
   editor.mark(null);
-  showError(null);
+  showError(null, source);
   tree.classList.remove("stale");
-  showTree(tree, objects);
+  showTree(tree, read.value);
 }
 
 const editor = createEditor($("editor"), sample, update);
