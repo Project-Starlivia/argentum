@@ -61,7 +61,7 @@ Names do not have to be unique. A name is always a string.
 Everything after `: ` up to the end of the line. Leading and trailing whitespace is removed.
 
 - **Plain**: written as is. `#`, `\`, `*`, and a `"`, `[`, or `{` in the middle are ordinary characters.
-- **Quoted**: one line that starts with `"` and ends with `"`. Use it for leading or trailing whitespace, an empty string, or multiple lines.
+- **Quoted**: starts with `"` and ends with `"`. Use it for leading or trailing whitespace, an empty string, or multiple lines.
   - **Escapes**: `\\`, `\"`, `\n`, `\t`, `\u{…}`
 
 #### Types
@@ -100,7 +100,7 @@ tags:
 	- color: green
 ```
 
-- A list is a run of lines that start with `- `.
+- Write lines that start with `- `, one after another.
 - After `- ` comes a value, or an object: `name: value`, `name:`, or `name!`.
 - Lines with `- ` and lines without it can follow each other.
 
@@ -170,7 +170,7 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 | An object can have both a value and children | `count: 3` under `item: apple` |
 | Only `true`, `false`, `null`, numbers, `inf`, `-inf`, and `nan` are not strings | `yes`, `NO`, `010`, `1.2.3`, and `NaN` are strings |
 | Symbols are ordinary characters in a name | `runs-on: x`, `$ref: x`, `-x: 1` |
-| A space is required after `:` | `name:value` is an error |
+| A space or a tab is required after `:` | `name:value` is an error |
 | Write `!` when there is nothing | ending with `title:` is an error; write `title!` |
 | No comments in the middle of a line | in `name: value # x`, the `# x` is part of the value |
 | Without quotes, symbols are written as is | `path: C:\Users`; quoting it as `"C:\Users"` is an error |

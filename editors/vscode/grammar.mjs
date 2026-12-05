@@ -23,9 +23,9 @@ const NW = '[^ \\t\\r\\n]';
 const END = `(?=${WS}*$)`;
 
 const HEX = '[0-9a-fA-F]';
-// Four hex digits that are not half of a surrogate pair (D800 to DFFF).
+// Four hex digits of a Unicode scalar value: not D800 to DFFF.
 const NOT_SURROGATE = `(?:[0-9a-cA-CeEfF]${HEX}{3}|[dD][0-7]${HEX}{2})`;
-// 1 to 6 hex digits, up to 10FFFF, and not half of a surrogate pair.
+// 1 to 6 hex digits of a Unicode scalar value: up to 10FFFF, and not D800 to DFFF.
 const SCALAR_VALUE = [
   `${HEX}{1,3}`,
   NOT_SURROGATE,

@@ -31,6 +31,7 @@ const MAX_WIDTH : Int32 = 80
 ///
 /// - children that are empty
 /// - lines more than 128 tabs deep
+/// - a number text that `Number::parse` would not give
 ///
 /// # Example
 /// ```mbt check

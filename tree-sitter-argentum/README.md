@@ -13,7 +13,7 @@ The nodes are named with the words of the SPEC.
 | `document` | the objects and list objects at the top level |
 | `object` | `name: value`, `name:`, or `name!` |
 | `list_object` | `- ` and an `object`, or `- ` and a `value_object` |
-| `value_object` | a value after `- ` |
+| `value_object` | a value after `- `, or on a line inside `[` over lines |
 | `nested` | the lines one tab deeper than a line: `object`s and `list_object`s |
 | `name` | a name, plain or quoted (it then has a `quoted` in it) |
 | `string`, `number`, `boolean`, `null` | a plain value, by what it is read as |

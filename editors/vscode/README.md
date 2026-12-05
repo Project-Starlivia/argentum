@@ -56,7 +56,7 @@ The names are those of the grammars of JSON, YAML and TOML that VS Code has, so 
 
 ### What the grammar does not see
 
-It only colors. A line that is not an object, a list object or a comment has no color, and no other error is marked, except an escape that does not exist.
+It only colors. A line that is not an object, a list object or a comment has no color, and no other error is marked, except an escape that is unknown, or that is not a Unicode scalar value.
 It does not look at how deep a line is, apart from the lines of a multi-line quoted value and the lines in `[` over lines.
 A `}` alone on a line is colored as the bracket that closes `{` over lines, wherever it is.
 

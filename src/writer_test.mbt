@@ -49,7 +49,7 @@ fn message(document : @argentum.Document) -> String {
 }
 
 ///|
-/// `- value`, with the objects of a value.
+/// A value that is objects: `[…]`, `{…}`, or the lines nested in `name:`.
 fn objects(all : Array[@argentum.Object]) -> @argentum.Value {
   Objects(all)
 }
