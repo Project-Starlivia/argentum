@@ -97,7 +97,7 @@ fn read_inline_list_object(
 }
 
 ///|
-/// Reads the pairs of the inline objects that open at `start`, the first of
+/// Reads the objects of the inline objects that open at `start`, the first of
 /// which starts at `inside.at`, up to after the `}`.
 fn read_inline_objects(
   inside : Inside,
@@ -106,7 +106,7 @@ fn read_inline_objects(
 ) -> Array[Object] raise ParseError {
   let { s, end, line, .. } = inside
   let pairs : Array[Object] = []
-  // `{}`: right after the `{`, a `}` may come instead of a pair.
+  // `{}`: right after the `{`, a `}` may come instead of an object.
   if inside.at < end && s[inside.at] == '}' {
     inside.at += 1
     return pairs

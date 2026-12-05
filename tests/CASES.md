@@ -120,7 +120,7 @@ closed!
 
 ```
 
-## 015-container
+## 015-nested-value
 
 ```text
 shop:
@@ -136,7 +136,7 @@ item: apple
 
 ```
 
-## 017-colon-space-container
+## 017-colon-space-nested-value
 
 ```text
 a: 
@@ -357,7 +357,7 @@ tags:
 
 ```
 
-## 040-list-under-value
+## 040-list-objects-nested-in-value
 
 ```text
 shop: x
@@ -388,7 +388,7 @@ l:
 
 ```
 
-## 044-list-object-not-named
+## 044-list-object-without-name
 
 ```text
 - http://example.com
@@ -406,7 +406,7 @@ l:
 
 ```
 
-## 045-list-object-named
+## 045-list-object-with-name
 
 ```text
 l:
@@ -494,7 +494,7 @@ b:
 
 ```
 
-## 054-top-level-blocks
+## 054-top-level-with-and-without-dash
 
 ```text
 abc: d
@@ -505,7 +505,7 @@ def: g
 
 ```
 
-## 055-top-level-blocks-list-first
+## 055-top-level-dash-first
 
 ```text
 - a
@@ -514,7 +514,7 @@ x: 1
 
 ```
 
-## 056-top-level-blocks-with-children
+## 056-top-level-with-and-without-dash-children
 
 ```text
 - a
@@ -525,7 +525,7 @@ x:
 
 ```
 
-## 057-top-level-blocks-blank-and-comment
+## 057-top-level-with-and-without-dash-blank-and-comment
 
 ```text
 a: 1
@@ -662,7 +662,7 @@ t: 1.e3
 
 ```
 
-## 064-types-value-objects
+## 064-types-after-dash
 
 ```text
 - 1
@@ -757,7 +757,7 @@ a: {a:b: 1, c!d!, -x: 2, 1: 3, e!: 4, f: g: h}
 
 ```
 
-## 073-children-under-inline
+## 073-children-nested-in-inline
 
 ```text
 a: [x]
@@ -833,7 +833,7 @@ a:
 
 ```
 
-## 080-nested-both-under-inline-list
+## 080-nested-both-in-inline-list
 
 ```text
 a: [x]
@@ -1368,7 +1368,7 @@ a: [[1] 2]
 
 ```
 
-## 061-inline-objects-empty-pair
+## 061-inline-objects-empty-object
 
 ```text
 a: {x: 1, , y: 2}

@@ -10,10 +10,10 @@
 ///   = help: the escapes are `\\`, `\"`, `\n`, `\t`, and `\u{…}`
 /// ```
 ///
-/// `source` is the text that was read. `path` is put before the line number.
+/// `text` is the text that was read. `path` is put before the line number.
 pub fn Diagnostic::render(
   self : Diagnostic,
-  source : String,
+  text : String,
   path? : String,
 ) -> String {
   let { code, span, message, help, } = self
@@ -27,7 +27,7 @@ pub fn Diagnostic::render(
     None => "\{line}:\{column}"
   }
   out.write_string("\{pad}--> \{place}\n")
-  if source_line(source, line) is Some(text) {
+  if text_line(text, line) is Some(text) {
     out.write_string("\{pad} |\n")
     out.write_string("\{number} | \{text}\n")
     out.write_string("\{pad} | ")
@@ -57,11 +57,11 @@ pub fn Diagnostic::render(
 }
 
 ///|
-/// Line `line` of `source`, counted from 1, without its line break and
+/// Line `line` of `text`, counted from 1, without its line break and
 /// without a leading U+FEFF.
-fn source_line(source : String, line : Int32) -> String? {
+fn text_line(text : String, line : Int32) -> String? {
   let mut number = 1
-  for part in source.split("\n") {
+  for part in text.split("\n") {
     if number == line {
       let text = part.trim_end(chars="\r")
       return Some(
@@ -80,9 +80,9 @@ fn source_line(source : String, line : Int32) -> String? {
 /// The error with the line it points at. See `Diagnostic::render`.
 pub fn ParseError::render(
   self : ParseError,
-  source : String,
+  text : String,
   path? : String,
 ) -> String {
   let ParseError(diagnostic) = self
-  diagnostic.render(source, path?)
+  diagnostic.render(text, path?)
 }

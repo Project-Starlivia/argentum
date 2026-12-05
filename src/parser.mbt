@@ -1,4 +1,4 @@
-// Reading follows the shape of the tree: the lines below a line are read
+// Reading follows the shape of the tree: the lines nested in a line are read
 // with it. Nothing is kept half-built; each function returns what it has
 // read.
 
@@ -31,8 +31,8 @@ const MAX_NESTING : Int32 = 128
 ///   )
 /// }
 /// ```
-pub fn parse(input : String) -> Document raise ParseError {
-  let lines = Lines(input)
+pub fn parse(text : String) -> Document raise ParseError {
+  let lines = Lines(text)
   read_objects(lines, 0)
 }
 
@@ -141,7 +141,7 @@ fn read_named(lines : Lines, l : Line, name : Name) -> Object raise ParseError {
       if next_at(lines, l.depth + 1) is Some(kind) {
         let nested = lines.line
         check_line(nested, kind)
-        raise fail(LineBelowBang, nested.number, l.depth + 1, nested.end)
+        raise fail(LineNestedInBang, nested.number, l.depth + 1, nested.end)
       }
       { name: Some(name), value: null_value, children: None, }
     }

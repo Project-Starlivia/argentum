@@ -813,3 +813,40 @@ back as a string, and one a `Double` holds would be read back as that `Double`. 
 - The writer has three errors left that the types do not rule out: children that are
   empty, lines or brackets more than 128 deep, and a `Text` that `Number::parse` would
   not give.
+
+## The words after the tree became one
+
+2026-12-05
+
+The tree became one shape, and the words were still those of the shape before. Every
+word the code and the documents use was listed, and these were settled. The SPEC has
+them as a table, "Words".
+
+- **object** is every object of the tree. It was also the word for a line with a name,
+  as against a list object. That one is now "an object with a name".
+- **An object without a name** is said so, as `Object::unnamed` says it. "value object"
+  is not used.
+- **What is inside `{…}`** is objects, each with a name. "pair" is not used.
+- **"raw value" is not used.** The kinds are named: a string, a number, a boolean, null.
+  The section of the SPEC is "Types", as in the README.
+- **A run of objects is "objects"**, as `Value::Objects`. "sequence" is not used, and
+  "list" is not a word for it.
+- **nested**, not "below", for the lines one tab deeper, in the messages of the errors
+  too. This changes "One name for each thing" above, where "below" stayed in the
+  messages and the comments.
+- **file, text, document** are three things: a file is bytes, its text is characters in
+  lines, and the document is what the text says, its objects. `parse` takes a text.
+  "source" and "input" are not used for it.
+
+**Kept:**
+
+- **list object**, for an object written after `- `. The code `empty-list-object` has
+  the word.
+- **inline list, inline objects, brackets**, as the names of how a value is written.
+- The names of the symbols in the names of functions and of cases (bang, dash, colon),
+  which no reader of a document meets.
+- The codes of the errors. A message can now say another word than its code does
+  (`inline-empty` says "empty object in inline objects").
+
+The names inside the code that have the old words (`PairName`, `lex_pair.mbt`) are not
+changed here.
