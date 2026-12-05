@@ -84,7 +84,7 @@ fn read_inline_list_object(
     }
     Quoted => {
       inside.at = head.at
-      let value = Raw(String(unescape(s, at + 1, head.to, line, true)))
+      let value = String(unescape(s, at + 1, head.to, line, true))
       { name: None, value, children: None, }
     }
     Unread =>
@@ -141,7 +141,7 @@ fn read_inline_value(
   match form {
     Quoted => {
       inside.at = after
-      Raw(String(unescape(s, at + 1, to, line, true)))
+      String(unescape(s, at + 1, to, line, true))
     }
     Inline => Objects(read_inline(inside, depth + 1))
     Plain => {

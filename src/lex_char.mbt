@@ -85,24 +85,3 @@ fn substring(s : StringView, start : Int32, end : Int32) -> String {
 fn write_unit(out : StringBuilder, c : UInt16) -> Unit {
   out.write_char(c.to_int().unsafe_to_char())
 }
-
-///|
-/// Whether a string has half of a surrogate pair, which no text can hold.
-fn has_half_pair(s : String) -> Bool {
-  let n = s.length()
-  for i = 0 {
-    if i >= n {
-      break false
-    }
-    let c = s.at(i)
-    if c.is_leading_surrogate() &&
-      i + 1 < n &&
-      s.at(i + 1).is_trailing_surrogate() {
-      continue i + 2
-    }
-    if c.is_surrogate() {
-      break true
-    }
-    continue i + 1
-  }
-}

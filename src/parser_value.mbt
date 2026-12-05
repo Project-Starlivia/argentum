@@ -6,19 +6,17 @@
 fn read_value(lines : Lines, l : Line, start : Int32) -> Value raise ParseError {
   let s = l.text
   match line_value_form(s, start, l.end) {
-    MultilineOpen => Raw(String(read_multiline(lines, l, start)))
+    MultilineOpen => String(read_multiline(lines, l, start))
     BracketsOpen => Objects(read_brackets(lines, l, start))
     Quoted =>
-      Raw(
-        String(
-          // The two `"` of the value are the only ones: nothing in between
-          // is an escape.
-          if l.marks == 2 {
-            substring(s, start + 1, l.end - 1)
-          } else {
-            unescape(s, start + 1, l.end - 1, l.number, true)
-          },
-        ),
+      String(
+        // The two `"` of the value are the only ones: nothing in between
+        // is an escape.
+        if l.marks == 2 {
+          substring(s, start + 1, l.end - 1)
+        } else {
+          unescape(s, start + 1, l.end - 1, l.number, true)
+        },
       )
     Plain => read_plain(s.unsafe_view(start~, end=l.end))
     Inline => {

@@ -8,7 +8,6 @@ priv enum ErrorKind {
   TextAfterBang
   // bad-char
   ControlChar(Int32)
-  HalfPair(Int32)
   LateByteOrderMark
   NotACharacter(Int32)
   // empty-list-object
@@ -86,8 +85,6 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
         "control character U+\{hex(code, 4)}",
         Some("write it as `\\u{\{hex(code, 1)}}` inside quotes"),
       )
-    HalfPair(code) =>
-      (BadChar, "half of a surrogate pair, U+\{hex(code, 4)}", None)
     LateByteOrderMark =>
       (
         BadChar,

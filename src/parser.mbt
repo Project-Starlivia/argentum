@@ -24,9 +24,9 @@ const MAX_NESTING : Int32 = 128
 ///   assert_true(
 ///     document
 ///     is [
-///       { name: Some("name"), value: Raw(String("Argentum")), children: None, },
+///       { name: Some("name"), value: String("Argentum"), children: None, },
 ///       { name: Some("tags"), value: Objects([_, _]), children: None, },
-///       { name: None, value: Raw(Number(_)), children: None, },
+///       { name: None, value: Number(_), children: None, },
 ///     ],
 ///   )
 /// }

@@ -30,16 +30,15 @@ const MAX_WIDTH : Int32 = 80
 /// What no text reads back as is an error:
 ///
 /// - children that are empty
-/// - a name or a string with half of a surrogate pair
 /// - lines more than 128 tabs deep
 ///
 /// # Example
 /// ```mbt check
 /// test {
 ///   let document : @argentum.Document = [
-///     { name: Some("title"), value: Raw(String("a b")), children: None, },
-///     { name: Some("closed"), value: Raw(Null), children: None, },
-///     { name: None, value: Raw(Boolean(true)), children: None, },
+///     { name: Some("title"), value: String("a b"), children: None, },
+///     { name: Some("closed"), value: Null, children: None, },
+///     { name: None, value: Boolean(true), children: None, },
 ///   ]
 ///   inspect(
 ///     @argentum.stringify(document),
@@ -93,7 +92,7 @@ fn write_object(
   match name {
     Some(name) => {
       write_name(head, name, is_plain_name)
-      if !(value is Raw(Null) && children is None) {
+      if !(value is Null && children is None) {
         head.write_string(": ")
       }
     }
@@ -101,7 +100,7 @@ fn write_object(
   }
   let head = head.to_string()
   match (name, value, children) {
-    (Some(_), Raw(Null), None) => {
+    (Some(_), Null, None) => {
       out.write_string(head)
       out.write_string("!\n")
     }
@@ -129,11 +128,11 @@ fn write_object(
         }
       }
     }
-    (_, Raw(raw), _) => {
+    (_, String(text), _) => {
       out.write_string(head)
-      write_raw(
+      write_string_value(
         out,
-        raw,
+        text,
         depth,
         match (name, place) {
           (Some(_), _) => is_plain
@@ -143,6 +142,10 @@ fn write_object(
       )
       out.write_char('\n')
     }
+    (_, Boolean(flag), _) =>
+      write_word(out, head, if flag { "true" } else { "false" })
+    (_, Null, _) => write_word(out, head, "null")
+    (_, Number(number), _) => write_word(out, head, number_text(number))
   }
   if children is Some(children) {
     write_objects(out, children, depth + 1, Line)
@@ -206,10 +209,7 @@ fn write_name(
   out : StringBuilder,
   name : String,
   is_plain : (String) -> Bool,
-) -> Unit raise WriteError {
-  if has_half_pair(name) {
-    raise WriteError("a name has half of a surrogate pair")
-  }
+) -> Unit {
   if is_plain(name) {
     out.write_string(name)
   } else {

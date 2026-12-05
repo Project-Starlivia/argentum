@@ -6,7 +6,7 @@ A supplement to the [README](README.md). What the README already says is not rep
 
 - **A line is an object.** An object has a name and a value. A list object is an object after `- `, or a value without a name.
 - **One shape.** A document is objects, and so is everything inside it. `- ` writes an object that has no name.
-- **Few types, read narrowly.** A value is a string unless it is exactly `true`, `false`, `null`, or a number.
+- **Few types, read narrowly.** A value is a string unless it is exactly `true`, `false`, `null`, `inf`, `-inf`, `nan`, or a number.
 - **What you see is the value.** Invisible things (trailing whitespace, the kind of line break) carry no meaning.
   To put something invisible in a value, quote it and write it in a visible form.
 - **Meaning belongs to the application.** Which names are allowed and what a value means is decided outside Argentum.
@@ -106,14 +106,18 @@ A quoted value is always a string. A plain value is read by its whole text:
 | `true`, `false` | a boolean |
 | `null` | null |
 | a number | a number |
+| `inf`, `-inf` | a number: an infinity |
+| `nan` | a number: the value that is not a number |
 | anything else | a string |
 
 - A number has the form of a JSON number: an optional `-`, then `0` or digits that do not start with `0`,
   then an optional fraction (`.` and digits), then an optional exponent (`e` or `E`, an optional sign, and digits).
   `0`, `-1`, `1.5`, `1e3`, `-0.5E-2`.
+- `inf`, `-inf` and `nan` are the values of floating point that have no digits: the two infinities, and the value that is not a number.
+  They are written exactly so.
 - Nothing else is a number, a boolean, or null. These are strings:
-  `True`, `yes`, `NO`, `~`, `010`, `+1`, `.5`, `1.`, `0x10`, `1_000`, `12:30`, `2026-12-02`, `1.2.3`, `NaN`.
-- To write one of them as a string, quote it: `"true"`, `"null"`, `"1"`.
+  `True`, `yes`, `NO`, `~`, `010`, `+1`, `.5`, `1.`, `0x10`, `1_000`, `12:30`, `2026-12-02`, `1.2.3`, `NaN`, `Inf`, `+inf`, `-nan`, `Infinity`.
+- To write one of them as a string, quote it: `"true"`, `"null"`, `"1"`, `"inf"`.
 - Argentum says which values are numbers. How a program holds a number is outside Argentum.
 - `name!` has the value null. It is a short way to write `name: null` with no children.
   A `name:` is different: its value is what is nested in it.

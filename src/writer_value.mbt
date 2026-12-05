@@ -1,21 +1,12 @@
-// Writing a raw value on a line.
+// Writing a value that is not objects on a line.
 
 ///|
-/// Writes a raw value as the value of a line at `depth`, without the final
-/// line break. `is_plain` says whether a one-line string reads back as
-/// itself without quotes where it is written.
-fn write_raw(
-  out : StringBuilder,
-  raw : RawValue,
-  depth : Int32,
-  is_plain : (String) -> Bool,
-) -> Unit raise WriteError {
-  match raw {
-    String(text) => write_string_value(out, text, depth, is_plain)
-    Boolean(flag) => out.write_string(if flag { "true" } else { "false" })
-    Null => out.write_string("null")
-    Number(number) => out.write_string(number.to_string())
-  }
+/// Writes a line with a value that is a word: `true`, `null`, a number.
+/// `head` is what comes before the value.
+fn write_word(out : StringBuilder, head : String, word : String) -> Unit {
+  out.write_string(head)
+  out.write_string(word)
+  out.write_char('\n')
 }
 
 ///|
@@ -27,7 +18,6 @@ fn write_string_value(
   depth : Int32,
   is_plain : (String) -> Bool,
 ) -> Unit raise WriteError {
-  check_string(text)
   if !text.contains("\n") {
     if is_plain(text) {
       out.write_string(text)
@@ -44,9 +34,18 @@ fn write_string_value(
 }
 
 ///|
-/// Fails on a string that no text can hold: one with half of a surrogate pair.
-fn check_string(text : String) -> Unit raise WriteError {
-  if has_half_pair(text) {
-    raise WriteError("a value has half of a surrogate pair")
+/// A number as it is written. Fails on a text that `Number::parse` would not
+/// give: it is read back as something else, a string or a `Double`.
+fn number_text(number : Number) -> String raise WriteError {
+  if number is Text(text) {
+    match Number::parse(text) {
+      Some(Text(_)) => ()
+      Some(Double(_)) =>
+        raise WriteError(
+          "a number text of a number that a Double holds: \{text}",
+        )
+      None => raise WriteError("a number text that is not a number: \{text}")
+    }
   }
+  number.to_string()
 }

@@ -6,7 +6,7 @@
 // `stringify` reports as an error:
 //
 // - children that are empty
-// - a string with half of a surrogate pair
+// - a number text that `Number::parse` would not give
 // - lines more than 128 tabs deep
 
 ///|
@@ -29,39 +29,56 @@ pub(all) struct Object {
 }
 
 ///|
+/// An object with a name: `name: value`, with `children` nested in it if
+/// there are any.
+pub fn Object::named(
+  name : String,
+  value : Value,
+  children? : Array[Object],
+) -> Object {
+  { name: Some(name), value, children, }
+}
+
+///|
+/// An object without a name: `- value`, with `children` nested in it if
+/// there are any.
+pub fn Object::unnamed(value : Value, children? : Array[Object]) -> Object {
+  { name: None, value, children, }
+}
+
+///|
 /// The value of an object.
 #derive(Eq, Debug)
 pub(all) enum Value {
-  /// `a`, `1`, `true`, `null`, `"a b"`
-  Raw(RawValue)
+  /// `a`, `"a b"`
+  String(String)
+  /// `true`, `false`
+  Boolean(Bool)
+  /// `1`, `-0.5`, `1e3`
+  Number(Number)
+  /// `null`, and the value of `name!`
+  Null
   /// `[a, b]`, `{x: 1}`, or the lines nested in `name:`. `[]` and `{}` have
   /// no objects.
   Objects(Array[Object])
 }
 
 ///|
-/// A value that is not made of other values.
-#derive(Eq, Debug)
-pub(all) enum RawValue {
-  String(String)
-  Boolean(Bool)
-  Number(Number)
-  Null
-}
-
-///|
-/// A number. It is made with `Number::from_double` or `Number::parse`, which
-/// keep these true:
+/// A number.
 ///
-/// - `Double` is finite
+/// - `Double` is a number a `Double` holds, with `inf`, `-inf` and `nan`.
 /// - `Text` is the text of a number, in the form SPEC.md gives, that a
-///   `Double` cannot hold: written back from a `Double`, it would be another
-///   number
+///   `Double` does not hold: written back from a `Double`, it would be
+///   another number.
+///
+/// `Number::parse` chooses between the two. A `Text` made by hand that it
+/// would not give is an error in `stringify`: one that is not the text of a
+/// number, or that is a number a `Double` holds.
 ///
 /// How a number was written is not kept: `1`, `1.0` and `1e0` are the same
 /// `Double(1)`.
 #derive(Eq, Debug)
-pub enum Number {
+pub(all) enum Number {
   Double(Double)
   Text(String)
 }

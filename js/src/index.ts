@@ -29,16 +29,16 @@ export class AgNumber {
   }
 
   /**
-   * Reads the text of a number: `0`, `-1`, `1.5`, `1e3`. `undefined` if the
-   * text does not have the form of a number.
+   * Reads the text of a number: `0`, `-1`, `1.5`, `1e3`, and `inf`, `-inf`,
+   * `nan`. `undefined` if the text does not have the form of a number.
    */
   static parse(text: string): AgNumber | undefined {
     return numberFromWire(JSON.parse(bridge.parseNumber(text)));
   }
 
-  /** `undefined` for NaN and the infinities, which are not numbers in Argentum. */
-  static fromNumber(value: number): AgNumber | undefined {
-    return numberFromWire(JSON.parse(bridge.numberFromDouble(value)));
+  /** A `number` as a number. Infinity is `inf`, and NaN is `nan`. */
+  static fromNumber(value: number): AgNumber {
+    return numberFromWire(JSON.parse(bridge.numberFromDouble(value)))!;
   }
 
   /**
@@ -46,7 +46,7 @@ export class AgNumber {
    * the same number. Otherwise `undefined`.
    */
   get number(): number | undefined {
-    return this.#double ? Number(this.#text) : undefined;
+    return this.#double ? this.toNumber() : undefined;
   }
 
   /**
@@ -54,7 +54,16 @@ export class AgNumber {
    * nearest one: an infinity when the number is too large.
    */
   toNumber(): number {
-    return Number(this.#text);
+    switch (this.#text) {
+      case "inf":
+        return Infinity;
+      case "-inf":
+        return -Infinity;
+      case "nan":
+        return NaN;
+      default:
+        return Number(this.#text);
+    }
   }
 
   /** The number as it is written in a file. */

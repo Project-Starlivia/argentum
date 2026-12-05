@@ -60,11 +60,10 @@ pub fn ErrorCode::to_string(Self) -> String
 pub impl Show for ErrorCode
 
 #derive(Eq, @debug.Debug)
-pub enum Number {
+pub(all) enum Number {
   Double(Double)
   Text(String)
 }
-pub fn Number::from_double(Double) -> Self?
 pub fn Number::parse(StringView) -> Self?
 pub fn Number::to_double(Self) -> Double
 pub fn Number::to_string(Self) -> String
@@ -76,19 +75,13 @@ pub(all) struct Object {
   value : Value
   children : Array[Object]?
 }
+pub fn Object::named(String, Value, children? : Array[Self]) -> Self
+pub fn Object::unnamed(Value, children? : Array[Self]) -> Self
 
 #derive(Eq, @debug.Debug)
 pub struct Position {
   line : Int32
   column : Int32
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum RawValue {
-  String(String)
-  Boolean(Bool)
-  Number(Number)
-  Null
 }
 
 #derive(Eq, @debug.Debug)
@@ -99,7 +92,10 @@ pub struct Span {
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Value {
-  Raw(RawValue)
+  String(String)
+  Boolean(Bool)
+  Number(Number)
+  Null
   Objects(Array[Object])
 }
 

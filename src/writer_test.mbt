@@ -2,17 +2,17 @@
 
 ///|
 fn text(value : String) -> @argentum.Value {
-  Raw(String(value))
+  String(value)
 }
 
 ///|
 fn number(value : Double) -> @argentum.Value {
-  Raw(Number(@argentum.Number::from_double(value).unwrap()))
+  Number(Double(value))
 }
 
 ///|
 fn written(value : String) -> @argentum.Value {
-  Raw(Number(@argentum.Number::parse(value).unwrap()))
+  Number(@argentum.Number::parse(value).unwrap())
 }
 
 ///|
@@ -30,7 +30,7 @@ fn line(name : String, value : @argentum.Value) -> @argentum.Object {
 ///|
 /// `name!`
 fn flag(name : String) -> @argentum.Object {
-  { name: Some(name), value: Raw(Null), children: None, }
+  { name: Some(name), value: Null, children: None, }
 }
 
 ///|
@@ -262,23 +262,23 @@ test "stringify: a string that would be read as another type is quoted" {
     line("d", text("-1.5e3")),
     line("e", text("True")),
     line("f", text("010")),
-    line("g", Raw(Boolean(true))),
+    line("g", Boolean(true)),
     line("h", number(1.5)),
     line(
       "i",
       objects([
         value_object(text("false")),
-        value_object(Raw(Boolean(false))),
+        value_object(Boolean(false)),
         value_object(text("0")),
         value_object(number(0)),
       ]),
     ),
     line("j", objects([line("k", text("null"))])),
     value_object(text("false")),
-    value_object(Raw(Boolean(false))),
+    value_object(Boolean(false)),
     value_object(text("0")),
     value_object(number(0)),
-    value_object(Raw(Null)),
+    value_object(Null),
   ]
   inspect(
     @argentum.stringify(document),
@@ -308,11 +308,11 @@ test "stringify: null with nothing nested is `name!`, and children are not the v
   let x = [one("x")]
   let document : @argentum.Document = [
     flag("a"),
-    { name: Some("b"), value: Raw(Null), children: Some(x), },
+    { name: Some("b"), value: Null, children: Some(x), },
     line("c", objects(x)),
     { name: Some("d"), value: text("v"), children: Some(x), },
     line("e", objects([flag("x")])),
-    line("f", objects([value_object(Raw(Null))])),
+    line("f", objects([value_object(Null)])),
   ]
   inspect(
     @argentum.stringify(document),
@@ -560,20 +560,22 @@ test "stringify: what no text reads back as is an error" {
     message([{ name: Some("a"), value: text("v"), children: Some([]), }]),
     content="children with nothing in them",
   )
+}
+
+///|
+test "stringify: half of a surrogate pair is written as it is" {
+  // Whether a string is well formed is not looked at.
   let half = StringBuilder()
   half.write_string("a")
   half.write_char((0xDC00).unsafe_to_char())
-  inspect(
-    message([one(half.to_string())]),
-    content="a name has half of a surrogate pair",
-  )
-  inspect(
-    message([line("a", text(half.to_string()))]),
-    content="a value has half of a surrogate pair",
-  )
-  inspect(
-    message([line("a", objects([value_object(text(half.to_string()))]))]),
-    content="a value has half of a surrogate pair",
+  let half = half.to_string()
+  assert_eq(
+    @argentum.stringify([
+      one(half),
+      line("b", text(half)),
+      line("c", objects([value_object(text(half))])),
+    ]),
+    half + ": 1\nb: " + half + "\nc: [" + half + "]\n",
   )
 }
 
@@ -683,4 +685,72 @@ test "stringify: a character that cannot be written directly is escaped" {
     ),
   )
   assert_eq(@argentum.parse(@argentum.stringify(document)), document)
+}
+
+///|
+test "stringify: inf, -inf and nan" {
+  assert_eq(
+    @argentum.stringify([
+      line("a", Number(Double(1.0 / 0.0))),
+      line("b", Number(Double(-1.0 / 0.0))),
+      line("c", Number(Double(0.0 / 0.0))),
+      line("d", objects([value_object(Number(Double(1.0 / 0.0)))])),
+      // The strings are quoted, to stay strings.
+      line("e", text("inf")),
+      line("f", text("-inf")),
+      line("g", text("nan")),
+      line("h", objects([value_object(text("nan"))])),
+      // A name is never a number.
+      line("inf", text("x")),
+    ]),
+    (
+      #|a: inf
+      #|b: -inf
+      #|c: nan
+      #|d: [inf]
+      #|e: "inf"
+      #|f: "-inf"
+      #|g: "nan"
+      #|h: ["nan"]
+      #|inf: x
+      #|
+    ),
+  )
+}
+
+///|
+test "stringify: a number text is the text of a number a Double does not hold" {
+  // As `Number::parse` gives it: written and read again, it is the same tree.
+  inspect(
+    message([line("a", Number(Text("1e400")))]),
+    content="written: a: 1e400\n",
+  )
+  inspect(
+    message([
+      line("a", objects([value_object(Number(Text("9007199254740993")))])),
+    ]),
+    content="written: a: [9007199254740993]\n",
+  )
+  // Not the text of a number: it would be read back as a string.
+  inspect(
+    message([line("a", Number(Text("abc")))]),
+    content="a number text that is not a number: abc",
+  )
+  inspect(
+    message([line("a", Number(Text("NaN")))]),
+    content="a number text that is not a number: NaN",
+  )
+  // A number a `Double` holds: it would be read back as that `Double`.
+  inspect(
+    message([line("a", Number(Text("1.50")))]),
+    content="a number text of a number that a Double holds: 1.50",
+  )
+  inspect(
+    message([line("a", Number(Text("nan")))]),
+    content="a number text of a number that a Double holds: nan",
+  )
+  inspect(
+    message([line("a", objects([value_object(Number(Text("1")))]))]),
+    content="a number text of a number that a Double holds: 1",
+  )
 }

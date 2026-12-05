@@ -1,19 +1,8 @@
-// How a `Number` is made and read. These are the only ways to make one.
+// How a `Number` is read from its text, and written as it.
 
 ///|
-/// A `Double` as a number. `None` for NaN and the infinities, which are not
-/// numbers in Argentum.
-pub fn Number::from_double(value : Double) -> Number? {
-  if value.is_nan() || value.is_inf() {
-    None
-  } else {
-    Some(Double(value))
-  }
-}
-
-///|
-/// Reads the text of a number: `0`, `-1`, `1.5`, `1e3`. `None` if the text
-/// does not have the form of a number.
+/// Reads the text of a number: `0`, `-1`, `1.5`, `1e3`, and `inf`, `-inf`,
+/// `nan`. `None` if the text does not have the form of a number.
 ///
 /// The number is a `Double` when a `Double` holds it: when the `Double`,
 /// written back, is the same number. Otherwise the text is kept as it is.
@@ -30,7 +19,14 @@ pub fn Number::from_double(value : Double) -> Number? {
 /// }
 /// ```
 pub fn Number::parse(text : StringView) -> Number? {
-  guard is_number(text) else { return None }
+  guard is_number(text) else {
+    return match text {
+      "inf" => Some(Double(@double.infinity))
+      "-inf" => Some(Double(@double.neg_infinity))
+      "nan" => Some(Double(@double.not_a_number))
+      _ => None
+    }
+  }
   // A short text is told without writing it back, which is most of the work.
   let short = short_number(text)
   if short.is_nan() {
@@ -76,7 +72,18 @@ pub fn Number::to_double(self : Number) -> Double {
 /// The number as it is written in a file.
 pub fn Number::to_string(self : Number) -> String {
   match self {
-    Double(value) => value.to_string()
+    Double(value) =>
+      if value.is_nan() {
+        "nan"
+      } else if value.is_inf() {
+        if value > 0 {
+          "inf"
+        } else {
+          "-inf"
+        }
+      } else {
+        value.to_string()
+      }
     Text(text) => text
   }
 }
