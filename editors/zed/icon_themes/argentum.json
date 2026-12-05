@@ -1,0 +1,17 @@
+{
+  "$schema": "https://zed.dev/schema/icon_themes/v0.3.0.json",
+  "name": "Argentum Icons",
+  "author": "Project Starlivia",
+  "themes": [
+    {
+      "name": "Argentum Icons",
+      "appearance": "dark",
+      "file_suffixes": {
+        "ag": "argentum"
+      },
+      "file_icons": {
+        "argentum": { "path": "./icons/argentum.svg" }
+      }
+    }
+  ]
+}
