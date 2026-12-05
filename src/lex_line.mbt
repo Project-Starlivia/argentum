@@ -3,13 +3,12 @@
 // Everything the format gives a meaning to is one unit.
 
 ///|
-/// The error for a unit of a line that cannot be written directly, or that
-/// is half of a surrogate pair.
+/// The error for a unit of a line that cannot be written directly.
 fn unwritable(c : UInt16, line : Int32, at : Int32) -> ParseError {
   let kind = match c.to_int() {
     0xFEFF => LateByteOrderMark
     0xFFFE | 0xFFFF as code => NotACharacter(code)
-    code => if c.is_surrogate() { HalfPair(code) } else { ControlChar(code) }
+    code => ControlChar(code)
   }
   fail(kind, line, at, at + 1)
 }
@@ -38,8 +37,9 @@ priv struct Line {
 ///|
 /// Cuts the line of `text` that starts at `from`, and measures it, in one
 /// pass over it. A line break is LF or CRLF; a CR that is not followed by LF
-/// stays in its line. Fails on a character that cannot be written directly,
-/// or on half of a surrogate pair, which is not a character.
+/// stays in its line. Fails on a character that cannot be written directly.
+/// Whether the text is well formed is not looked at: half of a surrogate pair
+/// is taken as it is.
 fn Line::read(
   text : String,
   from : Int32,
@@ -73,12 +73,7 @@ fn Line::read(
     if c == '\n' || (c == '\r' && i + 1 < n && text.unsafe_get(i + 1) == '\n') {
       break (i, marks)
     }
-    if c.is_leading_surrogate() &&
-      i + 1 < n &&
-      text.unsafe_get(i + 1).is_trailing_surrogate() {
-      continue i + 2, marks
-    }
-    if is_unwritable(c) || c.is_surrogate() {
+    if is_unwritable(c) {
       raise unwritable(c, number, i - from)
     }
     continue i + 1, marks
@@ -99,8 +94,8 @@ fn Line::read(
   }
   // A line of whitespace only has no content, and so no depth.
   let depth = if end == from { 0 } else { tabs - from }
-  // `unsafe_view` only skips a check: it would refuse a line that starts
-  // with the second half of a surrogate pair, but that was an error above.
+  // `unsafe_view` skips a check that would refuse a line that starts with
+  // the second half of a surrogate pair.
   {
     text: text.unsafe_view(start=from, end=stop),
     number,

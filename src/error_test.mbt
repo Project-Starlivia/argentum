@@ -76,32 +76,6 @@ test "error: bad-char" {
       ..
     },
   )
-  // Half of a surrogate pair is not a character.
-  let lone = StringBuilder()
-  lone.write_string("a: 1\nb: ")
-  lone.write_char((0xDC00).unsafe_to_char())
-  assert_true(
-    diagnostic(lone.to_string())
-    is {
-      code: BadChar,
-      span: { start: { line: 2, column: 4, }, end: { line: 2, column: 5, }, },
-      help: None,
-      ..
-    },
-  )
-  // The same at the start of a line, which once stopped the parser.
-  let first = StringBuilder()
-  first.write_string("a: 1\n")
-  first.write_char((0xDC00).unsafe_to_char())
-  first.write_string("b: 2")
-  assert_true(
-    diagnostic(first.to_string())
-    is {
-      code: BadChar,
-      span: { start: { line: 2, column: 1, }, end: { line: 2, column: 2, }, },
-      ..
-    },
-  )
 }
 
 ///|
@@ -1089,11 +1063,6 @@ test "error: what cannot be written directly, shown as one line" {
   inspect(
     diagnostic(with_code("a: x", 0x85, "y")),
     content="line 1, column 5: control character U+0085 (bad-char)",
-  )
-  // HalfPair
-  inspect(
-    diagnostic(with_code("a: x", 0xDC00, "")),
-    content="line 1, column 5: half of a surrogate pair, U+DC00 (bad-char)",
   )
   // LateByteOrderMark
   inspect(

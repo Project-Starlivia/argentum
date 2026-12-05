@@ -560,20 +560,22 @@ test "stringify: what no text reads back as is an error" {
     message([{ name: Some("a"), value: text("v"), children: Some([]), }]),
     content="children with nothing in them",
   )
+}
+
+///|
+test "stringify: half of a surrogate pair is written as it is" {
+  // Whether a string is well formed is not looked at.
   let half = StringBuilder()
   half.write_string("a")
   half.write_char((0xDC00).unsafe_to_char())
-  inspect(
-    message([one(half.to_string())]),
-    content="a name has half of a surrogate pair",
-  )
-  inspect(
-    message([line("a", text(half.to_string()))]),
-    content="a value has half of a surrogate pair",
-  )
-  inspect(
-    message([line("a", objects([value_object(text(half.to_string()))]))]),
-    content="a value has half of a surrogate pair",
+  let half = half.to_string()
+  assert_eq(
+    @argentum.stringify([
+      one(half),
+      line("b", text(half)),
+      line("c", objects([value_object(text(half))])),
+    ]),
+    half + ": 1\nb: " + half + "\nc: [" + half + "]\n",
   )
 }
 

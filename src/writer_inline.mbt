@@ -51,14 +51,12 @@ fn write_inline_value(
   is_plain : (String) -> Bool,
 ) -> Unit raise WriteError {
   match value {
-    String(text) => {
-      check_string(text)
+    String(text) =>
       if is_plain(text) {
         out.write_string(text)
       } else {
         write_quoted(out, text)
       }
-    }
     Boolean(flag) => out.write_string(if flag { "true" } else { "false" })
     Null => out.write_string("null")
     Number(number) => out.write_string(number.to_string())
