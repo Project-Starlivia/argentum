@@ -197,7 +197,45 @@ h2 {
   min-height: 0;
   margin: 0;
   overflow: auto;
-  padding: 8px 16px;
+  /* Two columns on the left for the marks that close and open. */
+  padding: 8px 16px 8px calc(16px + 2ch);
+  position: relative;
+}
+
+/* Out of the text, so that it moves nothing and is not copied with it. Only
+   `left` is set: it stays on its line. */
+.json-toggle {
+  position: absolute;
+  width: 2ch;
+  margin: 0 0 0 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.json-toggle::before {
+  content: "▾";
+}
+
+.json-toggle:hover {
+  color: var(--text);
+}
+
+.closed > .json-toggle::before {
+  content: "▸";
+}
+
+.closed > .json-body,
+.json-node:not(.closed) > .json-summary {
+  display: none;
+}
+
+.json-summary {
+  color: var(--dim);
+  cursor: pointer;
 }
 
 .json-key {
