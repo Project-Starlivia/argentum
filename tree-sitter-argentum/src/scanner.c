@@ -329,7 +329,9 @@ static bool scan_plain_value(TSLexer *lexer, Plain *plain, bool inside) {
     if (is_word(word, plain->length, "null")) {
       return accept(lexer, (enum TokenType)(string + 3));
     }
-    if (is_number(plain->number)) {
+    if (is_number(plain->number) || is_word(word, plain->length, "inf") ||
+        is_word(word, plain->length, "-inf") ||
+        is_word(word, plain->length, "nan")) {
       return accept(lexer, (enum TokenType)(string + 1));
     }
   }
