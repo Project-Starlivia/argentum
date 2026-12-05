@@ -1,10 +1,14 @@
 # Argentum for TypeScript
 
-The parser and the writer of [Argentum](../README.md), for JavaScript and
-TypeScript. The reading and the writing are done by the MoonBit library in
-`../src`, built for JavaScript.
+The parser and the writer of
+[Argentum](https://github.com/Project-Starlivia/argentum#readme), for
+JavaScript and TypeScript. The reading and the writing are done by the
+[MoonBit library](https://github.com/Project-Starlivia/argentum/tree/main/src),
+built for JavaScript.
 
-It is not published yet.
+```sh
+npm install @starlivia/argentum
+```
 
 ```ts
 import { parse, stringify, renderError } from "@starlivia/argentum";
