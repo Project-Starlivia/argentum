@@ -192,7 +192,7 @@ h2 {
   font-weight: normal;
 }
 
-#json {
+#tree {
   flex: 1;
   min-height: 0;
   margin: 0;
@@ -200,21 +200,21 @@ h2 {
   padding: 8px 16px;
 }
 
-.json-key {
+.tree-key {
   color: var(--name);
 }
 
-.json-string {
+.tree-string {
   color: var(--string);
 }
 
-.json-number,
-.json-boolean,
-.json-null {
+.tree-number,
+.tree-boolean,
+.tree-null {
   color: var(--constant);
 }
 
-.json-punctuation {
+.tree-punctuation {
   color: var(--dim);
 }
 

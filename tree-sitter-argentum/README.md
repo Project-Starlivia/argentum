@@ -11,21 +11,21 @@ The nodes are named with the words of the SPEC.
 | Node | What it is |
 |---|---|
 | `document` | the objects and list objects at the top level |
-| `object` | `name: value`, `name:`, or `name!` |
-| `list_object` | `- ` and an `object`, or `- ` and a `value_object` |
-| `value_object` | a value after `- ` |
+| `object` | an object: `name: value`, `name:`, or `name!`, on a line or inside brackets, or a value without a name after `- ` or on a line inside `[` over lines |
+| `list_object` | `- ` and the `object` after it |
 | `nested` | the lines one tab deeper than a line: `object`s and `list_object`s |
 | `name` | a name, plain or quoted (it then has a `quoted` in it) |
 | `string`, `number`, `boolean`, `null` | a plain value, by what it is read as |
 | `quoted` | a quoted value or name, with an `escape` for each escape |
 | `multi_line_quoted` | a multi-line quoted value, with a `value_line` for each line that is not blank |
-| `inline_list` | `[…]`, with a `pair` for each `name: value` or `name!`, and a value for anything else |
-| `inline_objects` | `{…}`, with a `pair` for each `name: value` or `name!` |
-| `bracket_list` | `[`, the lines in it (an `object` or a `value_object` each), and the line with `]` |
+| `inline_list` | `[…]`, with an `object` for each `name: value` or `name!`, and a value for anything else |
+| `inline_objects` | `{…}`, with an `object` for each `name: value` or `name!` |
+| `bracket_list` | `[`, the lines in it (an `object` each, with a name or without one), and the line with `]` |
 | `bracket_objects` | `{`, the lines in it (an `object` each), and the line with `}` |
 | `comment` | a comment |
 
-An `object` and a `value_object` have the fields `value` and `children`; an `object` and a `pair` have `name`.
+An `object` has the fields `name`, `value` and `children`. One without a name has no `name`, and one inside brackets has no `children`.
+In the SPEC, each object in `[…]`, on one line or over lines, is a list object too. The tree has a `list_object` only where a `- ` is written.
 The nested lines of `name:` are its `value`. Those of `name: value` are its `children`.
 
 ```

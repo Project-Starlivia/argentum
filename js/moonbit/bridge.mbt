@@ -1,93 +1,88 @@
-// What ../src/index.ts calls. A tree crosses to JavaScript and back as JSON
-// text: tree_json.mbt writes it and tree_read.mbt reads it.
-//
-// The JSON is the tree as it is. It is not a way to turn Argentum into JSON.
+// What ../src/index.ts calls. A tree and an error cross to JavaScript and back
+// as values of JavaScript: tree_js.mbt and error_js.mbt make them, and
+// tree_read.mbt and error_read.mbt read them.
 
 ///|
 /// Reads `source`.
 ///
-/// A document that is read: `{"document": [...]}`.
+/// A document that is read: `{ ok: true, value: [...] }`.
 ///
-/// A document that is not: `{"error": {...}}`.
+/// A document that is not: `{ ok: false, error: {...} }`.
 #export_name("parse")
-pub fn parse(source : String) -> String {
-  let result : Json = try @argentum.parse(source) catch {
-    @argentum.ParseError(diagnostic) =>
-      { "error": diagnostic_json(diagnostic, source) }
+pub fn parse(source : String) -> JsValue {
+  try @argentum.parse(source) catch {
+    @argentum.ParseError(diagnostic) => not_ok(diagnostic_js(diagnostic))
   } noraise {
-    document => { "document": document_json(document) }
+    document => ok(document_js(document))
   }
-  result.stringify()
 }
 
 ///|
-/// Writes the document that `tree` is, as JSON text.
+/// Writes the document that `tree` is.
 ///
-/// A document that is written: `{"text": "..."}`.
+/// A document that is written: `{ ok: true, value: "..." }`.
 ///
-/// A document that is not: `{"error": "..."}`.
+/// A tree that no text reads back as: `{ ok: false, error: { message } }`.
+///
+/// What is not a tree: `{ notTree: "..." }`.
 #export_name("stringify")
-pub fn stringify(tree : String) -> String {
-  let json = @json.parse(tree) catch { _ => return not_written("not JSON") }
-  let document = read_document(json) catch {
-    BadTree(message) => return not_written(message)
+pub fn stringify(tree : JsValue) -> JsValue {
+  let document = read_document(tree) catch {
+    BadTree(message) => return said("notTree", message)
   }
-  let text = @argentum.stringify(document) catch {
-    @argentum.WriteError(message) => return not_written(message)
-  }
-  let result : Json = { "text": Json::string(text) }
-  result.stringify()
-}
-
-///|
-fn not_written(message : String) -> String {
-  let result : Json = { "error": Json::string(message) }
-  result.stringify()
-}
-
-///|
-/// Reads the text of a number: `number_json`, or `null` if the text does not
-/// have the form of a number.
-#export_name("parseNumber")
-pub fn parse_number(text : String) -> String {
-  optional_number_json(@argentum.Number::parse(text)).stringify()
-}
-
-///|
-/// A `Double` as a number: `number_json`.
-#export_name("numberFromDouble")
-pub fn number_from_double(value : Double) -> String {
-  number_json(Double(value)).stringify()
-}
-
-///|
-fn optional_number_json(number : @argentum.Number?) -> Json {
-  match number {
-    Some(number) => number_json(number)
-    None => Json::null()
+  try @argentum.stringify(document) catch {
+    @argentum.WriteError(message) => {
+      let error = js_object()
+      js_set(error, "message", js_string(message))
+      not_ok(error)
+    }
+  } noraise {
+    text => ok(js_string(text))
   }
 }
 
 ///|
-fn diagnostic_json(diagnostic : @argentum.Diagnostic, source : String) -> Json {
-  let { code, span, message, help, } = diagnostic
-  {
-    "code": Json::string(code.to_string()),
-    "message": Json::string(message),
-    "help": match help {
-      Some(help) => Json::string(help)
-      None => Json::null()
-    },
-    "start": position_json(span.start),
-    "end": position_json(span.end),
-    "rendered": Json::string(diagnostic.render(source)),
+/// Shows `error`, as `Diagnostic::render` does. `text` is the text that was
+/// read. `path` is a string, or `undefined`.
+///
+/// An error that is shown: `{ text: "..." }`.
+///
+/// What is not an error: `{ notError: "..." }`.
+#export_name("renderError")
+pub fn render_error(error : JsValue, text : String, path : JsValue) -> JsValue {
+  let diagnostic = read_diagnostic(error) catch {
+    BadError(message) => return said("notError", message)
   }
+  let rendered = if js_is_undefined(path) {
+    diagnostic.render(text)
+  } else if js_typeof(path) == "string" {
+    diagnostic.render(text, path=js_as_string(path))
+  } else {
+    return said("notError", "the path is not a string")
+  }
+  said("text", rendered)
 }
 
 ///|
-fn position_json(position : @argentum.Position) -> Json {
-  {
-    "line": Json::number(position.line.to_double()),
-    "column": Json::number(position.column.to_double()),
-  }
+fn ok(value : JsValue) -> JsValue {
+  let result = js_object()
+  js_set(result, "ok", js_boolean(true))
+  js_set(result, "value", value)
+  result
+}
+
+///|
+fn not_ok(error : JsValue) -> JsValue {
+  let result = js_object()
+  js_set(result, "ok", js_boolean(false))
+  js_set(result, "error", error)
+  result
+}
+
+///|
+/// `{ [key]: text }`.
+fn said(key : String, text : String) -> JsValue {
+  let result = js_object()
+  js_set(result, key, js_string(text))
+  result
 }

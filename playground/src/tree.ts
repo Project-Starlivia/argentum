@@ -1,11 +1,10 @@
-// Writes the tree as JSON, with a class on each part, to colour it.
+// Writes the tree that `parse` gives, as it is written in JavaScript, with a
+// class on each part, to colour it.
 //
-// An object is `{"name": …, "value": …, "children": …}`, with null for a
-// name or for children that are not there. A raw value is the JSON value of
-// the same type, and a value that is objects is an array of them.
+// An object has the keys it has: `name`, `value`, `exact`, `children`.
 //
 // What fits on one line is written on one line.
-import type { AgObject, Value } from "./argentum";
+import type { AgObject, AgValue } from "@starlivia/argentum";
 
 /** The longest line, in characters, that is not broken. */
 const width = 72;
@@ -16,6 +15,8 @@ type Part =
 
 const atom = (className: string, text: string): Part => ({ className, text });
 
+const stringPart = (text: string) => atom("tree-string", JSON.stringify(text));
+
 function objectsPart(objects: AgObject[]): Part {
   return {
     open: "[",
@@ -25,39 +26,26 @@ function objectsPart(objects: AgObject[]): Part {
 }
 
 function objectPart(object: AgObject): Part {
-  return {
-    open: "{",
-    close: "}",
-    entries: [
-      {
-        key: "name",
-        part:
-          object.name === null
-            ? atom("json-null", "null")
-            : atom("json-string", JSON.stringify(object.name)),
-      },
-      { key: "value", part: valuePart(object.value) },
-      {
-        key: "children",
-        part: object.children ? objectsPart(object.children) : atom("json-null", "null"),
-      },
-    ],
-  };
+  const entries: { key: string; part: Part }[] = [];
+  if (object.name !== undefined) entries.push({ key: "name", part: stringPart(object.name) });
+  entries.push({ key: "value", part: valuePart(object.value) });
+  if (object.exact !== undefined) entries.push({ key: "exact", part: stringPart(object.exact) });
+  if (object.children) entries.push({ key: "children", part: objectsPart(object.children) });
+  return { open: "{", close: "}", entries };
 }
 
-function valuePart(value: Value): Part {
-  switch (value.kind) {
+function valuePart(value: AgValue): Part {
+  if (Array.isArray(value)) return objectsPart(value);
+  switch (typeof value) {
     case "string":
-      return atom("json-string", JSON.stringify(value.value));
+      return stringPart(value);
     case "boolean":
-      return atom("json-boolean", String(value.value));
-    // The text of a number is a JSON number.
+      return atom("tree-boolean", String(value));
     case "number":
-      return atom("json-number", value.value);
-    case "null":
-      return atom("json-null", "null");
-    case "objects":
-      return objectsPart(value.of);
+      // `String` writes -0 as `0`.
+      return atom("tree-number", Object.is(value, -0) ? "-0" : String(value));
+    default:
+      return atom("tree-null", "null");
   }
 }
 
@@ -68,7 +56,7 @@ function length(part: Part): number {
   // `{ ` and ` }` around what is in an object, `, ` between.
   const around = part.open === "{" ? 4 : 2;
   return part.entries.reduce(
-    (sum, { key, part }) => sum + (key === null ? 0 : key.length + 4) + length(part),
+    (sum, { key, part }) => sum + (key === null ? 0 : key.length + 2) + length(part),
     around + (part.entries.length - 1) * 2,
   );
 }
@@ -80,9 +68,12 @@ function span(className: string, text: string): HTMLElement {
   return element;
 }
 
-const punctuation = (text: string) => span("json-punctuation", text);
+const punctuation = (text: string) => span("tree-punctuation", text);
 
-/** `start` is how far into its line `part` begins. */
+/**
+ * `indent` is the indent of the line `part` begins on, and `start` is how far
+ * into that line it begins.
+ */
 function write(out: HTMLElement, part: Part, indent: string, start: number) {
   if ("text" in part) {
     out.append(span(part.className, part.text));
@@ -96,14 +87,14 @@ function write(out: HTMLElement, part: Part, indent: string, start: number) {
   // One more for the `,` that may follow.
   const line = start + length(part) + 1 <= width;
   const inner = indent + "  ";
-  const pad = open === "{" ? " " : "";
+  const pad = line && open === "{" ? " " : "";
   out.append(punctuation(open), line ? pad : "\n");
   entries.forEach(({ key, part }, index) => {
     if (!line) out.append(inner);
     let at = inner.length;
     if (key !== null) {
-      out.append(span("json-key", JSON.stringify(key)), punctuation(":"), " ");
-      at += key.length + 4;
+      out.append(span("tree-key", key), punctuation(":"), " ");
+      at += key.length + 2;
     }
     write(out, part, inner, at);
     if (index < entries.length - 1) out.append(punctuation(","), line ? " " : "");
@@ -112,7 +103,7 @@ function write(out: HTMLElement, part: Part, indent: string, start: number) {
   out.append(line ? pad : indent, punctuation(close));
 }
 
-/** Puts `objects` in `out` as JSON. */
+/** Puts `objects` in `out`. */
 export function showTree(out: HTMLElement, objects: AgObject[]) {
   out.replaceChildren();
   write(out, objectsPart(objects), "", 0);

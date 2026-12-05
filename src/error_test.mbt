@@ -2,9 +2,9 @@
 // and the marks under it.
 
 ///|
-/// The error that reading `input` gives.
-fn diagnostic(input : String) -> @argentum.Diagnostic raise {
-  try @argentum.parse(input) catch {
+/// The error that reading `text` gives.
+fn diagnostic(text : String) -> @argentum.Diagnostic raise {
+  try @argentum.parse(text) catch {
     @argentum.ParseError(found) => found
   } noraise {
     _ => fail("expected an error")
@@ -12,9 +12,9 @@ fn diagnostic(input : String) -> @argentum.Diagnostic raise {
 }
 
 ///|
-/// The error that reading `input` gives, with the line it points at.
-fn rendered(input : String) -> String raise {
-  diagnostic(input).render(input)
+/// The error that reading `text` gives, with the line it points at.
+fn rendered(text : String) -> String raise {
+  diagnostic(text).render(text)
 }
 
 ///|
@@ -348,7 +348,7 @@ test "error: inline-empty" {
   inspect(
     rendered("a: {x: 1, , y: 2}"),
     content=(
-      #|error[inline-empty]: empty pair in inline objects
+      #|error[inline-empty]: empty object in inline objects
       #| --> 1:11
       #|  |
       #|1 | a: {x: 1, , y: 2}
@@ -391,16 +391,16 @@ test "error: inline-junk" {
 
 ///|
 test "error: nested-after-bang" {
-  // LineBelowBang
+  // LineNestedInBang
   inspect(
     rendered("a!\n\tb: 1"),
     content=(
-      #|error[nested-after-bang]: a line below `name!`
+      #|error[nested-after-bang]: a line nested in `name!`
       #| --> 2:2
       #|  |
       #|2 | 	b: 1
       #|  | 	^^^^
-      #|  = help: `name!` has nothing below it; write `name:` to put lines below
+      #|  = help: nothing is nested in `name!`; write `name:` to nest lines in it
       #|
     ),
   )
@@ -412,7 +412,7 @@ test "error: nested-none" {
   inspect(
     rendered("x: 1\na:\nb: 2"),
     content=(
-      #|error[nested-none]: `a:` has nothing below it
+      #|error[nested-none]: nothing is nested in `a:`
       #| --> 2:1
       #|  |
       #|2 | a:
@@ -424,7 +424,7 @@ test "error: nested-none" {
   inspect(
     rendered("x:\n\tab:"),
     content=(
-      #|error[nested-none]: `ab:` has nothing below it
+      #|error[nested-none]: nothing is nested in `ab:`
       #| --> 2:2
       #|  |
       #|2 | 	ab:
@@ -436,7 +436,7 @@ test "error: nested-none" {
   inspect(
     rendered("- group:\n- b"),
     content=(
-      #|error[nested-none]: `group:` has nothing below it
+      #|error[nested-none]: nothing is nested in `group:`
       #| --> 1:3
       #|  |
       #|1 | - group:
@@ -859,7 +859,7 @@ test "error: quote-unclosed" {
 }
 
 ///|
-test "error: lines can be below an inline list and below inline objects" {
+test "error: lines can be nested in a line with an inline list or inline objects" {
   assert_true(@argentum.parse("a: [x]\n\tb: 1") is [{ children: Some(_), .. }])
   assert_true(
     @argentum.parse("a: {x: 1}\n\tb: 1") is [{ children: Some(_), .. }],
@@ -868,11 +868,11 @@ test "error: lines can be below an inline list and below inline objects" {
 
 ///|
 test "error: the earlier line is reported" {
-  // `a:` has nothing below it, whatever line 2 is.
+  // nothing is nested in `a:`, whatever line 2 is.
   inspect(
     rendered("a:\nB: 1"),
     content=(
-      #|error[nested-none]: `a:` has nothing below it
+      #|error[nested-none]: nothing is nested in `a:`
       #| --> 1:1
       #|  |
       #|1 | a:
@@ -884,7 +884,7 @@ test "error: the earlier line is reported" {
   inspect(
     rendered("- a:\n- - b"),
     content=(
-      #|error[nested-none]: `a:` has nothing below it
+      #|error[nested-none]: nothing is nested in `a:`
       #| --> 1:3
       #|  |
       #|1 | - a:
@@ -1115,7 +1115,7 @@ test "error: brackets over lines" {
       #|  |
       #|2 | 	- y
       #|  | 	^^^
-      #|  = help: inside `{`, every line has a name; open with `[` for a list
+      #|  = help: inside `{`, every line has a name; open with `[` for objects without a name
       #|
     ),
   )
@@ -1125,4 +1125,17 @@ test "error: brackets over lines" {
     diagnostic("a: {\n\t}\n\t\tb: 1"),
     content="line 3, column 2: 1 tab(s) too deep (indent-deep)",
   )
+}
+
+///|
+test "error: one made by hand is shown as one that was read" {
+  let input = "a: {x: }"
+  let by_hand : @argentum.Diagnostic = {
+    code: NotAnObject,
+    span: { start: { line: 1, column: 5, }, end: { line: 1, column: 7, }, },
+    message: "no value after `:`",
+    help: Some("inside brackets, a name without a value is written `name!`"),
+  }
+  assert_eq(by_hand, diagnostic(input))
+  assert_eq(by_hand.render(input), diagnostic(input).render(input))
 }

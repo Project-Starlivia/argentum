@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # To publish the playground again by hand, run it on main.
+  workflow_dispatch:
 
 jobs:
   test:
@@ -117,8 +119,36 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: playground/pnpm-lock.yaml
+          cache-dependency-path: |
+            js/pnpm-lock.yaml
+            playground/pnpm-lock.yaml
+      # The page reads with the TypeScript package, which its build builds.
+      - run: pnpm install --frozen-lockfile
+        working-directory: js
       - run: pnpm install --frozen-lockfile
         working-directory: playground
       - run: pnpm build
         working-directory: playground
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: playground/dist
+
+  # Publishes the playground on GitHub Pages: what main is, once every job
+  # above has passed on it.
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, grammar, vscode, js, playground]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

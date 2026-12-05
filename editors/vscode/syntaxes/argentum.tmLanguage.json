@@ -91,7 +91,7 @@
           "include": "#comment"
         },
         {
-          "include": "#items"
+          "include": "#list-lines"
         }
       ]
     },
@@ -125,7 +125,7 @@
           "include": "#comment"
         },
         {
-          "include": "#items"
+          "include": "#list-lines"
         }
       ]
     },
@@ -309,7 +309,7 @@
           "include": "#comment"
         },
         {
-          "include": "#items"
+          "include": "#list-lines"
         }
       ]
     },
@@ -346,7 +346,7 @@
           "include": "#comment"
         },
         {
-          "include": "#items"
+          "include": "#list-lines"
         }
       ]
     },
@@ -372,7 +372,7 @@
           "include": "#comment"
         },
         {
-          "include": "#items"
+          "include": "#list-lines"
         }
       ]
     },
@@ -489,7 +489,7 @@
         }
       }
     },
-    "items": {
+    "list-lines": {
       "patterns": [
         {
           "begin": "^(?=(\\t*)(?:(?:\"(?:[^\"\\\\\\r\\n]|\\\\(?:[\"\\\\nt]|u\\{(?:[0-9a-fA-F]{1,3}\\}|(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|[1-9a-fA-F][0-9a-fA-F]{4}\\}|0(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\}|10[0-9a-fA-F]{4}\\}|0[1-9a-fA-F][0-9a-fA-F]{4}\\}|00(?:[0-9a-cA-CeEfF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2})\\})))*\"|(?![\"\\[{])[^ \\t\\r\\n]+?)[ \\t]*(?::(?:[ \\t]|$)|!(?=[ \\t]*$))|[\"\\[](?=[ \\t]*$)))",
@@ -600,7 +600,7 @@
                   "include": "#comment"
                 },
                 {
-                  "include": "#items"
+                  "include": "#list-lines"
                 }
               ]
             },
@@ -634,7 +634,7 @@
                   "include": "#comment"
                 },
                 {
-                  "include": "#items"
+                  "include": "#list-lines"
                 }
               ]
             },
@@ -657,7 +657,7 @@
                   "include": "#comment"
                 },
                 {
-                  "include": "#items"
+                  "include": "#list-lines"
                 }
               ]
             },

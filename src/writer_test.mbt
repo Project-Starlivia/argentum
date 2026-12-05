@@ -49,7 +49,7 @@ fn message(document : @argentum.Document) -> String {
 }
 
 ///|
-/// `- value`, with the objects of a value.
+/// A value that is objects: `[…]`, `{…}`, or the lines nested in `name:`.
 fn objects(all : Array[@argentum.Object]) -> @argentum.Value {
   Objects(all)
 }
@@ -497,7 +497,7 @@ test "stringify: a string with the shape of something else is quoted" {
 }
 
 ///|
-test "stringify: children below a value in brackets, and below a multi-line value" {
+test "stringify: children nested in a line with a value in brackets, or with a multi-line value" {
   let b = [one("b")]
   let long = objects([
     value_object(text("a".repeat(45))),

@@ -22,7 +22,7 @@ const MAX_WIDTH : Int32 = 80
 ///   line is at most 80 long: in `[…]` when one of them has no name, and in
 ///   `{…}` when all have one
 /// - when the line would be longer, or one of the objects has children, it
-///   is written on nested lines, below `name:`
+///   is written on lines nested in `name:`
 /// - where nested lines are not the value, it is written in brackets over
 ///   lines instead: the value of an object without a name, and the value of
 ///   an object that has children
@@ -31,6 +31,7 @@ const MAX_WIDTH : Int32 = 80
 ///
 /// - children that are empty
 /// - lines more than 128 tabs deep
+/// - a number text that `Number::parse` would not give
 ///
 /// # Example
 /// ```mbt check
@@ -116,7 +117,7 @@ fn write_object(
           out.write_string(text)
           out.write_char('\n')
         }
-        // The nested lines are the value only below `name:`.
+        // The nested lines are the value only in `name:`.
         _ if name is Some(_) && children is None => {
           out.write_string(head.trim_end(chars=" ").to_owned())
           out.write_char('\n')

@@ -61,7 +61,7 @@ Names do not have to be unique. A name is always a string.
 Everything after `: ` up to the end of the line. Leading and trailing whitespace is removed.
 
 - **Plain**: written as is. `#`, `\`, `*`, and a `"`, `[`, or `{` in the middle are ordinary characters.
-- **Quoted**: one line that starts with `"` and ends with `"`. Use it for leading or trailing whitespace, an empty string, or multiple lines.
+- **Quoted**: starts with `"` and ends with `"`. Use it for leading or trailing whitespace, an empty string, or multiple lines.
   - **Escapes**: `\\`, `\"`, `\n`, `\t`, `\u{…}`
 
 #### Types
@@ -91,7 +91,7 @@ text: "
 - It is quoted, so the escapes apply.
 - Children come after the closing `"`.
 
-#### list
+#### `- {value}`
 
 ```
 tags:
@@ -100,8 +100,8 @@ tags:
 	- color: green
 ```
 
-- A list is a run of lines that start with `- `.
-- After `- ` comes a value, or an object: `name: value`, `name:`, or `name!`.
+- Write lines that start with `- `, one after another.
+- After `- ` comes a value, or `name: value`, `name:`, or `name!`.
 - Lines with `- ` and lines without it can follow each other.
 
 ##### inline list
@@ -114,8 +114,8 @@ matrix: [[1, 2], [3, 4]]
 - One line that starts with `[` and ends with `]`. What would follow `- ` on each line is separated by `,`:
   a value, or `name: value` or `name!`.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
-- The same value as a list nested in `tags:`, one `- ` line each.
-- Quote a value that looks like an object: `["todo: buy milk"]`.
+- The same value as `- ` lines nested in `tags:`, one for each.
+- Quote a value that looks like `name: value`: `["todo: buy milk"]`.
 
 ##### inline objects
 
@@ -125,14 +125,14 @@ steps:
 	- {name: build, run: make}
 ```
 
-- One line that starts with `{` and ends with `}`. Pairs are `name: value` or `name!`, separated by `,`.
+- One line that starts with `{` and ends with `}`. Inside are `name: value` or `name!`, separated by `,`.
 - The same value as the objects nested in `pos:`, one on each line.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
-- An inline list and inline objects are values: the line can have children below it.
+- An inline list and inline objects are values: the line can have children nested in it.
 - A value that is only `[` or only `{` opens the brackets over several lines. Each line, one tab deeper, is what a `,`
   would separate, and a line of only `]` or `}` closes them.
 
-## Indent
+## Nested
 
 ```
 shop:
@@ -142,8 +142,8 @@ shop:
 ```
 
 - Indentation is tabs. A line one tab deeper is nested in the line above it.
-- Below `name: value`, the lines are its children.
-- Below `name:`, the lines are its value. There must be some.
+- The lines nested in `name: value` are its children.
+- The lines nested in `name:` are its value. There must be some.
 
 ## `{name}!`
 
@@ -152,7 +152,7 @@ closed!
 ```
 
 The value null and no children: a short way to write `name: null`. Use it as a flag.
-A line that ends with `name:` and has nothing below it is an error, treated as unfinished. When there is nothing, write `!`.
+A line that ends with `name:` and has nothing nested in it is an error, treated as unfinished. When there is nothing, write `!`.
 
 ## `# {comment}`
 
@@ -167,15 +167,17 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 | Feature | Example |
 |---|---|
 | The same name can appear any number of times | `item: a`, then `item: b` on the next line |
-| An object can have both a value and children | `count: 3` under `item: apple` |
+| An object can have both a value and children | `count: 3` nested in `item: apple` |
 | Only `true`, `false`, `null`, numbers, `inf`, `-inf`, and `nan` are not strings | `yes`, `NO`, `010`, `1.2.3`, and `NaN` are strings |
 | Symbols are ordinary characters in a name | `runs-on: x`, `$ref: x`, `-x: 1` |
-| A space is required after `:` | `name:value` is an error |
+| A space or a tab is required after `:` | `name:value` is an error |
 | Write `!` when there is nothing | ending with `title:` is an error; write `title!` |
 | No comments in the middle of a line | in `name: value # x`, the `# x` is part of the value |
 | Without quotes, symbols are written as is | `path: C:\Users`; quoting it as `"C:\Users"` is an error |
 | Indentation is tabs only | a line indented with spaces is an error |
-| A multi-line value is always quoted | a line under `text: line 1` cannot continue the value |
-| In `[…]`, `name: value` is an object | `[color: blue]` is `- color: blue`; for the string, write `["color: blue"]` |
+| A multi-line value is always quoted | a line after `text: line 1` cannot continue the value |
+| In `[…]`, `name: value` has a name | `[color: blue]` is `- color: blue`; for the string, write `["color: blue"]` |
 
 Details: [SPEC.md](SPEC.md).
+
+The library for MoonBit: [src/README.mbt.md](src/README.mbt.md).
