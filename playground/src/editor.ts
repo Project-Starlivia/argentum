@@ -4,7 +4,7 @@ import { type Diagnostic as Mark, lintGutter, setDiagnostics } from "@codemirror
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
-import type { Diagnostic, Position } from "./argentum";
+import type { AgParseError, AgPosition } from "@starlivia/argentum";
 import { highlighting } from "./highlight";
 
 export function createEditor(
@@ -46,7 +46,7 @@ export function createEditor(
   });
 
   /** Where `position` is in the text. The parser counts lines by LF too. */
-  function offset(position: Position): number {
+  function offset(position: AgPosition): number {
     const doc = view.state.doc;
     const line = doc.line(Math.min(position.line, doc.lines));
     // A U+FEFF at the start of the text has no column.
@@ -56,7 +56,7 @@ export function createEditor(
 
   return {
     /** Marks the place of the error, or removes the mark. */
-    mark(error: Diagnostic | null) {
+    mark(error: AgParseError | null) {
       const marks: Mark[] = [];
       if (error) {
         const from = offset(error.start);
@@ -72,7 +72,7 @@ export function createEditor(
       }
       view.dispatch(setDiagnostics(view.state, marks));
     },
-    reveal(error: Diagnostic) {
+    reveal(error: AgParseError) {
       view.dispatch({
         selection: { anchor: offset(error.start) },
         scrollIntoView: true,

@@ -119,7 +119,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: playground/pnpm-lock.yaml
+          cache-dependency-path: |
+            js/pnpm-lock.yaml
+            playground/pnpm-lock.yaml
+      # The page reads with the TypeScript package, which its build builds.
+      - run: pnpm install --frozen-lockfile
+        working-directory: js
       - run: pnpm install --frozen-lockfile
         working-directory: playground
       - run: pnpm build

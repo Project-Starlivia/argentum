@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "moon": "moon -C .. build --target js --release",
+    "argentum": "pnpm -C ../js build",
     "grammar": "cd ../tree-sitter-argentum && npm ci && npx tree-sitter build --wasm",
-    "dev": "pnpm moon && pnpm grammar && vite",
-    "build": "pnpm moon && pnpm grammar && tsc --noEmit && vite build",
+    "dev": "pnpm argentum && pnpm grammar && vite",
+    "build": "pnpm argentum && pnpm grammar && tsc --noEmit && vite build",
     "preview": "vite preview"
   },
   "devDependencies": {
@@ -15,6 +15,7 @@
     "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@starlivia/argentum": "link:..\\js",
     "codemirror": "^6.0.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

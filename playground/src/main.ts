@@ -1,12 +1,12 @@
 import "./style.css";
-import { read, type Diagnostic } from "./argentum";
+import { AgParseError, parse } from "@starlivia/argentum";
 import { createEditor } from "./editor";
-import { showTree } from "./json";
+import { showTree } from "./tree";
 import { sample } from "./sample";
 
 const $ = (id: string) => document.getElementById(id)!;
 
-function showError(error: Diagnostic | null) {
+function showError(error: AgParseError | null) {
   const box = $("error");
   box.replaceChildren();
   box.className = error ? "error" : "ok";
@@ -30,24 +30,27 @@ function showError(error: Diagnostic | null) {
     box.append(help);
   }
   const rendered = document.createElement("pre");
-  rendered.textContent = error.rendered;
+  rendered.textContent = error.render();
   box.append(rendered);
 }
 
 function update(source: string) {
-  const result = read(source);
-  const json = $("json");
-  if ("error" in result) {
-    editor.mark(result.error);
-    showError(result.error);
+  const tree = $("tree");
+  let objects;
+  try {
+    objects = parse(source);
+  } catch (error) {
+    if (!(error instanceof AgParseError)) throw error;
+    editor.mark(error);
+    showError(error);
     // What was shown before stays, greyed: the document is not read.
-    json.classList.add("stale");
+    tree.classList.add("stale");
     return;
   }
   editor.mark(null);
   showError(null);
-  json.classList.remove("stale");
-  showTree(json, result.document);
+  tree.classList.remove("stale");
+  showTree(tree, objects);
 }
 
 const editor = createEditor($("editor"), sample, update);
