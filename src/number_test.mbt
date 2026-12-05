@@ -26,7 +26,7 @@ test "number: any other text is not a number" {
   for
     text in [
       "", "-", "+1", ".5", "1.", "01", "-01", "0x10", "1_000", "1e", "1e+", "1.e3",
-      "1.2.3", "NaN", "Infinity", "inf", " 1", "1 ", "１",
+      "1.2.3", "NaN", "Infinity", " 1", "1 ", "１",
     ] {
     assert_eq(held(text), "not a number")
   }
@@ -64,11 +64,40 @@ test "number: a number a Double cannot hold keeps its text" {
 }
 
 ///|
-test "number: from a Double" {
-  assert_eq(@argentum.Number::from_double(1.5), @argentum.Number::parse("1.5"))
-  assert_true(@argentum.Number::from_double(0.0 / 0.0) is None)
-  assert_true(@argentum.Number::from_double(1.0 / 0.0) is None)
-  assert_true(@argentum.Number::from_double(-1.0 / 0.0) is None)
+test "number: made by hand" {
+  // A number is made as it is read.
+  assert_eq(Some(@argentum.Number::Double(1.5)), @argentum.Number::parse("1.5"))
+  assert_eq(
+    Some(@argentum.Number::Text("1e400")),
+    @argentum.Number::parse("1e400"),
+  )
+}
+
+///|
+test "number: inf, -inf and nan" {
+  guard @argentum.Number::parse("inf") is Some(Double(up)) else {
+    fail("inf is a number")
+  }
+  assert_true(up.is_inf() && up > 0)
+  guard @argentum.Number::parse("-inf") is Some(Double(down)) else {
+    fail("-inf is a number")
+  }
+  assert_true(down.is_inf() && down < 0)
+  guard @argentum.Number::parse("nan") is Some(Double(none)) else {
+    fail("nan is a number")
+  }
+  assert_true(none.is_nan())
+  // Written exactly so.
+  for
+    text in [
+      "Inf", "INF", "+inf", "-nan", "+nan", "NaN", "Infinity", "infinity", "in f",
+    ] {
+    assert_true(@argentum.Number::parse(text) is None)
+  }
+  // As text.
+  inspect(@argentum.Number::Double(1.0 / 0.0), content="inf")
+  inspect(@argentum.Number::Double(-1.0 / 0.0), content="-inf")
+  inspect(@argentum.Number::Double(0.0 / 0.0), content="nan")
 }
 
 ///|

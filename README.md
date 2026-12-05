@@ -73,7 +73,7 @@ debug: false
 owner: null
 ```
 
-- A plain value is a string, except these: `true` and `false` are booleans, `null` is null, and a value in the form of a JSON number (`1`, `-1.5`, `1e3`) is a number.
+- A plain value is a string, except these: `true` and `false` are booleans, `null` is null, and a value in the form of a JSON number (`1`, `-1.5`, `1e3`) is a number. So are `inf`, `-inf` and `nan`.
 - Nothing else is read as a type: `yes`, `NO`, `010`, and `1.2.3` are strings.
 - A quoted value is always a string: `"true"`, `"1"`.
 
@@ -168,7 +168,7 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 |---|---|
 | The same name can appear any number of times | `item: a`, then `item: b` on the next line |
 | An object can have both a value and children | `count: 3` under `item: apple` |
-| Only `true`, `false`, `null`, and numbers are not strings | `yes`, `NO`, `010`, and `1.2.3` are strings |
+| Only `true`, `false`, `null`, numbers, `inf`, `-inf`, and `nan` are not strings | `yes`, `NO`, `010`, `1.2.3`, and `NaN` are strings |
 | Symbols are ordinary characters in a name | `runs-on: x`, `$ref: x`, `-x: 1` |
 | A space is required after `:` | `name:value` is an error |
 | Write `!` when there is nothing | ending with `title:` is an error; write `title!` |

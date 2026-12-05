@@ -32,3 +32,13 @@ fn write_string_value(
   indent(out, depth + 1)
   out.write_char('"')
 }
+
+///|
+/// A number as it is written. Fails on a text that is not the text of a
+/// number, which would be read back as a string.
+fn number_text(number : Number) -> String raise WriteError {
+  if number is Text(text) && Number::parse(text) is None {
+    raise WriteError("a number text that is not a number: \{text}")
+  }
+  number.to_string()
+}

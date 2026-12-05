@@ -1,0 +1,21 @@
+[
+  { "name": "a", "value": { "number": "inf" } },
+  { "name": "b", "value": { "number": "-inf" } },
+  { "name": "c", "value": { "number": "nan" } },
+  { "name": "d", "value": "inf" },
+  { "name": "e", "value": "Inf" },
+  { "name": "f", "value": "+inf" },
+  { "name": "g", "value": "-nan" },
+  { "name": "h", "value": "Infinity" },
+  {
+    "name": "i",
+    "value": [
+      { "value": { "number": "inf" } },
+      { "value": { "number": "-inf" } },
+      { "value": { "number": "nan" } },
+      { "value": "NaN" }
+    ]
+  },
+  { "name": "inf", "value": 1 },
+  { "value": { "number": "nan" } }
+]

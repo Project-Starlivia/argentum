@@ -7,7 +7,7 @@ fn text(value : String) -> @argentum.Value {
 
 ///|
 fn number(value : Double) -> @argentum.Value {
-  Number(@argentum.Number::from_double(value).unwrap())
+  Number(Double(value))
 }
 
 ///|
@@ -685,4 +685,48 @@ test "stringify: a character that cannot be written directly is escaped" {
     ),
   )
   assert_eq(@argentum.parse(@argentum.stringify(document)), document)
+}
+
+///|
+test "stringify: inf, -inf and nan" {
+  assert_eq(
+    @argentum.stringify([
+      line("a", Number(Double(1.0 / 0.0))),
+      line("b", Number(Double(-1.0 / 0.0))),
+      line("c", Number(Double(0.0 / 0.0))),
+      line("d", objects([value_object(Number(Double(1.0 / 0.0)))])),
+      // The strings are quoted, to stay strings.
+      line("e", text("inf")),
+      line("f", text("-inf")),
+      line("g", text("nan")),
+      line("h", objects([value_object(text("nan"))])),
+      // A name is never a number.
+      line("inf", text("x")),
+    ]),
+    (
+      #|a: inf
+      #|b: -inf
+      #|c: nan
+      #|d: [inf]
+      #|e: "inf"
+      #|f: "-inf"
+      #|g: "nan"
+      #|h: ["nan"]
+      #|inf: x
+      #|
+    ),
+  )
+}
+
+///|
+test "stringify: a number text that is not a number is an error" {
+  inspect(
+    message([line("a", Number(Text("abc")))]),
+    content="a number text that is not a number: abc",
+  )
+  // One a `Double` holds is written as it is.
+  inspect(
+    message([line("a", Number(Text("1.50")))]),
+    content="written: a: 1.50\n",
+  )
 }

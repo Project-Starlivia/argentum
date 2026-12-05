@@ -31,7 +31,11 @@ function objectJson(object: AgObject): unknown {
 }
 
 function valueJson(value: AgValue): unknown {
-  if (value instanceof AgNumber) return value.number ?? { number: value.toString() };
+  if (value instanceof AgNumber) {
+    // JSON holds neither an infinity nor NaN.
+    const number = value.number;
+    return number !== undefined && Number.isFinite(number) ? number : { number: value.toString() };
+  }
   if (Array.isArray(value)) return documentJson(value);
   return value;
 }

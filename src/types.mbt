@@ -6,6 +6,7 @@
 // `stringify` reports as an error:
 //
 // - children that are empty
+// - a number text that is not the text of a number
 // - lines more than 128 tabs deep
 
 ///|
@@ -63,18 +64,22 @@ pub(all) enum Value {
 }
 
 ///|
-/// A number. It is made with `Number::from_double` or `Number::parse`, which
-/// keep these true:
+/// A number.
 ///
-/// - `Double` is finite
+/// - `Double` is a number a `Double` holds, with `inf`, `-inf` and `nan`.
 /// - `Text` is the text of a number, in the form SPEC.md gives, that a
-///   `Double` cannot hold: written back from a `Double`, it would be another
-///   number
+///   `Double` does not hold: written back from a `Double`, it would be
+///   another number.
+///
+/// `Number::parse` chooses between the two. Made by hand, a `Text` can hold
+/// a number that a `Double` holds too, which is then not equal to that
+/// `Double`; a `Text` that is not the text of a number is an error in
+/// `stringify`.
 ///
 /// How a number was written is not kept: `1`, `1.0` and `1e0` are the same
 /// `Double(1)`.
 #derive(Eq, Debug)
-pub enum Number {
+pub(all) enum Number {
   Double(Double)
   Text(String)
 }
