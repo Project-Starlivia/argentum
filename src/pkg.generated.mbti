@@ -26,7 +26,7 @@ pub impl Show for WriteError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
-pub struct Diagnostic {
+pub(all) struct Diagnostic {
   code : ErrorCode
   span : Span
   message : String
@@ -37,7 +37,7 @@ pub fn Diagnostic::render(Self, String, path? : String) -> String
 pub impl Show for Diagnostic
 
 #derive(Eq, @debug.Debug)
-pub enum ErrorCode {
+pub(all) enum ErrorCode {
   AfterBang
   BadChar
   EmptyListObject
@@ -79,13 +79,13 @@ pub fn Object::named(String, Value, children? : Array[Self]) -> Self
 pub fn Object::unnamed(Value, children? : Array[Self]) -> Self
 
 #derive(Eq, @debug.Debug)
-pub struct Position {
+pub(all) struct Position {
   line : Int32
   column : Int32
 }
 
 #derive(Eq, @debug.Debug)
-pub struct Span {
+pub(all) struct Span {
   start : Position
   end : Position
 }

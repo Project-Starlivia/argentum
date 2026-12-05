@@ -1,7 +1,7 @@
 ///|
 /// The kinds of error. They are the codes of the Errors table in SPEC.md.
 #derive(Eq, Debug)
-pub enum ErrorCode {
+pub(all) enum ErrorCode {
   AfterBang
   BadChar
   EmptyListObject
@@ -57,7 +57,7 @@ pub impl Show for ErrorCode with fn output(self, logger) {
 /// tab is one, a character outside the Basic Multilingual Plane (most emoji)
 /// is two, and a U+FEFF at the start of the text is not counted.
 #derive(Eq, Debug)
-pub struct Position {
+pub(all) struct Position {
   line : Int32
   column : Int32
 }
@@ -65,7 +65,7 @@ pub struct Position {
 ///|
 /// From `start` up to, but not including, `end`.
 #derive(Eq, Debug)
-pub struct Span {
+pub(all) struct Span {
   start : Position
   end : Position
 }
@@ -73,9 +73,10 @@ pub struct Span {
 ///|
 /// What is wrong with a file, and where.
 ///
-/// More fields may be added later; read the ones you need.
+/// `parse` makes it. It can also be made by hand, to show with `render` an
+/// error that was kept as data.
 #derive(Eq, Debug)
-pub struct Diagnostic {
+pub(all) struct Diagnostic {
   /// The kind of error.
   code : ErrorCode
   /// What the error points at. It is at least one character, and today it

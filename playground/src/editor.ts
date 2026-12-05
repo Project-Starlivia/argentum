@@ -4,7 +4,7 @@ import { type Diagnostic as Mark, lintGutter, setDiagnostics } from "@codemirror
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
-import type { AgParseError, AgPosition } from "@starlivia/argentum";
+import type { AgDiagnostic, AgPosition } from "@starlivia/argentum";
 import { highlighting } from "./highlight";
 
 export function createEditor(
@@ -56,13 +56,13 @@ export function createEditor(
 
   return {
     /** Marks the place of the error, or removes the mark. */
-    mark(error: AgParseError | null) {
+    mark(error: AgDiagnostic | null) {
       const marks: Mark[] = [];
       if (error) {
-        const from = offset(error.start);
+        const from = offset(error.span.start);
         marks.push({
           from,
-          to: Math.max(offset(error.end), from),
+          to: Math.max(offset(error.span.end), from),
           severity: "error",
           source: error.code,
           message: error.help
@@ -72,9 +72,9 @@ export function createEditor(
       }
       view.dispatch(setDiagnostics(view.state, marks));
     },
-    reveal(error: AgParseError) {
+    reveal(error: AgDiagnostic) {
       view.dispatch({
-        selection: { anchor: offset(error.start) },
+        selection: { anchor: offset(error.span.start) },
         scrollIntoView: true,
       });
       view.focus();
