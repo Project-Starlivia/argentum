@@ -132,7 +132,7 @@ steps:
 - A value that is only `[` or only `{` opens the brackets over several lines. Each line, one tab deeper, is what a `,`
   would separate, and a line of only `]` or `}` closes them.
 
-## Nested lines
+## Nested
 
 ```
 shop:
