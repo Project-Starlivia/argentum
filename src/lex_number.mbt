@@ -156,9 +156,10 @@ const EXACT_DIGITS : Int32 = 15
 fn short_number(s : StringView) -> Double {
   let n = s.length()
   let negative = s.unsafe_get(0) == '-'
-  // The digits as one integer, how many there are without the zeros they
+  // The digits as one integer, which a `Double` holds exactly while they are
+  // so few, how many there are without the zeros they
   // start with, and how many follow the `.`.
-  let (at, digits, after_point) = for i = (if negative { 1 } else { 0 }), digits = 0L, count = 0, after_point = 0, in_fraction = false {
+  let (at, digits, after_point) = for i = (if negative { 1 } else { 0 }), digits = 0.0, count = 0, after_point = 0, in_fraction = false {
     if i >= n {
       break (i, digits, after_point)
     }
@@ -172,10 +173,10 @@ fn short_number(s : StringView) -> Double {
     if count == EXACT_DIGITS {
       return @double.not_a_number
     }
-    let digits = digits * 10L + (c.to_int() - '0').to_int64()
+    let digits = digits * 10.0 + (c.to_int() - '0').to_double()
     continue i + 1,
       digits,
-      if digits == 0L {
+      if digits == 0.0 {
         0
       } else {
         count + 1
@@ -209,12 +210,12 @@ fn short_number(s : StringView) -> Double {
     0
   }
   let power = exponent - after_point
-  let value = if digits == 0L {
+  let value = if digits == 0.0 {
     0.0
   } else if power >= 0 && power <= 22 {
-    digits.to_double() * exact_powers_of_ten[power]
+    digits * exact_powers_of_ten[power]
   } else if power < 0 && power >= -22 {
-    digits.to_double() / exact_powers_of_ten[-power]
+    digits / exact_powers_of_ten[-power]
   } else {
     return @double.not_a_number
   }
