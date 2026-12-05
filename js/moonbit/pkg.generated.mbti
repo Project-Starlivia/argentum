@@ -4,6 +4,8 @@ package "starlivia/argentum-js"
 // Values
 pub fn parse(String) -> JsValue
 
+pub fn render_error(JsValue, String, JsValue) -> JsValue
+
 pub fn stringify(JsValue) -> JsValue
 
 // Errors

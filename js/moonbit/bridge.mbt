@@ -1,68 +1,88 @@
-// What ../src/index.ts calls. A tree crosses to JavaScript and back as values
-// of JavaScript: tree_js.mbt makes them and tree_read.mbt reads them.
+// What ../src/index.ts calls. A tree and an error cross to JavaScript and back
+// as values of JavaScript: tree_js.mbt and error_js.mbt make them, and
+// tree_read.mbt and error_read.mbt read them.
 
 ///|
 /// Reads `source`.
 ///
-/// A document that is read: `{ document: [...] }`.
+/// A document that is read: `{ ok: true, value: [...] }`.
 ///
-/// A document that is not: `{ error: {...} }`.
+/// A document that is not: `{ ok: false, error: {...} }`.
 #export_name("parse")
 pub fn parse(source : String) -> JsValue {
-  let result = js_object()
   try @argentum.parse(source) catch {
-    @argentum.ParseError(diagnostic) =>
-      js_set(result, "error", diagnostic_js(diagnostic, source))
+    @argentum.ParseError(diagnostic) => not_ok(diagnostic_js(diagnostic))
   } noraise {
-    document => js_set(result, "document", document_js(document))
+    document => ok(document_js(document))
   }
-  result
 }
 
 ///|
 /// Writes the document that `tree` is.
 ///
-/// A document that is written: `{ text: "..." }`.
+/// A document that is written: `{ ok: true, value: "..." }`.
 ///
-/// A tree that no text reads back as: `{ error: "..." }`.
+/// A tree that no text reads back as: `{ ok: false, error: { message } }`.
 ///
 /// What is not a tree: `{ notTree: "..." }`.
 #export_name("stringify")
 pub fn stringify(tree : JsValue) -> JsValue {
-  let result = js_object()
   let document = read_document(tree) catch {
-    BadTree(message) => {
-      js_set(result, "notTree", js_string(message))
-      return result
-    }
+    BadTree(message) => return said("notTree", message)
   }
   try @argentum.stringify(document) catch {
-    @argentum.WriteError(message) => js_set(result, "error", js_string(message))
+    @argentum.WriteError(message) => {
+      let error = js_object()
+      js_set(error, "message", js_string(message))
+      not_ok(error)
+    }
   } noraise {
-    text => js_set(result, "text", js_string(text))
+    text => ok(js_string(text))
   }
+}
+
+///|
+/// Shows `error`, as `Diagnostic::render` does. `text` is the text that was
+/// read. `path` is a string, or `undefined`.
+///
+/// An error that is shown: `{ text: "..." }`.
+///
+/// What is not an error: `{ notError: "..." }`.
+#export_name("renderError")
+pub fn render_error(error : JsValue, text : String, path : JsValue) -> JsValue {
+  let diagnostic = read_diagnostic(error) catch {
+    BadError(message) => return said("notError", message)
+  }
+  let rendered = if js_is_undefined(path) {
+    diagnostic.render(text)
+  } else if js_typeof(path) == "string" {
+    diagnostic.render(text, path=js_as_string(path))
+  } else {
+    return said("notError", "the path is not a string")
+  }
+  said("text", rendered)
+}
+
+///|
+fn ok(value : JsValue) -> JsValue {
+  let result = js_object()
+  js_set(result, "ok", js_boolean(true))
+  js_set(result, "value", value)
   result
 }
 
 ///|
-fn diagnostic_js(diagnostic : @argentum.Diagnostic, source : String) -> JsValue {
-  let { code, span, message, help, } = diagnostic
-  let made = js_object()
-  js_set(made, "code", js_string(code.to_string()))
-  js_set(made, "message", js_string(message))
-  if help is Some(help) {
-    js_set(made, "help", js_string(help))
-  }
-  js_set(made, "start", position_js(span.start))
-  js_set(made, "end", position_js(span.end))
-  js_set(made, "rendered", js_string(diagnostic.render(source)))
-  made
+fn not_ok(error : JsValue) -> JsValue {
+  let result = js_object()
+  js_set(result, "ok", js_boolean(false))
+  js_set(result, "error", error)
+  result
 }
 
 ///|
-fn position_js(position : @argentum.Position) -> JsValue {
-  let made = js_object()
-  js_set(made, "line", js_number(position.line.to_double()))
-  js_set(made, "column", js_number(position.column.to_double()))
-  made
+/// `{ [key]: text }`.
+fn said(key : String, text : String) -> JsValue {
+  let result = js_object()
+  js_set(result, key, js_string(text))
+  result
 }

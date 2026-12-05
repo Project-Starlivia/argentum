@@ -866,6 +866,90 @@ String Builtins where it runs, and two ways in to test and to publish. It is one
 for each `extern "js"` function and a few in `moon.pkg`, so it can be added when a use
 asks for it.
 
+## In TypeScript a failure is a result, and an error is data
+
+2026-12-05
+
+```ts
+type AgResult<T, E> = { ok: true; value: T } | { ok: false; error: E };
+
+function parse(text: string): AgResult<AgDocument, AgDiagnostic>;
+function stringify(document: AgDocument): AgResult<string, AgWriteError>;
+function renderError(error: AgDiagnostic, text: string, options?: { path?: string }): string;
+
+const r = parse(text);
+if (r.ok) use(r.value);
+else console.error(renderError(r.error, text, { path: "shop.ag" }));
+```
+
+`parse` and `stringify` do not throw for a text that is not read or a tree that is not
+written. `AgDiagnostic` has what the MoonBit `Diagnostic` has, `{ code, span, message,
+help }`, and `line`. `AgWriteError` is `{ message }`. Neither is an `Error`. The classes
+`AgParseError` and `AgWriteError`, `error.render()`, and `error.start` and `error.end`
+are removed.
+
+MoonBit keeps `raise`. A `raise` is in the type and has to be handled, and `try?` makes
+a `Result` of it, so it already gives what a result gives in TypeScript, where what is
+thrown has no type. A MoonBit function that raises, exported to JavaScript, returns a
+`Result` and does not throw.
+
+- **One type for both results**, with `value`, and not `document` and `text` in two
+  types.
+- **An error is data.** The MoonBit `ParseError` only wraps a `Diagnostic`, so there is
+  no wrapper in TypeScript. A value named `…Error` that is not an `Error` was weighed
+  against this, and so the type has the name of the MoonBit one that holds the fields.
+  The function stays `renderError`: it is what is in `r.error`.
+- **`span`**, as MoonBit, and not `start` and `end` on the error.
+- **No `toString()`.** One line is `message`.
+- **`renderError` is a function, and takes the text.** The error keeps no text and
+  nothing hidden, so one that was kept as JSON or sent to another thread is shown the
+  same. The path is in an object, as the MoonBit `path~` is named.
+- **What is not a tree is a `TypeError`**, as before: with the types kept it does not
+  happen, and `AgWriteError` stays what the MoonBit `WriteError` is. What is not an
+  error, given to `renderError`, is a `TypeError` too.
+
+To show an error, the MoonBit side of the package reads the value of JavaScript back
+into a `Diagnostic` and calls `Diagnostic::render`, as `stringify` reads a tree back. So
+`Diagnostic`, `Span`, `Position` and `ErrorCode` are now `pub(all)`, as `Object` is: an
+error can be made by hand in MoonBit too, to show one that was kept as data. The
+showing is written once.
+
+**Considered instead:**
+
+- Throwing, as before, or `parse` beside a `tryParse`. Every `catch` has to ask what was
+  caught, and two functions do one thing.
+- An error that extends `Error`, in a result, as zod has. It can be thrown as it is, and
+  takes a stack each time one is made.
+- `error.render(path)`, with the text kept in the error. Three ways to get the
+  `Diagnostic` back were weighed: reading the text again, keeping the MoonBit value
+  beside the error (it was tried, and works), and writing the showing a second time, in
+  TypeScript or in the MoonBit side of the package.
+- Keeping only the line the error is on, as esbuild has (`lineText`).
+
+**What others do:**
+
+- A result: zod `{ success, data | error }`, valibot `{ success, output | issues }`,
+  Standard Schema `{ value } | { issues }`, neverthrow a class with `isOk()`. There is
+  no one shape, and none in the language. shina1024/jqx, in MoonBit, gives
+  `{ ok, value | error }`.
+- Returning the errors and not throwing: yaml (`parseDocument`), jsonc-parser, kdljs,
+  all three to return more than one. Throwing only: `JSON.parse`, parse-json, js-yaml,
+  smol-toml.
+- An error as data: oxc, esbuild, biome, valibot, and mizchi/ts-mbt in MoonBit. As an
+  `Error`: zod, yaml, smol-toml. No package made from MoonBit that was looked at has
+  its own class of `Error`.
+- A range under one name: ESTree `loc`, unist `position`, the Language Server Protocol
+  `range`, peggy `location`, all `{ start, end }`. postcss has `line`, `column`,
+  `endLine`, `endColumn` on the error.
+- Showing by a function that is given the text: biome
+  `printDiagnostics(diagnostics, { filePath, fileSource })`, peggy
+  `format([{ source, text }])`. Kept in the error: esbuild the line, oxc and smol-toml
+  the shown text, postcss and parse-json the whole text. Only zod and arktype have a
+  `toString`.
+
+**Left for [#15](https://github.com/Project-Starlivia/argentum/issues/15):** every
+error and what could be read. `error` holds one error.
+
 ## What these changed in the sections above
 
 2026-12-05

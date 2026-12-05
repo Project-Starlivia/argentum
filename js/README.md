@@ -7,16 +7,22 @@ TypeScript. The reading and the writing are done by the MoonBit library in
 It is not published yet.
 
 ```ts
-import { parse, stringify, AgParseError } from "@starlivia/argentum";
+import { parse, stringify, renderError } from "@starlivia/argentum";
 
-const document = parse("title: Argentum\npos: {x: 1, y: 2}\n- red\n");
-// [
-//   { name: "title", value: "Argentum" },
-//   { name: "pos", value: [{ name: "x", value: 1 }, { name: "y", value: 2 }] },
-//   { value: "red" },
-// ]
+const text = "title: Argentum\npos: {x: 1, y: 2}\n- red\n";
+const read = parse(text);
+if (read.ok) {
+  read.value;
+  // [
+  //   { name: "title", value: "Argentum" },
+  //   { name: "pos", value: [{ name: "x", value: 1 }, { name: "y", value: 2 }] },
+  //   { value: "red" },
+  // ]
 
-stringify(document); // the same text
+  stringify(read.value); // { ok: true, value: the same text }
+} else {
+  console.error(renderError(read.error, text, { path: "shop.ag" }));
+}
 ```
 
 ## The tree
@@ -52,10 +58,13 @@ the object has what was written in `exact`:
 
 ```ts
 parse("port: 8080\nid: 9007199254740993\n");
-// [
-//   { name: "port", value: 8080 },
-//   { name: "id", value: 9007199254740992, exact: "9007199254740993" },
-// ]
+// {
+//   ok: true,
+//   value: [
+//     { name: "port", value: 8080 },
+//     { name: "id", value: 9007199254740992, exact: "9007199254740993" },
+//   ],
+// }
 ```
 
 `stringify` writes `exact` when `value` is still the nearest `number` to it,
@@ -69,11 +78,53 @@ a number as its text only.
 most 80 long, and on nested lines otherwise.
 
 There is nothing yet to look an object up by its name.
+
 ## Errors
 
-`parse` throws an `AgParseError`, with `code`, `line`, `start`, `end`,
-`message`, `help` and `render()`. `stringify` throws an `AgWriteError` for a
-tree that no text reads back as.
+`parse` and `stringify` do not throw for a text that is not read or a tree
+that no text reads back as. They give a result:
+
+```ts
+type AgResult<T, E> = { ok: true; value: T } | { ok: false; error: E };
+
+function parse(text: string): AgResult<AgDocument, AgDiagnostic>;
+function stringify(document: AgDocument): AgResult<string, AgWriteError>;
+```
+
+An error is data, and not an `Error`:
+
+```ts
+interface AgDiagnostic {
+  code: AgErrorCode; // "not-an-object", and the other codes of SPEC.md
+  span: AgSpan; // { start: { line, column }, end: { line, column } }, from 1
+  message: string;
+  help?: string;
+  line: number; // span.start.line
+}
+
+interface AgWriteError {
+  message: string;
+}
+```
+
+`parse` stops at the first error. `renderError` shows it with the line it
+points at. It takes the text that was read, and the path of the file if there
+is one:
+
+```ts
+const text = "a: {x: }";
+const read = parse(text);
+if (!read.ok) console.error(renderError(read.error, text, { path: "shop.ag" }));
+// error[not-an-object]: no value after `:`
+//  --> shop.ag:1:5
+//   |
+// 1 | a: {x: }
+//   |     ^^
+//   = help: inside brackets, a name without a value is written `name!`
+```
+
+`stringify` and `renderError` throw a `TypeError` for what is not a tree and
+what is not an error. With the types kept, that does not happen.
 
 ## Working on it
 

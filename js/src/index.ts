@@ -71,70 +71,87 @@ export type AgErrorCode =
  * UTF-16 code units, as a string does.
  */
 export interface AgPosition {
-  line: number;
-  column: number;
+  readonly line: number;
+  readonly column: number;
 }
 
-/** Why a file could not be read. `message` says what is wrong. */
-export class AgParseError extends Error {
-  /** The kind of error. */
-  readonly code: AgErrorCode;
-  /** How to write it instead, when there is something to say. */
-  readonly help: string | undefined;
-  /** What the error points at: from `start` up to, but not including, `end`. */
+/** From `start` up to, but not including, `end`. */
+export interface AgSpan {
   readonly start: AgPosition;
   readonly end: AgPosition;
-  readonly #rendered: string;
+}
 
-  /** @internal */
-  constructor(wire: bridge.Diagnostic) {
-    super(wire.message);
-    this.name = "AgParseError";
-    this.code = wire.code;
-    this.help = wire.help;
-    this.start = wire.start;
-    this.end = wire.end;
-    this.#rendered = wire.rendered;
-  }
-
-  /** The line the error is reported on, counted from 1. */
-  get line(): number {
-    return this.start.line;
-  }
-
-  /** The error with the line it points at, to show to a person. */
-  render(): string {
-    return this.#rendered;
-  }
+/**
+ * What is wrong with a file, and where. It is data and not an `Error`: show
+ * it with `renderError`.
+ */
+export interface AgDiagnostic {
+  /** The kind of error. */
+  readonly code: AgErrorCode;
+  /** What the error points at. */
+  readonly span: AgSpan;
+  /** What is wrong. */
+  readonly message: string;
+  /** How to write it instead. Not there when there is nothing to say. */
+  readonly help?: string;
+  /** The line the error is reported on, counted from 1: `span.start.line`. */
+  readonly line: number;
 }
 
 /** Why a tree could not be written: no `.ag` text reads back as that tree. */
-export class AgWriteError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "AgWriteError";
-  }
+export interface AgWriteError {
+  /** What is wrong. */
+  readonly message: string;
+}
+
+/**
+ * The error with the line it points at, to show to a person:
+ *
+ * ```text
+ * error[not-an-object]: no value after `:`
+ *  --> shop.ag:1:5
+ *   |
+ * 1 | a: {x: }
+ *   |     ^^
+ *   = help: inside brackets, a name without a value is written `name!`
+ * ```
+ *
+ * `text` is the text that was read. `path` is put before the line number.
+ *
+ * Throws `TypeError` for what is not an error.
+ */
+export function renderError(
+  error: AgDiagnostic,
+  text: string,
+  options?: { path?: string },
+): string {
+  if (typeof text !== "string") throw new TypeError("the text is not a string");
+  const result = bridge.renderError(error, text, options?.path);
+  if ("notError" in result) throw new TypeError(result.notError);
+  return result.text;
 }
 
 // ---------------------------------------------------------------- reading and writing
 
-/** Reads the text of a file. Throws `AgParseError`. */
-export function parse(text: string): AgDocument {
-  const result = bridge.parse(text);
-  if ("error" in result) throw new AgParseError(result.error);
-  return result.document;
+/** What was made, or why it was not. */
+export type AgResult<T, E> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: E };
+
+/** Reads the text of a file. */
+export function parse(text: string): AgResult<AgDocument, AgDiagnostic> {
+  return bridge.parse(text);
 }
 
 /**
  * Writes a document. A value that is objects is written in brackets when the
  * line is short, and on nested lines otherwise.
  *
- * Throws `AgWriteError` for a tree that no text reads back as, and
- * `TypeError` for what is not a tree.
+ * A tree that no text reads back as is an `AgWriteError`. Throws `TypeError`
+ * for what is not a tree.
  */
-export function stringify(document: AgDocument): string {
+export function stringify(document: AgDocument): AgResult<string, AgWriteError> {
   const result = bridge.stringify(document);
   if ("notTree" in result) throw new TypeError(result.notTree);
-  if ("error" in result) throw new AgWriteError(result.error);
-  return result.text;
+  return result;
 }

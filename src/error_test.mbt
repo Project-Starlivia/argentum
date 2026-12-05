@@ -1126,3 +1126,16 @@ test "error: brackets over lines" {
     content="line 3, column 2: 1 tab(s) too deep (indent-deep)",
   )
 }
+
+///|
+test "error: one made by hand is shown as one that was read" {
+  let input = "a: {x: }"
+  let by_hand : @argentum.Diagnostic = {
+    code: NotAnObject,
+    span: { start: { line: 1, column: 5, }, end: { line: 1, column: 7, }, },
+    message: "no value after `:`",
+    help: Some("inside brackets, a name without a value is written `name!`"),
+  }
+  assert_eq(by_hand, diagnostic(input))
+  assert_eq(by_hand.render(input), diagnostic(input).render(input))
+}
