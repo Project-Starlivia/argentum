@@ -76,6 +76,8 @@ pub(all) struct Object {
   value : Value
   children : Array[Object]?
 }
+pub fn Object::named(String, Value, children? : Array[Self]) -> Self
+pub fn Object::unnamed(Value, children? : Array[Self]) -> Self
 
 #derive(Eq, @debug.Debug)
 pub struct Position {

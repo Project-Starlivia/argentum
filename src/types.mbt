@@ -29,6 +29,24 @@ pub(all) struct Object {
 }
 
 ///|
+/// An object with a name: `name: value`, with `children` nested in it if
+/// there are any.
+pub fn Object::named(
+  name : String,
+  value : Value,
+  children? : Array[Object],
+) -> Object {
+  { name: Some(name), value, children, }
+}
+
+///|
+/// An object without a name: `- value`, with `children` nested in it if
+/// there are any.
+pub fn Object::unnamed(value : Value, children? : Array[Object]) -> Object {
+  { name: None, value, children, }
+}
+
+///|
 /// The value of an object.
 #derive(Eq, Debug)
 pub(all) enum Value {
