@@ -6,8 +6,11 @@ JavaScript and TypeScript. The reading and the writing are done by the
 [MoonBit library](https://github.com/Project-Starlivia/argentum/tree/main/src),
 built for JavaScript.
 
+It is an alpha, and it is not on npm yet. A release on GitHub has the package
+as a file:
+
 ```sh
-npm install @starlivia/argentum
+npm install https://github.com/Project-Starlivia/argentum/releases/download/js-v0.1.0-alpha.0/starlivia-argentum-0.1.0-alpha.0.tgz
 ```
 
 ```ts
@@ -136,6 +139,7 @@ what is not an error. With the types kept, that does not happen.
 pnpm install
 pnpm test    # builds the MoonBit side, checks the types, runs the tests
 pnpm build   # writes dist/
+pnpm tarball # tests, builds, and writes the file a release has
 ```
 
 The tests read the cases in `../tests`, the same ones the MoonBit library

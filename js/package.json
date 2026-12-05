@@ -1,6 +1,7 @@
 {
   "name": "@starlivia/argentum",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.0",
+  "private": true,
   "description": "Parser and writer for Argentum (.ag), a simple data format",
   "license": "MIT",
   "keywords": ["argentum", "parser", "data-format"],
@@ -19,16 +20,12 @@
     }
   },
   "files": ["dist"],
-  "sideEffects": false,
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
     "moon": "moon -C .. build --target js --release && node scripts/copy-bridge.js",
     "check": "tsc --noEmit",
     "test": "pnpm moon && pnpm check && node --test \"test/*.test.ts\"",
     "build": "pnpm moon && tsc -p tsconfig.build.json && node scripts/copy-bridge.js dist",
-    "prepublishOnly": "pnpm test && pnpm build"
+    "tarball": "pnpm test && pnpm build && npm pack"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
