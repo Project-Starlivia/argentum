@@ -12,8 +12,8 @@ The nodes are named with the words of the SPEC.
 |---|---|
 | `document` | the objects and list objects at the top level |
 | `object` | an object: `name: value`, `name:`, or `name!`, on a line or inside brackets, or a value without a name after `- ` or on a line inside `[` over lines |
-| `list_object` | `- ` and the `object` after it |
-| `nested` | the lines one tab deeper than a line: `object`s and `list_object`s |
+| `list_object` | `- ` and the `object` without a name that it writes |
+| `block` | objects that follow each other at one column, `object`s and `list_object`s: the lines nested in a line, and what `- ` opens before an object or another `- ` |
 | `name` | a name, plain or quoted (it then has a `quoted` in it) |
 | `string`, `number`, `boolean`, `null` | a plain value, by what it is read as |
 | `quoted` | a quoted value or name, with an `escape` for each escape |
@@ -26,11 +26,11 @@ The nodes are named with the words of the SPEC.
 
 An `object` has the fields `name`, `value` and `children`. One without a name has no `name`, and one inside brackets has no `children`.
 In the SPEC, each object in `[…]`, on one line or over lines, is a list object too. The tree has a `list_object` only where a `- ` is written.
-The nested lines of `name:` are its `value`. Those of `name: value` are its `children`.
+The lines nested in `name:` are its `value`. Those of `name: value` are its `children`.
 
 ```
 item: apple
-	count: 3
+  count: 3
 ```
 
 ```
@@ -38,25 +38,47 @@ item: apple
   (object
     name: (name)
     value: (string)
-    children: (nested
+    children: (block
       (object
         name: (name)
         value: (number)))))
 ```
 
-A comment before a line that is more or less deep is outside the nested lines it ends, and inside the ones it starts.
+After `- `, an object or another `- ` opens a block where it is written. That block is the `value` of the `object` of the `list_object`:
+the object on the line, and the lines at its column.
+
+```
+- name: build
+  run: make
+```
+
+```
+(document
+  (list_object
+    (object
+      value: (block
+        (object
+          name: (name)
+          value: (string))
+        (object
+          name: (name)
+          value: (string))))))
+```
+
+A comment before a line that opens or closes a block is outside the blocks that line closes, and inside the one it opens.
 
 ## What the scanner does
 
 `src/scanner.c` is written by hand. It tells what depends on a whole line, or on the lines before it:
 
-- how deep a line is, from its tabs;
+- the column of a line, where a space is one column and a tab goes to the next multiple of 2, and with it the blocks the line opens and closes;
 - what a line is: a comment, a list object, or an object;
 - where a plain name ends: at the first `:` that whitespace or the end of the line follows, or at a `!` at the end;
-- after `- `, and inside `[…]`, whether an object or a value follows;
+- after `- `, whether an object or another `- ` follows, and the column of the block it opens;
+- inside `[…]`, whether an object or a value follows;
 - how a value on a line is written, by its first and its last character together, and what a plain one is read as;
-- the lines of a multi-line quoted value, and the line that closes it;
-- which lines are in brackets over lines, what each line in `[` is, and the line that closes the brackets.
+- the lines of a multi-line quoted value, the line that closes it, at any column, and that each value line starts with the whitespace of that line;
+- which lines are in brackets over lines, what each line in `[` is, and the line that closes the brackets, at any column. The blocks outside the brackets are not seen inside them.
 
 It also reads the plain names and values inside brackets, and the escapes inside quotes, so that each is read once.
 

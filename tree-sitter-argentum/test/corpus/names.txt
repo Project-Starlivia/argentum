@@ -92,7 +92,7 @@ Quoted names
 "": 2
 "a\"b\u{41}": 3
 "box":
-	"in side": 4
+  "in side": 4
 
 --------------------------------------------------------------------------------
 
@@ -117,7 +117,7 @@ Quoted names
   (object
     name: (name
       (quoted))
-    value: (nested
+    value: (block
       (object
         name: (name
           (quoted))

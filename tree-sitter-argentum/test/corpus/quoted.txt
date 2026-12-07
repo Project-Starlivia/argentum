@@ -40,9 +40,9 @@ Multi-line quoted
 ================================================================================
 
 text: "
-	\"line 1\"
-	line 2
-	"
+  \"line 1\"
+  line 2
+  "
 
 --------------------------------------------------------------------------------
 
@@ -60,7 +60,7 @@ Multi-line quoted with no value line
 ================================================================================
 
 t: "
-	"
+  "
 
 --------------------------------------------------------------------------------
 
@@ -75,12 +75,12 @@ Blank lines and deeper lines in a multi-line quoted value
 
 a: "  
 
-	x  
-	  y
-		z
-		
+  x  
+    y
+    z
+    
 
-	" 	
+  " 	
 
 --------------------------------------------------------------------------------
 
@@ -97,13 +97,13 @@ Nothing in a multi-line quoted value is a comment, an object or a list object
 ================================================================================
 
 a: "
-	# not a comment
-	b: c
-	- d
-	[x]
-	end!
-	\"
-	"
+  # not a comment
+  b: c
+  - d
+  [x]
+  end!
+  \"
+  "
 b: y
 
 --------------------------------------------------------------------------------
@@ -128,24 +128,24 @@ Children after a multi-line quoted value
 ================================================================================
 
 shop:
-	item: "
-		a
-		b
-		"
-		count: 3
+  item: "
+    a
+    b
+    "
+    count: 3
 
 --------------------------------------------------------------------------------
 
 (document
   (object
     name: (name)
-    value: (nested
+    value: (block
       (object
         name: (name)
         value: (multi_line_quoted
           (value_line)
           (value_line))
-        children: (nested
+        children: (block
           (object
             name: (name)
             value: (number)))))))
@@ -155,10 +155,10 @@ Multi-line quoted with CRLF
 ================================================================================
 
 a: "
-	x
+  x
 
-	y
-	"
+  y
+  "
 
 --------------------------------------------------------------------------------
 
@@ -168,3 +168,48 @@ a: "
     value: (multi_line_quoted
       (value_line)
       (value_line))))
+
+================================================================================
+The closing line of a multi-line quoted value at any column
+================================================================================
+
+a: "
+    line 1
+  line 2
+  "
+b: "
+  line 1
+"
+  c: 1
+    d: "
+x
+
+y
+"
+    e: 2
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (multi_line_quoted
+      (value_line)
+      (value_line)))
+  (object
+    name: (name)
+    value: (multi_line_quoted
+      (value_line))
+    children: (block
+      (object
+        name: (name)
+        value: (number)
+        children: (block
+          (object
+            name: (name)
+            value: (multi_line_quoted
+              (value_line)
+              (value_line)))
+          (object
+            name: (name)
+            value: (number)))))))

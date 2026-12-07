@@ -1,5 +1,24 @@
 [
   {
+    "type": "block",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "list_object",
+          "named": true
+        },
+        {
+          "type": "object",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "bracket_list",
     "named": true,
     "fields": {},
@@ -153,25 +172,6 @@
     }
   },
   {
-    "type": "nested",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "list_object",
-          "named": true
-        },
-        {
-          "type": "object",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
     "type": "object",
     "named": true,
     "fields": {
@@ -180,7 +180,7 @@
         "required": false,
         "types": [
           {
-            "type": "nested",
+            "type": "block",
             "named": true
           }
         ]
@@ -199,6 +199,10 @@
         "multiple": false,
         "required": false,
         "types": [
+          {
+            "type": "block",
+            "named": true
+          },
           {
             "type": "boolean",
             "named": true
@@ -221,10 +225,6 @@
           },
           {
             "type": "multi_line_quoted",
-            "named": true
-          },
-          {
-            "type": "nested",
             "named": true
           },
           {
