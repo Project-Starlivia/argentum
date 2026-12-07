@@ -101,6 +101,32 @@ empty run of named lines or an empty list.
 **Considered instead:** the same freedom below a line. It was left out; only the
 top level was asked for.
 
+## A multi-line value is written one way, by splitting `""`
+
+2026-12-07
+
+```
+text: "
+	line 1
+	line 2
+	"
+```
+
+A value over several lines is written only this way: a `"` opens it, and a `"` on
+a line of its own closes it.
+
+**Considered instead:** more ways to write it, such as `|` and `''`. The `"` form
+takes at least three lines, the `"` looks odd in a value over several lines, and
+people come with different ways of writing a string that they would like to keep.
+
+**Why not:** the ways to support would have no end: `''`, `` ``` `` and so on.
+There are as many ways to write a string as there are languages and formats. And
+each way that is added is one that somebody is made to write; being made to write
+`|` is hard on the people who would not have chosen it.
+
+Splitting `""` is simple, and it is the same rule as a quoted value on one line.
+For now it is taken as good enough. This is not closed for good.
+
 # The library
 
 Choices about the parser library (its functions and its types), not about the format.
