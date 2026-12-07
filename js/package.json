@@ -1,6 +1,6 @@
 {
   "name": "@starlivia/argentum",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "private": true,
   "description": "Parser and writer for Argentum (.ag), a simple data format",
   "license": "MIT",
