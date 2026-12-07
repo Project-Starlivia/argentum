@@ -44,11 +44,17 @@ fn skip_digits(s : StringView, from : Int32) -> Int32 {
 }
 
 ///|
-/// A number as `digits × 10^exponent`, where `digits` neither starts nor
-/// ends with `0`. Zero has no digits.
+/// Where the digits of a number are in its text, and how large it is: the
+/// number is `0.d₁d₂… × 10^exponent`, where `d₁d₂…` are its digits without
+/// the zeros they start and end with. Zero has no digits.
+#valtype
 priv struct Decimal {
   negative : Bool
-  digits : String
+  /// The digits are in `text[from:to]`, where a `.` may be among them.
+  from : Int32
+  to : Int32
+  /// How many digits there are.
+  count : Int32
   exponent : Int64
 }
 
@@ -59,76 +65,117 @@ const EXPONENT_LIMIT : Int64 = 1000000000L
 
 ///|
 /// Reads a text that has the form of a number, or the form a `Double` is
-/// written in, which may have a `+` in its exponent.
+/// written in, which may have a `+` in its exponent. Nothing is copied.
 fn Decimal::read(s : StringView) -> Decimal {
   let n = s.length()
-  let mut i = 0
-  let negative = n > 0 && s[0] == '-'
-  if negative {
-    i = 1
-  }
-  let digits = StringBuilder()
-  // How many digits were written after the `.`.
-  let mut after_point = 0L
-  let mut in_fraction = false
-  // Zeros that are written only if a digit other than `0` follows them.
-  let mut zeros = 0
-  let mut any = false
-  while i < n && (is_digit(s[i]) || s[i] == '.') {
-    let c = s[i]
-    i += 1
+  let negative = n > 0 && s.unsafe_get(0) == '-'
+  // The digits and the `.`, up to the exponent. `seen` counts the digits.
+  // `lead` is how many come before the first that is not `0`, at `from`.
+  // The last that is not `0` is before `to`, and is digit number `last`.
+  let mut i = if negative { 1 } else { 0 }
+  let mut seen = 0
+  let mut whole = -1
+  let mut from = -1
+  let mut lead = 0
+  let mut to = 0
+  let mut last = 0
+  while i < n {
+    let c = s.unsafe_get(i)
     if c == '.' {
-      in_fraction = true
-      continue
-    }
-    if in_fraction {
-      after_point += 1L
-    }
-    if c == '0' {
-      if any {
-        zeros += 1
+      whole = seen
+    } else if is_digit(c) {
+      if c != '0' {
+        if from < 0 {
+          from = i
+          lead = seen
+        }
+        to = i + 1
+        last = seen + 1
       }
-      continue
+      seen += 1
+    } else {
+      break
     }
-    for _ in 0..<zeros {
-      digits.write_char('0')
-    }
-    zeros = 0
-    any = true
-    digits.write_char(c.to_int().unsafe_to_char())
+    i += 1
   }
-  // The zeros left over are at the end: they move into the exponent.
-  let mut exponent = zeros.to_int64() - after_point
+  guard from >= 0 else {
+    return { negative: false, from: 0, to: 0, count: 0, exponent: 0L, }
+  }
+  // Without a `.`, every digit is before it.
+  if whole < 0 {
+    whole = seen
+  }
+  let mut exponent = (whole - lead).to_int64()
   if i < n {
     // `e` or `E`
     i += 1
     let mut minus = false
-    if i < n && (s[i] == '+' || s[i] == '-') {
-      minus = s[i] == '-'
+    if i < n && (s.unsafe_get(i) == '+' || s.unsafe_get(i) == '-') {
+      minus = s.unsafe_get(i) == '-'
       i += 1
     }
     let mut written = 0L
     while i < n {
       if written < EXPONENT_LIMIT {
-        written = written * 10L + (s[i].to_int() - '0').to_int64()
+        written = written * 10L + (s.unsafe_get(i).to_int() - '0').to_int64()
       }
       i += 1
     }
     exponent += if minus { -written } else { written }
   }
-  if any {
-    { negative, digits: digits.to_string(), exponent, }
-  } else {
-    { negative: false, digits: "", exponent: 0L, }
+  { negative, from, to, count: last - lead, exponent, }
+}
+
+///|
+/// Whether `self`, read from `a`, and `other`, read from `b`, are the same
+/// number: `1.0` and `1`, `1e3` and `1000`, `-0` and `0`.
+fn Decimal::same(
+  self : Decimal,
+  a : StringView,
+  other : Decimal,
+  b : StringView,
+) -> Bool {
+  guard self.negative == other.negative &&
+    self.count == other.count &&
+    self.exponent == other.exponent else {
+    return false
+  }
+  // The digits of the two, one by one. A `.` among them is passed over.
+  for i = self.from, j = other.from {
+    if i >= self.to {
+      break true
+    }
+    let c = a.unsafe_get(i)
+    if c == '.' {
+      continue i + 1, j
+    }
+    let d = b.unsafe_get(j)
+    if d == '.' {
+      continue i, j + 1
+    }
+    if c != d {
+      break false
+    }
+    continue i + 1, j + 1
   }
 }
 
 ///|
-/// Whether two texts are the same number: `1.0` and `1`, `1e3` and `1000`,
-/// `-0` and `0`.
-fn same_number(a : StringView, b : StringView) -> Bool {
-  let (a, b) = (Decimal::read(a), Decimal::read(b))
-  a.negative == b.negative && a.digits == b.digits && a.exponent == b.exponent
+/// A `Double` is written with at most this many digits. A number with more
+/// is not the same number as any `Double` written back.
+const WRITTEN_DIGITS : Int32 = 17
+
+///|
+/// Whether no `Double` is this number: it has too many digits, or it is
+/// larger than the largest `Double`, or it is not zero and less than half
+/// the smallest. This is told without reading the number as a `Double`,
+/// which takes long at the two ends.
+///
+/// The largest `Double` is `0.17…e309`, and the smallest `0.5e-323`.
+fn Decimal::is_out_of_reach(self : Decimal) -> Bool {
+  self.count > WRITTEN_DIGITS ||
+  self.exponent > 309L ||
+  (self.count > 0 && self.exponent < -323L)
 }
 
 ///|
@@ -156,9 +203,10 @@ const EXACT_DIGITS : Int32 = 15
 fn short_number(s : StringView) -> Double {
   let n = s.length()
   let negative = s.unsafe_get(0) == '-'
-  // The digits as one integer, how many there are without the zeros they
+  // The digits as one integer, which a `Double` holds exactly while they are
+  // so few, how many there are without the zeros they
   // start with, and how many follow the `.`.
-  let (at, digits, after_point) = for i = (if negative { 1 } else { 0 }), digits = 0L, count = 0, after_point = 0, in_fraction = false {
+  let (at, digits, after_point) = for i = (if negative { 1 } else { 0 }), digits = 0.0, count = 0, after_point = 0, in_fraction = false {
     if i >= n {
       break (i, digits, after_point)
     }
@@ -172,10 +220,10 @@ fn short_number(s : StringView) -> Double {
     if count == EXACT_DIGITS {
       return @double.not_a_number
     }
-    let digits = digits * 10L + (c.to_int() - '0').to_int64()
+    let digits = digits * 10.0 + (c.to_int() - '0').to_double()
     continue i + 1,
       digits,
-      if digits == 0L {
+      if digits == 0.0 {
         0
       } else {
         count + 1
@@ -209,12 +257,12 @@ fn short_number(s : StringView) -> Double {
     0
   }
   let power = exponent - after_point
-  let value = if digits == 0L {
+  let value = if digits == 0.0 {
     0.0
   } else if power >= 0 && power <= 22 {
-    digits.to_double() * exact_powers_of_ten[power]
+    digits * exact_powers_of_ten[power]
   } else if power < 0 && power >= -22 {
-    digits.to_double() / exact_powers_of_ten[-power]
+    digits / exact_powers_of_ten[-power]
   } else {
     return @double.not_a_number
   }

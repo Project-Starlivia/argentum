@@ -36,7 +36,7 @@ fn read_multiline(
   opener : Line,
   at : Int32,
 ) -> String raise ParseError {
-  let value = StringBuilder(capacity=256)
+  let value = scratch()
   for first = true {
     guard lines.next() else {
       raise fail(MultilineNotClosedAtEnd, opener.number, at, at + 1)
@@ -51,5 +51,5 @@ fn read_multiline(
     write_value_line(value, l, opener.depth + 1)
     continue false
   }
-  value.to_string()
+  scratch_string(value)
 }

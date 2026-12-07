@@ -1,0 +1,7 @@
+import {
+  "starlivia/argentum",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/double",
+}
+
+pkgtype(kind: "executable")

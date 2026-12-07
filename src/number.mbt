@@ -40,16 +40,20 @@ pub fn Number::parse(text : StringView) -> Number? {
 /// Reads a text that has the form of a number, by writing the `Double` back
 /// and comparing: it is a `Double` when that is the same number.
 fn Number::written_back(text : StringView) -> Number {
-  let value = try @string.parse_double(text) catch {
-    // Too large for a `Double`.
-    _ => return Text(text.to_owned())
-  } noraise {
-    value => value
+  let decimal = Decimal::read(text)
+  if decimal.is_out_of_reach() {
+    return Text(text.to_owned())
   }
-  if value.is_inf() || !same_number(text, value.to_string()) {
-    Text(text.to_owned())
-  } else {
+  let value = read_double(text)
+  // Too large for a `Double`.
+  if value.is_inf() {
+    return Text(text.to_owned())
+  }
+  let written = value.to_string()
+  if decimal.same(text, Decimal::read(written), written) {
     Double(value)
+  } else {
+    Text(text.to_owned())
   }
 }
 
