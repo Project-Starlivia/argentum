@@ -19,13 +19,13 @@ last: a
       (object
         name: (name)
         value: (number)
-        children: (block
+        children: (nested
           (object
             name: (name)
             value: (string))))
       (object
         name: (name)))
-    children: (block
+    children: (nested
       (object
         name: (name)
         value: (number))))
@@ -106,7 +106,7 @@ f: [
       value: (bracket_list
         (object
           value: (string)))
-      children: (block
+      children: (nested
         (object
           name: (name)
           value: (number)))))
@@ -179,7 +179,7 @@ l: [
       (object
         name: (name)
         value: (string)))
-    children: (block
+    children: (nested
       (object
         name: (name)
         value: (number))))
@@ -188,11 +188,11 @@ l: [
     value: (bracket_list
       (object
         value: (string)
-        children: (block
+        children: (nested
           (object
             name: (name)
             value: (number)))))
-    children: (block
+    children: (nested
       (object
         name: (name)
         value: (number)))))
@@ -214,18 +214,18 @@ a:
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (bracket_objects
           (object
             name: (name)
             value: (string)
-            children: (block
+            children: (nested
               (object
                 name: (name)
                 value: (string)))))
-        children: (block
+        children: (nested
           (object
             name: (name)
             value: (number))))
@@ -265,7 +265,7 @@ d: {
         value: (string))
       (object
         name: (name)
-        value: (block
+        value: (nested
           (object
             name: (name)
             value: (number))))))

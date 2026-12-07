@@ -9,7 +9,7 @@ priv struct Lines {
   /// How many lines have been cut from the text.
   mut number : Int32
   /// The bracket that closes the innermost brackets over lines that are open,
-  /// or 0 when none are. A line with only it ends every block inside them.
+  /// or 0 when none are. A line with only it ends what is in them.
   mut closer : UInt16
   /// The line last cut from the text: the one `next` took, or the one `peek`
   /// showed. It is measured once, however often it is looked at.

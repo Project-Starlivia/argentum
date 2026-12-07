@@ -761,7 +761,7 @@ test "stringify: a number text is the text of a number a Double does not hold" {
 }
 
 ///|
-test "stringify: two spaces for each block" {
+test "stringify: two spaces for each object a line is nested in" {
   let document : @argentum.Document = [
     @argentum.Object::named(
       "a",

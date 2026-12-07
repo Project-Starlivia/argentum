@@ -139,13 +139,13 @@ shop:
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (multi_line_quoted
           (value_line)
           (value_line))
-        children: (block
+        children: (nested
           (object
             name: (name)
             value: (number)))))))
@@ -200,11 +200,11 @@ y
     name: (name)
     value: (multi_line_quoted
       (value_line))
-    children: (block
+    children: (nested
       (object
         name: (name)
         value: (number)
-        children: (block
+        children: (nested
           (object
             name: (name)
             value: (multi_line_quoted

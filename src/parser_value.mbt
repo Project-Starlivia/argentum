@@ -3,7 +3,7 @@
 ///|
 /// Reads the value that starts at `l.text[start]` and goes to the end of the
 /// line. A multi-line value goes on over the next lines, which are taken.
-/// `depth` is how many blocks the line is nested in.
+/// `depth` is how deep the line is nested.
 fn read_value(
   lines : Lines,
   l : Line,

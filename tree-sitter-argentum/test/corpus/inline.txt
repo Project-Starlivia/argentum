@@ -285,7 +285,7 @@ Inline values after a dash, and children under inline values
     (object
       value: (inline_list
         (string))
-      children: (block
+      children: (nested
         (object
           name: (name)
           value: (number)))))
@@ -295,13 +295,13 @@ Inline values after a dash, and children under inline values
         (object
           name: (name)
           value: (string)))
-      children: (block
+      children: (nested
         (list_object
           (object
             value: (string))))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
           value: (inline_list

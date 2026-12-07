@@ -141,7 +141,7 @@ fn next_tab_stop(column : Int32) -> Int32 {
 }
 
 ///|
-/// The error for a line that is at the column of no open block. It points
+/// The error for a line that is at the place of no object it can follow. It points
 /// at the whitespace the line starts with.
 fn unmatched(l : Line) -> ParseError {
   fail(ColumnUnmatched, l.number, 0, l.indent)

@@ -95,7 +95,7 @@
               "type": "ALIAS",
               "content": {
                 "type": "SYMBOL",
-                "name": "_dash_with_block"
+                "name": "_dash_with_object"
               },
               "named": false,
               "value": "-"
@@ -104,7 +104,7 @@
               "type": "ALIAS",
               "content": {
                 "type": "SYMBOL",
-                "name": "object_with_block"
+                "name": "object_with_nested"
               },
               "named": true,
               "value": "object"
@@ -136,7 +136,7 @@
         }
       ]
     },
-    "object_with_block": {
+    "object_with_nested": {
       "type": "SEQ",
       "members": [
         {
@@ -144,7 +144,7 @@
           "name": "value",
           "content": {
             "type": "SYMBOL",
-            "name": "block"
+            "name": "nested"
           }
         },
         {
@@ -287,7 +287,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "block"
+          "name": "nested"
         },
         {
           "type": "SYMBOL",
@@ -295,7 +295,7 @@
         }
       ]
     },
-    "block": {
+    "nested": {
       "type": "REPEAT1",
       "content": {
         "type": "CHOICE",
@@ -863,7 +863,7 @@
     },
     {
       "type": "SYMBOL",
-      "name": "_dash_with_block"
+      "name": "_dash_with_object"
     },
     {
       "type": "SYMBOL",

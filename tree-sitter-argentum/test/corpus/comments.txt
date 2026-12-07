@@ -29,7 +29,7 @@ a:
   (object
     name: (name)
     (comment)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (number))
@@ -109,10 +109,10 @@ g: 2
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
-        value: (block
+        value: (nested
           (object
             name: (name)
             value: (number))))))
@@ -144,7 +144,7 @@ a:
   (object
     name: (name)
     (comment)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (number))

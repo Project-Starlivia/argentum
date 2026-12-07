@@ -1,14 +1,14 @@
 // The scanner of the Argentum grammar: what the grammar cannot tell by
 // itself, because it depends on the whole line or on the lines before it.
 //
-// - How deep a line is: its column. A line that is deeper than the block it
-//   follows opens a block (`_indent`), and a line that is shallower closes
-//   blocks (`_dedent`).
+// - How deep a line is: its column. A line that is deeper than the place of
+//   the object before it is nested in that object (`_indent`), and a line
+//   that is shallower ends what is nested (`_dedent`).
 // - What a line is: a comment, a list object (`- `), or an object.
 // - Where a plain name ends: at the first `:` that whitespace or the end of
 //   the line follows, or at a `!` at the end.
-// - After `- `, whether an object or another `- ` follows: it then opens a
-//   block at the column where that is written.
+// - After `- `, whether an object or another `- ` follows: it is then
+//   nested in the list object, and has its place where it is written.
 // - How a value on a line is written, by its first and its last character
 //   together, and what a plain one is read as.
 // - A multi-line quoted value: its lines, and the line that closes it.
@@ -45,7 +45,7 @@ enum TokenType {
   NAME_TAIL,
   PLAIN_INLINE_NAME,
   COLON,
-  DASH_WITH_BLOCK,
+  DASH_WITH_OBJECT,
   DASH_WITH_VALUE,
   LINE_STRING,
   LINE_NUMBER,
@@ -78,17 +78,17 @@ enum TokenType {
   ERROR_SENTINEL,
 };
 
-// Blocks are nested at most this deep, not counting the block of the text.
+// Objects are nested at most this deep.
 #define MAX_NESTING 128
 
 // How much of the whitespace of the line that closes a multi-line quoted
 // value is kept. What a value line has after that much is not compared.
 #define MAX_QUOTE_INDENT 256
 
-// The column of a block whose first line is not read yet.
+// The column of a place whose first line is not read yet.
 #define NO_COLUMN UINT16_MAX
 
-// What the lines of a block are.
+// What the lines at a place are.
 enum Lines {
   // Objects and list objects.
   LINES,
@@ -98,12 +98,14 @@ enum Lines {
   LINES_IN_OBJECTS,
 };
 
-// A block that is open.
+// A place where lines follow each other: that of the objects of the text,
+// of the objects nested in an object, or of the lines in brackets over
+// lines.
 typedef struct {
-  // The column of its lines: that of its first line.
+  // Its column: that of its first line.
   uint16_t column;
   uint8_t lines;
-} Block;
+} Place;
 
 // Whether the next line closes the innermost brackets over lines.
 enum Closing {
@@ -114,11 +116,12 @@ enum Closing {
 };
 
 typedef struct {
-  // The blocks that are open. The first is the block of the text; the lines
-  // in brackets over lines are a block too. One more than can be nested has
+  // The places a line can be at. The first is that of the objects of the
+  // text; each one after it is that of what is nested in the last object of
+  // the one before, or in its brackets. One more than can be nested has
   // room: brackets that are too deep are an error only at their first line.
-  Block blocks[MAX_NESTING + 2];
-  // How many blocks are open, not counting the block of the text.
+  Place places[MAX_NESTING + 2];
+  // How deep the last line is nested: how many places come after the first.
   uint16_t depth;
   // A multi-line quoted value is open.
   bool multi_line;
@@ -133,11 +136,11 @@ typedef struct {
   bool name_tail;
   // The last token was a comment: its line break is still ahead.
   bool after_comment;
-  // A comment is ahead, and the line after the comments opens or closes a
-  // block: `_indent` or `_dedent` comes before the comment.
+  // A comment is ahead, and the line after the comments is deeper or
+  // shallower: `_indent` or `_dedent` comes before the comment.
   bool unsettled;
-  // The last token was a `- ` that opens a block: what follows it on the
-  // line is the first object of the block.
+  // The last token was a `- ` before an object or another `- `: what
+  // follows it on the line is the first of the objects nested in it.
   bool after_dash;
   // Whether the line ahead, which starts with the bracket that closes the
   // innermost brackets over lines, has only that bracket. It is kept to the
@@ -200,24 +203,24 @@ static inline uint16_t as_column(uint32_t column) {
   return column < NO_COLUMN ? (uint16_t)column : NO_COLUMN - 1;
 }
 
-// The block the last line is in.
-static inline Block *top(Scanner *scanner) {
-  return &scanner->blocks[scanner->depth];
+// The place of the last line.
+static inline Place *top(Scanner *scanner) {
+  return &scanner->places[scanner->depth];
 }
 
 // The bracket that closes the innermost brackets over lines that are open,
 // or 0 when none are.
 static int32_t closer(const Scanner *scanner) {
   for (uint32_t i = scanner->depth + 1; i-- > 0;) {
-    uint8_t lines = scanner->blocks[i].lines;
+    uint8_t lines = scanner->places[i].lines;
     if (lines == LINES_IN_LIST) return ']';
     if (lines == LINES_IN_OBJECTS) return '}';
   }
   return 0;
 }
 
-// A line that is not blank and not a comment, as far as it says which
-// blocks it opens and closes.
+// A line that is not blank and not a comment, as far as it says where it
+// is nested.
 typedef struct {
   // There is no such line: the text ends.
   bool end;
@@ -268,31 +271,32 @@ static Line look_line(const Scanner *scanner, TSLexer *lexer) {
   }
 }
 
-// What a line does to the blocks that are open.
+// Where a line is, against the place of the last line.
 enum Step {
-  // Nothing: it is a line of the block.
+  // At that place: it follows the object before it.
   STEP_NONE,
-  // It is the first line of the block, and sets its column.
+  // It is the first line at that place, and sets its column.
   STEP_FIRST,
-  // It is deeper: it opens a block, nested in the object before it.
+  // It is deeper: it is nested in the object before it.
   STEP_OPEN,
-  // It is shallower, or it closes brackets the block is in: the block ends.
+  // It is shallower, or it closes brackets that place is in: what is nested
+  // there ends.
   STEP_CLOSE,
   // It is shallower than the lines in brackets, or than the text: it is at
-  // the column of no open block.
+  // the place of no object it can follow.
   STEP_UNMATCHED,
 };
 
 static enum Step step_of(Scanner *scanner, Line line) {
-  Block *block = top(scanner);
+  Place *place = top(scanner);
   if (line.end) return scanner->depth > 0 ? STEP_CLOSE : STEP_NONE;
-  if (line.closing) return block->lines == LINES ? STEP_CLOSE : STEP_NONE;
-  if (block->column == NO_COLUMN) return STEP_FIRST;
+  if (line.closing) return place->lines == LINES ? STEP_CLOSE : STEP_NONE;
+  if (place->column == NO_COLUMN) return STEP_FIRST;
   uint16_t column = as_column(line.column);
-  if (column > block->column) return STEP_OPEN;
-  if (column == block->column) return STEP_NONE;
-  // The blocks outside brackets are not seen inside them.
-  if (block->lines != LINES || scanner->depth == 0) return STEP_UNMATCHED;
+  if (column > place->column) return STEP_OPEN;
+  if (column == place->column) return STEP_NONE;
+  // The objects outside brackets are not looked at inside them.
+  if (place->lines != LINES || scanner->depth == 0) return STEP_UNMATCHED;
   return STEP_CLOSE;
 }
 
@@ -302,8 +306,8 @@ static inline bool is_unsettled(Scanner *scanner, Line line) {
   return step == STEP_OPEN || step == STEP_CLOSE;
 }
 
-// Opens a block at `column`. `false` if it would be nested too deep.
-static bool open_block(Scanner *scanner, uint32_t column, enum Lines lines) {
+// Adds a place at `column`. `false` if it would be nested too deep.
+static bool add_place(Scanner *scanner, uint32_t column, enum Lines lines) {
   if (scanner->depth >= MAX_NESTING) return false;
   scanner->depth++;
   top(scanner)->column = as_column(column);
@@ -320,8 +324,8 @@ static bool reject(TSLexer *lexer) {
   return accept(lexer, ERROR_SENTINEL);
 }
 
-// Opens the block that the line makes, or closes the one it ends: `_indent`
-// or `_dedent`, which are empty.
+// Adds the place of a line that is nested, or takes away the one a line
+// ends: `_indent` or `_dedent`, which are empty.
 static bool take_step(Scanner *scanner, TSLexer *lexer, enum Step step,
                       uint32_t column) {
   scanner->line_start = true;
@@ -329,7 +333,7 @@ static bool take_step(Scanner *scanner, TSLexer *lexer, enum Step step,
     scanner->depth--;
     return accept(lexer, DEDENT);
   }
-  if (!open_block(scanner, column, LINES)) return reject(lexer);
+  if (!add_place(scanner, column, LINES)) return reject(lexer);
   return accept(lexer, INDENT);
 }
 
@@ -649,7 +653,7 @@ static bool look_name(Scanner *scanner, TSLexer *lexer) {
 
 // The `-` of a list object is taken, and whitespace or the end of the line
 // follows it. `column` is the column of the `-`. Says whether an object or
-// another `- ` follows: the block it opens is at the column where that is
+// another `- ` follows: it has its place at the column where it is
 // written.
 static bool scan_dash(Scanner *scanner, TSLexer *lexer, uint32_t column) {
   lexer->mark_end(lexer);
@@ -658,22 +662,22 @@ static bool scan_dash(Scanner *scanner, TSLexer *lexer, uint32_t column) {
     column = column_after(column, lexer->lookahead);
     advance(lexer);
   }
-  bool block;
+  bool object;
   if (lexer->lookahead == '-') {
     advance(lexer);
     // `- - a`, or a name that starts with `-`: `- -x: 1`.
-    block = is_whitespace(lexer->lookahead) || at_line_end(lexer) ||
+    object = is_whitespace(lexer->lookahead) || at_line_end(lexer) ||
             scan_plain_name(scanner, lexer, false, true, 1, NULL);
   } else {
-    block = look_name(scanner, lexer);
+    object = look_name(scanner, lexer);
   }
-  if (!block) return accept(lexer, DASH_WITH_VALUE);
-  if (!open_block(scanner, column, LINES)) return reject(lexer);
+  if (!object) return accept(lexer, DASH_WITH_VALUE);
+  if (!add_place(scanner, column, LINES)) return reject(lexer);
   scanner->after_dash = true;
-  return accept(lexer, DASH_WITH_BLOCK);
+  return accept(lexer, DASH_WITH_OBJECT);
 }
 
-// What follows a `- ` that opens a block: another `- `, or a name.
+// What follows a `- ` and is nested in it: another `- `, or a name.
 static bool scan_after_dash(Scanner *scanner, TSLexer *lexer) {
   while (is_whitespace(lexer->lookahead)) skip(lexer);
   if (lexer->lookahead != '-') return scan_name(scanner, lexer, 0);
@@ -738,9 +742,9 @@ static bool scan_line_value(Scanner *scanner, TSLexer *lexer) {
       look_closing_line(scanner, lexer);
       return accept(lexer, MULTI_LINE_OPEN);
     }
-    // The lines in the brackets are a block. Its column is that of its
-    // first line, whatever it is. Here it may be one deeper than a block
-    // can be: only a line in it is an error.
+    // The lines in the brackets have a place. Its column is that of the
+    // first of them, whatever it is. Here it may be one deeper than can be
+    // nested: only a line in the brackets is an error.
     scanner->depth++;
     top(scanner)->column = NO_COLUMN;
     top(scanner)->lines = first == '[' ? LINES_IN_LIST : LINES_IN_OBJECTS;
@@ -846,7 +850,7 @@ static bool scan_multi_line(Scanner *scanner, TSLexer *lexer,
   }
 }
 
-// At the end of the text: every block that is open ends. Brackets that are
+// At the end of the text: everything that is nested ends. Brackets that are
 // still open get a `_dedent` too, which the grammar has no place for.
 static bool scan_end(Scanner *scanner, TSLexer *lexer) {
   if (scanner->depth == 0) return false;
@@ -855,12 +859,12 @@ static bool scan_end(Scanner *scanner, TSLexer *lexer) {
   return accept(lexer, DEDENT);
 }
 
-// At the start of a line: passes over blank lines, and reads a comment, the
-// block the line opens or closes, or the first token of the line.
+// At the start of a line: passes over blank lines, and reads a comment,
+// `_indent` or `_dedent`, or the first token of the line.
 //
 // `after_line` says the end of a line was just passed. A comment that comes
 // then is not read yet: the line after the comments is looked at first, and
-// an empty token keeps whether it opens or closes a block. If it does, a
+// an empty token keeps whether it is deeper or shallower. If it is, a
 // comment comes after the `_indent` or the `_dedent`.
 static bool scan_line_start(Scanner *scanner, TSLexer *lexer,
                             bool after_line) {
@@ -912,10 +916,11 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer,
       return take_step(scanner, lexer, step, column);
     }
     if (step == STEP_UNMATCHED) return reject(lexer);
-    Block *block = top(scanner);
+    Place *place = top(scanner);
     if (line.closing) {
-      // The brackets end, and the blocks outside them are seen again.
-      bool list = block->lines == LINES_IN_LIST;
+      // The brackets end, and lines are compared with the objects outside
+      // them again.
+      bool list = place->lines == LINES_IN_LIST;
       scanner->depth--;
       scanner->closing = CLOSING_UNKNOWN;
       advance(lexer);
@@ -924,8 +929,8 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer,
     }
     // A line in brackets that are nested too deep.
     if (scanner->depth > MAX_NESTING) return reject(lexer);
-    if (step == STEP_FIRST) block->column = as_column(column);
-    if (block->lines == LINES_IN_LIST) {
+    if (step == STEP_FIRST) place->column = as_column(column);
+    if (place->lines == LINES_IN_LIST) {
       // An empty token says whether the object on the line has a name.
       lexer->mark_end(lexer);
       return accept(lexer, look_name(scanner, lexer) ? LINE_WITH_NAME : LINE_WITHOUT_NAME);
@@ -934,7 +939,7 @@ static bool scan_line_start(Scanner *scanner, TSLexer *lexer,
       advance(lexer);
       if (is_whitespace(lexer->lookahead) || at_line_end(lexer)) {
         // Inside `{` a line is an object with a name.
-        if (block->lines == LINES_IN_OBJECTS) return reject(lexer);
+        if (place->lines == LINES_IN_OBJECTS) return reject(lexer);
         return scan_dash(scanner, lexer, column);
       }
       // `-x: 1`: a name.
@@ -1053,8 +1058,8 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
 
 static void reset(Scanner *scanner) {
   scanner->depth = 0;
-  scanner->blocks[0].column = NO_COLUMN;
-  scanner->blocks[0].lines = LINES;
+  scanner->places[0].column = NO_COLUMN;
+  scanner->places[0].lines = LINES;
   scanner->multi_line = false;
   scanner->quote_indent_length = 0;
   scanner->line_start = true;
@@ -1075,8 +1080,8 @@ void tree_sitter_argentum_external_scanner_destroy(void *payload) {
   free(payload);
 }
 
-// What is kept: the flags, how many blocks are open, three bytes for each
-// block, and for an open multi-line quoted value the whitespace of its
+// What is kept: the flags, how many places there are, three bytes for each
+// place, and for an open multi-line quoted value the whitespace of its
 // closing line. It is less than TREE_SITTER_SERIALIZATION_BUFFER_SIZE.
 unsigned tree_sitter_argentum_external_scanner_serialize(void *payload,
                                                          char *buffer) {
@@ -1091,10 +1096,10 @@ unsigned tree_sitter_argentum_external_scanner_serialize(void *payload,
                           (scanner->closing << 6));
   buffer[size++] = (char)scanner->depth;
   for (unsigned i = 0; i <= scanner->depth; i++) {
-    Block block = scanner->blocks[i];
-    buffer[size++] = (char)(block.column & 0xFF);
-    buffer[size++] = (char)(block.column >> 8);
-    buffer[size++] = (char)block.lines;
+    Place place = scanner->places[i];
+    buffer[size++] = (char)(place.column & 0xFF);
+    buffer[size++] = (char)(place.column >> 8);
+    buffer[size++] = (char)place.lines;
   }
   if (scanner->multi_line) {
     unsigned length = scanner->quote_indent_length;
@@ -1127,8 +1132,8 @@ void tree_sitter_argentum_external_scanner_deserialize(void *payload,
   scanner->closing = flags >> 6;
   scanner->depth = (uint16_t)depth;
   for (unsigned i = 0; i <= depth; i++) {
-    scanner->blocks[i].column = (uint16_t)(bytes[size] | (bytes[size + 1] << 8));
-    scanner->blocks[i].lines = bytes[size + 2];
+    scanner->places[i].column = (uint16_t)(bytes[size] | (bytes[size + 1] << 8));
+    scanner->places[i].lines = bytes[size + 2];
     size += 3;
   }
   if (!scanner->multi_line || length < size + 2) return;

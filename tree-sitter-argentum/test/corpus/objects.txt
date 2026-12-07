@@ -40,7 +40,7 @@ shop:
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (string))
@@ -60,7 +60,7 @@ item: apple
   (object
     name: (name)
     value: (string)
-    children: (block
+    children: (nested
       (object
         name: (name)
         value: (number)))))
@@ -77,7 +77,7 @@ a:
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (number)))))
@@ -96,10 +96,10 @@ d: 2
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
-        value: (block
+        value: (nested
           (object
             name: (name)
             value: (number))))))
@@ -118,7 +118,7 @@ a:
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (number)))))
@@ -139,7 +139,7 @@ b:
     value: (number))
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (string)))))
@@ -170,10 +170,10 @@ e: 3
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
-        value: (block
+        value: (nested
           (object
             name: (name)
             value: (number))))
@@ -183,7 +183,7 @@ e: 3
   (object
     name: (name)
     value: (number)
-    children: (block
+    children: (nested
       (object
         name: (name)
         value: (number)))))
@@ -204,7 +204,7 @@ a:
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (number))
@@ -213,7 +213,7 @@ a:
         value: (number))
       (object
         name: (name)
-        value: (block
+        value: (nested
           (object
             name: (name)
             value: (number))
@@ -238,7 +238,7 @@ The first line is indented
     value: (number))
   (object
     name: (name)
-    value: (block
+    value: (nested
       (object
         name: (name)
         value: (number))))

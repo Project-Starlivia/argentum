@@ -6,7 +6,7 @@
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 
-// The words are those of SPEC.md. What a line is, which block it is in, where a
+// The words are those of SPEC.md. What a line is, what it is nested in, where a
 // name ends and how a value on a line is written are told by the scanner
 // (src/scanner.c): they depend on the whole line. The scanner reads every
 // name and value, and every mark: no token is made here. What is here is
@@ -25,7 +25,7 @@ module.exports = grammar({
     $._name_tail,
     $._plain_inline_name,
     $._colon,
-    $._dash_with_block,
+    $._dash_with_object,
     $._dash_with_value,
     $._line_string,
     $._line_number,
@@ -85,12 +85,12 @@ module.exports = grammar({
     ),
 
     // `- ` and the object without a name that it writes. Its value is what
-    // follows the `- `, or the block that an object or another `- ` opens
-    // there.
+    // follows the `- `, or the object or the other `- ` that is nested in
+    // it there, with the lines that follow that.
     list_object: $ => choice(
       seq(
-        alias($._dash_with_block, '-'),
-        alias($.object_with_block, $.object),
+        alias($._dash_with_object, '-'),
+        alias($.object_with_nested, $.object),
       ),
       seq(
         alias($._dash_with_value, '-'),
@@ -98,9 +98,9 @@ module.exports = grammar({
       ),
     ),
 
-    // The block that `- ` opens: what follows it on its line, and the lines
-    // at that column.
-    object_with_block: $ => seq(field('value', $.block), $._dedent),
+    // What is nested in a list object: what follows the `- ` on its line,
+    // and the lines at that place.
+    object_with_nested: $ => seq(field('value', $.nested), $._dedent),
 
     object_without_name: $ => $._value_and_children,
 
@@ -129,11 +129,11 @@ module.exports = grammar({
       alias($._close_objects, '}'),
     ),
 
-    // The lines nested in a line: a block.
-    _nested: $ => seq($._indent, $.block, $._dedent),
+    // The lines nested in a line.
+    _nested: $ => seq($._indent, $.nested, $._dedent),
 
-    // Objects that follow each other at one column.
-    block: $ => repeat1(choice($.object, $.list_object)),
+    // The objects nested in an object: they follow each other at one place.
+    nested: $ => repeat1(choice($.object, $.list_object)),
 
     // A plain name is one token, and it is the node. A quoted name, and
     // `a!` before a `:`, are nodes with what they are made of in them.

@@ -11,7 +11,7 @@ tags:
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (list_object
         (object
           value: (string)))
@@ -37,37 +37,37 @@ l:
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (list_object
         (object
           value: (string)))
       (list_object
         (object
-          value: (block
+          value: (nested
             (object
               name: (name)
               value: (string)))))
       (list_object
         (object
-          value: (block
+          value: (nested
             (object
               name: (name)))))
       (list_object
         (object
-          value: (block
+          value: (nested
             (object
               name: (name)
-              value: (block
+              value: (nested
                 (object
                   name: (name)
                   value: (number)))))))
       (list_object
         (object
-          value: (block
+          value: (nested
             (object
               name: (name)
               value: (string)
-              children: (block
+              children: (nested
                 (object
                   name: (name)
                   value: (string))))))))))
@@ -147,47 +147,47 @@ Names after a dash
 (document
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
           value: (string)))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name
             (quoted))
           value: (number)))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name
             (quoted))))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name
             (quoted))
-          value: (block
+          value: (nested
             (object
               name: (name)
               value: (number)))))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
           value: (number)))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
           value: (string))))))
@@ -207,7 +207,7 @@ A list in a list
 (document
   (list_object
     (object
-      value: (block
+      value: (nested
         (list_object
           (object
             value: (string)))
@@ -219,10 +219,10 @@ A list in a list
           value: (number)))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (list_object
           (object
-            value: (block
+            value: (nested
               (list_object
                 (object
                   value: (string)))))))))
@@ -231,7 +231,7 @@ A list in a list
       value: (quoted))))
 
 ================================================================================
-A dash and an object open a block where the object is written
+The object after a dash has its place where it is written
 ================================================================================
 
 steps:
@@ -249,29 +249,29 @@ steps:
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (list_object
         (object
-          value: (block
+          value: (nested
             (object
               name: (name)
               value: (string))
             (object
               name: (name)
               value: (string)
-              children: (block
+              children: (nested
                 (object
                   name: (name)
                   value: (string)))))))
       (list_object
         (object
-          value: (block
+          value: (nested
             (object
               name: (name)
               value: (string)))))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
           value: (string))
@@ -280,7 +280,7 @@ steps:
           value: (string)))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
           value: (string))
@@ -312,11 +312,11 @@ What is nested in the object after a dash
 (document
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
           value: (string)
-          children: (block
+          children: (nested
             (object
               name: (name)
               value: (string))))
@@ -325,10 +325,10 @@ What is nested in the object after a dash
           value: (string)))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
-          value: (block
+          value: (nested
             (object
               name: (name)
               value: (number))))
@@ -336,7 +336,7 @@ What is nested in the object after a dash
           name: (name)))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
           value: (multi_line_quoted
@@ -346,7 +346,7 @@ What is nested in the object after a dash
           value: (number)))))
   (list_object
     (object
-      value: (block
+      value: (nested
         (object
           name: (name)
           value: (bracket_list
@@ -375,7 +375,7 @@ A multi-line quoted value without a name, and its children
       value: (multi_line_quoted
         (value_line)
         (value_line))
-      children: (block
+      children: (nested
         (object
           name: (name)
           value: (string)))))
@@ -403,13 +403,13 @@ b:
   (list_object
     (object
       value: (string)
-      children: (block
+      children: (nested
         (object
           name: (name)
           value: (number)))))
   (object
     name: (name)
-    value: (block
+    value: (nested
       (list_object
         (object
           value: (string)))))
@@ -434,7 +434,7 @@ e: [x]
 (document
   (object
     name: (name)
-    value: (block
+    value: (nested
       (list_object
         (object
           value: (string)))
@@ -443,7 +443,7 @@ e: [x]
         value: (number))
       (list_object
         (object
-          value: (block
+          value: (nested
             (object
               name: (name)
               value: (number)))))))
@@ -451,7 +451,7 @@ e: [x]
     name: (name)
     value: (inline_list
       (string))
-    children: (block
+    children: (nested
       (object
         name: (name)
         value: (number))

@@ -26,7 +26,7 @@ fn write_string_value(
     }
     return
   }
-  // Multi-line: a line of only `"`, the lines one block deeper, a line of only `"`.
+  // Multi-line: a line of only `"`, the lines two spaces deeper, a line of only `"`.
   out.write_string("\"\n")
   write_value_lines(out, text, () => indent(out, depth + 1))
   indent(out, depth + 1)
