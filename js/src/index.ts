@@ -21,8 +21,8 @@ export type AgValue = string | boolean | number | null | AgObject[];
 /** An object: `name: value`, `name:`, `name!`, or `- value`. */
 export interface AgObject {
   /**
-   * Not there for `- value`. The `- ` before a name changes nothing:
-   * `- name: a` is the same object as `name: a`.
+   * Not there for a list object: `- value`, and `- name: a`, whose value
+   * holds the object `name`.
    */
   name?: string;
   /** What is written on the line. For `name:`, the lines nested in it. */
@@ -51,9 +51,8 @@ export type AgErrorCode =
   | "after-bang"
   | "bad-char"
   | "empty-list-object"
-  | "indent-deep"
   | "indent-limit"
-  | "indent-space"
+  | "indent-unmatched"
   | "inline-bracket"
   | "inline-empty"
   | "inline-junk"
@@ -64,6 +63,7 @@ export type AgErrorCode =
   | "not-an-object"
   | "quote-bare"
   | "quote-escape"
+  | "quote-indent"
   | "quote-unclosed";
 
 /**

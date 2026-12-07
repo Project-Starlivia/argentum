@@ -24,9 +24,9 @@ export function createEditor(
       // Only LF ends a line here, so the text is kept as it is: the CR of a
       // CRLF, a CR without LF and a U+FEFF stay, and are shown as marks.
       EditorState.lineSeparator.of("\n"),
-      // Indentation is tabs.
-      EditorState.tabSize.of(4),
-      indentUnit.of("\t"),
+      // Indentation is two spaces, and a tab is read as two columns.
+      EditorState.tabSize.of(2),
+      indentUnit.of("  "),
       keymap.of([indentWithTab]),
       lintGutter(),
       colours.extension,

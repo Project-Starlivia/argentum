@@ -30,19 +30,25 @@ test("a document is its objects, in order", () => {
 test("a value in brackets and nested lines are the same tree", () => {
   const pos = [{ name: "pos", value: [{ name: "x", value: 1 }] }];
   assert.deepEqual(parsed("pos: {x: 1}\n"), pos);
-  assert.deepEqual(parsed("pos:\n\tx: 1\n"), pos);
+  assert.deepEqual(parsed("pos:\n  x: 1\n"), pos);
 
   const tags = [{ name: "tags", value: [{ value: "red" }, { name: "n", value: 1 }] }];
   assert.deepEqual(parsed("tags: [red, n: 1]\n"), tags);
-  assert.deepEqual(parsed("tags:\n\t- red\n\t- n: 1\n"), tags);
+  assert.deepEqual(parsed("tags:\n  - red\n  n: 1\n"), tags);
 });
 
-test("the `- ` before a name changes nothing", () => {
-  assert.deepEqual(parsed("- a: 1\n"), parsed("a: 1\n"));
+test("`- ` before a name is an object without a name that holds it", () => {
+  assert.deepEqual(parsed("steps:\n  - name: build\n    run: make\n"), [
+    {
+      name: "steps",
+      value: [{ value: [{ name: "name", value: "build" }, { name: "run", value: "make" }] }],
+    },
+  ]);
+  assert.deepEqual(parsed("- a: 1\n"), parsed("- {a: 1}\n"));
 });
 
 test("the lines nested in a line that has a value are its children", () => {
-  assert.deepEqual(parsed("item: apple\n\tcount: 1\n\t- a\n"), [
+  assert.deepEqual(parsed("item: apple\n  count: 1\n  - a\n"), [
     { name: "item", value: "apple", children: [{ name: "count", value: 1 }, { value: "a" }] },
   ]);
 });
@@ -161,9 +167,8 @@ test("an error of every code is shown", () => {
     "after-bang",
     "bad-char",
     "empty-list-object",
-    "indent-deep",
     "indent-limit",
-    "indent-space",
+    "indent-unmatched",
     "inline-bracket",
     "inline-empty",
     "inline-junk",
@@ -174,6 +179,7 @@ test("an error of every code is shown", () => {
     "not-an-object",
     "quote-bare",
     "quote-escape",
+    "quote-indent",
     "quote-unclosed",
   ];
   for (const code of codes) {
@@ -243,8 +249,8 @@ test("a document is written", () => {
       "pos: {x: 1}",
       "tags: [red, true]",
       "item: apple",
-      "\t- a",
-      "\tb: c",
+      "  - a",
+      "  b: c",
       "- last",
       "",
     ].join("\n"),
