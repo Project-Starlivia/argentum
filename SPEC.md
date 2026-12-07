@@ -28,8 +28,7 @@ A supplement to the [README](README.md). What the README already says is not rep
 | indentation | the whitespace a line starts with |
 | column | where something is on a line, counted from 0. A space is one column; a tab goes to the next column that is a multiple of 2 |
 | place | the column where an object is written: the column of its line, or where it starts after `- `. For a list object, the column of its `-` |
-| block | objects that follow each other at one column |
-| nested | a line that is deeper than the place of the object before it is nested in that object |
+| nested | an object that is written deeper than the place of the object before it is nested in that object |
 | plain, quoted | written as it is; written between `"` |
 | inline list, inline objects | objects written on one line, in `[…]`; in `{…}`, where each has a name |
 | brackets | `[` and `]`, `{` and `}` |
@@ -67,14 +66,16 @@ Blank lines are skipped. A comment may be indented in any way.
 
 A line is indented with spaces, with tabs, or with both. How deep a line is, is its column.
 
-- The objects of a text are a block. Its column is the column of the first object, which may be indented.
-- The lines nested in an object are a block. Its column is the column of its first line,
-  which is deeper than the place of the object by one column or more.
-- Every later line of a block is at exactly its column.
-- A line that is shallower closes blocks until one has its column. If no open block has it, the line is an error.
-- A line that is deeper than the block it follows is nested in the object before it.
-- Blank lines and comments have no column: they open and close nothing.
-- Blocks are nested at most 128 deep, not counting the block of the text itself.
+- The first object of a text may be indented.
+- Every later line is compared with the object of the previous line.
+  Where that line has `- ` before an object, it is the object after the last `- `.
+  - Deeper than the place of that object, the line is nested in it. One column is enough.
+  - At its place, the line follows it.
+  - Shallower, the line follows one of the objects that object is nested in: the one whose place is the column of the line.
+    If none of them has that place, the line is an error.
+- So the lines nested in an object are at one column, the column of the first of them. So are the objects of a text.
+- Blank lines and comments have no column: no line is compared with them.
+- Objects are nested at most 128 deep. The lines in brackets over lines count as nested in the object that opened them.
   The lines of a multi-line value are not counted.
 
 ```
@@ -92,9 +93,9 @@ a:
  c: 3
 ```
 
-The third line is an error: no open block is at column 1.
+The third line is an error: it is shallower than `x`, and the place of `a` is not column 1.
 
-- A tab at the start of a line is two columns. Two spaces for each block is what a writer gives.
+- A tab at the start of a line is two columns. Two spaces more for the lines nested in an object is what a writer gives.
 - With tabs shown two columns wide, the nesting of a text looks as it is read.
   A text of tabs only, or of spaces only, shows its nesting rightly at any width.
 
@@ -200,7 +201,7 @@ Multi-line:
 - A value that is only `"` opens it. The first line after it that is whitespace and then only `"` closes it.
   The closing line may be at any column.
 - Every line in between is a value line: a line of the value. Nothing in between is a comment or an object,
-  and no block is opened or closed there.
+  and the column of a line in between says nothing.
 - A value line starts with the same whitespace as the closing line, character for character.
   That whitespace is removed; the rest is the line. A tab and two spaces are not the same here.
 - A blank line in between is an empty line of the value. It needs no whitespace.
@@ -234,8 +235,8 @@ The closing line has no whitespace, so nothing is removed. The value is `  line 
 - The `-` is followed by whitespace (a space or a tab), and all the whitespace after it is left out.
   `- ` stands for that everywhere in this specification.
 - `- value` has that value. The lines deeper than its `-` are nested in it: they are its children.
-- `- ` followed by an object, or by another `- `, opens a block at the column where that object is written.
-  The value of the list object is that block: the object on its line, and the lines that follow at its column.
+- An object after `- `, or another list object after it, is nested in the list object.
+  The value of the list object is that object, and the lines that follow it at its place.
 
 ```
 steps:
@@ -261,7 +262,7 @@ It is the same as `- {name: build, run: make}` with `shell` nested in `run`.
 
 `unit` is a child of `size`; `color` follows `size` in the same value.
 
-- A line between the column of the `-` and the column of its block is an error.
+- A line between the column of the `-` and the place of that object is an error.
 - `- - a` is a list in a list. The second `-` has its place at its column, and the lines at that column follow it:
 
 ```
@@ -278,7 +279,7 @@ is `[[a, b], [c]]`.
 - To write a value that looks like `name: value`, quote it: `- "todo: buy milk"`.
   So is a value that starts with `- `: `- "- a"`.
 - The value can be an inline list or inline objects: `- [a, b]`, `- {name: build, run: make}`.
-- Objects with a name and list objects can follow each other in a block.
+- Objects with a name and list objects can follow each other at one place.
   An object with a name is written without `- `: with it, it would be inside a list object.
 - Something must follow `- `. A `-` with nothing after it is an error, wherever it is: a line with only `-`, and `- -`.
 - Any other line that starts with `-` is read like every other line: `-x: 1` has the name `-x`, and `-red` is an error.
@@ -378,18 +379,18 @@ pos:
   y: 2
 ```
 
-- The lines in the brackets are a block. Its column is the column of its first line, which may be any column:
-  deeper than the object that opened the brackets, at its column, or shallower.
+- The first line in the brackets may be at any column:
+  deeper than the object that opened the brackets, at its place, or shallower.
 - A line with only `]` after `[`, or only `}` after `{`, closes them. It may be at any column.
-- The blocks that were open before the brackets are not seen inside them, and are open again after the closing line.
-  A line in the brackets is at the column of a block opened in them, or it is an error.
+- The lines in the brackets are compared with each other only, and not with the objects outside.
+  A line that is shallower than the first line in the brackets is an error.
 - They mean what they mean on one line. Inside `{`, each line is an object with a name.
   Inside `[`, each line is `name: value`, `name:`, `name!`, or a value: the `- ` is not written,
   and a line `- a` has the value `- a`.
 - The lines are read like any other lines. A value goes to the end of its line, lines can be nested in a line,
   and blank lines and comments are skipped. There are no `,`.
-- After the closing bracket, the lines deeper than the place of the object that opened the brackets are its children.
-  They are a block of their own: their column need not be that of the lines in the brackets.
+- The line after the closing bracket is compared with the object that opened the brackets.
+  The lines deeper than its place are its children. Their column need not be that of the lines in the brackets.
 
 ```
 item: {
@@ -429,8 +430,8 @@ The lines nested in `name: value` are its children. The lines nested in `name:` 
 | `after-bang` | Text after `name!` on its line | `closed! x` |
 | `bad-char` | A character that cannot be written directly | control characters, CR without LF, U+FEFF after the first character |
 | `empty-list-object` | Nothing in a list object | a line with only `-`; `- -` |
-| `indent-limit` | Blocks nested deeper than they can be | a line nested 129 deep |
-| `indent-unmatched` | A line at a column that no open block has | a line one column shallower than the lines before it, with no line above at that column |
+| `indent-limit` | Objects nested deeper than they can be | a line nested 129 deep |
+| `indent-unmatched` | A line at the place of no object it can follow | a line one column shallower than the lines before it, with no line above at that column |
 | `inline-bracket` | Unquoted `[`, `]`, `{`, or `}` in a plain value or a plain name inside brackets; brackets that are not closed | `[todo] later [done]`, `{a: x{y}`; a line ending with `tags: [` and no line of only `]` |
 | `inline-empty` | An empty object in an inline list or in inline objects | `[a, , b]`, `[a, b,]`, `{a: 1,}` |
 | `inline-junk` | Text after a quoted value, an inline list, or inline objects | `["a" b]`, `[[1] 2]`, `{a: "x" y}` |

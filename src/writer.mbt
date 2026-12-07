@@ -28,7 +28,7 @@ const MAX_WIDTH : Int32 = 80
 /// - where neither can be, it is written in brackets over lines: the value
 ///   of an object that has children, and of an object without a name inside
 ///   `[` over lines
-/// - lines are indented with two spaces for each block they are nested in
+/// - lines are indented with two spaces for each object they are nested in
 ///
 /// What no text reads back as is an error:
 ///
@@ -133,7 +133,7 @@ fn write_object(
           out.write_char('\n')
           write_objects(out, objects, depth + 1, Line)
         }
-        // After `- `, the first object opens the block that is the value.
+        // After `- `, the first object and what follows it are the value.
         // Inside `[` over lines no `- ` is written, and an object with
         // children needs brackets to say where its value ends.
         _ if name is None &&
@@ -216,7 +216,7 @@ fn inline_text(objects : Array[Object]) -> String? {
 }
 
 ///|
-/// Writes the spaces a line starts with: two for each block it is nested in.
+/// Writes the spaces a line starts with: two for each object it is nested in.
 /// Fails past the depth a line can have.
 fn indent(out : StringBuilder, depth : Int32) -> Unit raise WriteError {
   check_depth_written(depth)

@@ -3,8 +3,8 @@ A nested list
 ================================================================================
 
 tags:
-	- red
-	- blue
+  - red
+  - blue
 
 --------------------------------------------------------------------------------
 
@@ -24,13 +24,13 @@ Objects with a name and without one in one list
 ================================================================================
 
 l:
-	- red
-	- color: blue
-	- stop!
-	- group:
-		a: 1
-	- size: large
-		unit: cm
+  - red
+  - color: blue
+  - stop!
+  - group:
+      a: 1
+  - size: large
+      unit: cm
 
 --------------------------------------------------------------------------------
 
@@ -43,26 +43,34 @@ l:
           value: (string)))
       (list_object
         (object
-          name: (name)
-          value: (string)))
-      (list_object
-        (object
-          name: (name)))
-      (list_object
-        (object
-          name: (name)
           value: (nested
             (object
               name: (name)
-              value: (number)))))
+              value: (string)))))
       (list_object
         (object
-          name: (name)
-          value: (string)
-          children: (nested
+          value: (nested
+            (object
+              name: (name)))))
+      (list_object
+        (object
+          value: (nested
             (object
               name: (name)
-              value: (string))))))))
+              value: (nested
+                (object
+                  name: (name)
+                  value: (number)))))))
+      (list_object
+        (object
+          value: (nested
+            (object
+              name: (name)
+              value: (string)
+              children: (nested
+                (object
+                  name: (name)
+                  value: (string))))))))))
 
 ================================================================================
 Text that is not exactly an object is a value
@@ -129,7 +137,7 @@ Names after a dash
 - "a b": 1
 - "stop it"!
 - "group 1":
-	a: 1
+    a: 1
 - -x: 1
 - closed !
 -	k:	v
@@ -139,67 +147,224 @@ Names after a dash
 (document
   (list_object
     (object
-      name: (name)
-      value: (string)))
+      value: (nested
+        (object
+          name: (name)
+          value: (string)))))
   (list_object
     (object
-      name: (name
-        (quoted))
-      value: (number)))
+      value: (nested
+        (object
+          name: (name
+            (quoted))
+          value: (number)))))
   (list_object
     (object
-      name: (name
-        (quoted))))
+      value: (nested
+        (object
+          name: (name
+            (quoted))))))
   (list_object
     (object
-      name: (name
-        (quoted))
+      value: (nested
+        (object
+          name: (name
+            (quoted))
+          value: (nested
+            (object
+              name: (name)
+              value: (number)))))))
+  (list_object
+    (object
       value: (nested
         (object
           name: (name)
           value: (number)))))
   (list_object
     (object
-      name: (name)
-      value: (number)))
+      value: (nested
+        (object
+          name: (name)))))
   (list_object
     (object
-      name: (name)))
-  (list_object
-    (object
-      name: (name)
-      value: (string))))
+      value: (nested
+        (object
+          name: (name)
+          value: (string))))))
 
 ================================================================================
-Only the first dash makes a list object
+A list in a list
 ================================================================================
 
 - - a
-- -
-- - b: c
+  - b
+  x: 1
+- - - c
+- "- a"
 
 --------------------------------------------------------------------------------
 
 (document
   (list_object
     (object
-      value: (string)))
+      value: (nested
+        (list_object
+          (object
+            value: (string)))
+        (list_object
+          (object
+            value: (string)))
+        (object
+          name: (name)
+          value: (number)))))
   (list_object
     (object
-      value: (string)))
+      value: (nested
+        (list_object
+          (object
+            value: (nested
+              (list_object
+                (object
+                  value: (string)))))))))
   (list_object
     (object
-      value: (string))))
+      value: (quoted))))
+
+================================================================================
+The object after a dash has its place where it is written
+================================================================================
+
+steps:
+  - name: build
+    run: make
+      shell: bash
+  - name: test
+-   size: large
+    color: red
+-	k: v
+	l: w
+
+--------------------------------------------------------------------------------
+
+(document
+  (object
+    name: (name)
+    value: (nested
+      (list_object
+        (object
+          value: (nested
+            (object
+              name: (name)
+              value: (string))
+            (object
+              name: (name)
+              value: (string)
+              children: (nested
+                (object
+                  name: (name)
+                  value: (string)))))))
+      (list_object
+        (object
+          value: (nested
+            (object
+              name: (name)
+              value: (string)))))))
+  (list_object
+    (object
+      value: (nested
+        (object
+          name: (name)
+          value: (string))
+        (object
+          name: (name)
+          value: (string)))))
+  (list_object
+    (object
+      value: (nested
+        (object
+          name: (name)
+          value: (string))
+        (object
+          name: (name)
+          value: (string))))))
+
+================================================================================
+What is nested in the object after a dash
+================================================================================
+
+- size: large
+    unit: cm
+  color: red
+- g:
+    a: 1
+  h!
+- text: "
+    x
+    "
+  n: 1
+- l: [
+  a
+  ]
+  m: 1
+
+--------------------------------------------------------------------------------
+
+(document
+  (list_object
+    (object
+      value: (nested
+        (object
+          name: (name)
+          value: (string)
+          children: (nested
+            (object
+              name: (name)
+              value: (string))))
+        (object
+          name: (name)
+          value: (string)))))
+  (list_object
+    (object
+      value: (nested
+        (object
+          name: (name)
+          value: (nested
+            (object
+              name: (name)
+              value: (number))))
+        (object
+          name: (name)))))
+  (list_object
+    (object
+      value: (nested
+        (object
+          name: (name)
+          value: (multi_line_quoted
+            (value_line)))
+        (object
+          name: (name)
+          value: (number)))))
+  (list_object
+    (object
+      value: (nested
+        (object
+          name: (name)
+          value: (bracket_list
+            (object
+              value: (string))))
+        (object
+          name: (name)
+          value: (number))))))
 
 ================================================================================
 A multi-line quoted value without a name, and its children
 ================================================================================
 
 - "
-	line 1
-	line 2
-	"
-	note: x
+  line 1
+  line 2
+  "
+  note: x
 - b
 
 --------------------------------------------------------------------------------
@@ -224,9 +389,9 @@ Objects and list objects at the top level
 
 a: 1
 - x
-	n: 1
+  n: 1
 b:
-	- y
+  - y
 - z
 
 --------------------------------------------------------------------------------
@@ -257,12 +422,12 @@ Objects and list objects nested in one line
 ================================================================================
 
 a:
-	- b
-	c: 1
-	- d: 2
+  - b
+  c: 1
+  - d: 2
 e: [x]
-	f: 1
-	- g
+  f: 1
+  - g
 
 --------------------------------------------------------------------------------
 
@@ -278,8 +443,10 @@ e: [x]
         value: (number))
       (list_object
         (object
-          name: (name)
-          value: (number)))))
+          value: (nested
+            (object
+              name: (name)
+              value: (number)))))))
   (object
     name: (name)
     value: (inline_list

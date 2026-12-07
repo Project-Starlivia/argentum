@@ -1022,8 +1022,9 @@ Nothing in `js/` was changed for it.
 2026-12-07
 
 A line is indented with spaces or tabs. A line that is deeper than the place of the
-object before it is nested in it, by one column or more. The lines of a block are at one
-column: the column of its first line. A line at the column of no open block is an error
+object before it is nested in it, by one column or more. The lines nested in an object are
+at one column: the column of the first of them. A shallower line follows the object it is
+nested in that has its column as its place; if none has it, the line is an error
 (`indent-unmatched`). There is no unit, and no line is "too deep".
 
 **Why:** a writer should be free in how a file is indented, and people who come from
@@ -1077,12 +1078,12 @@ writer gives. A file of tabs reads as it did.
 spaces may look otherwise than it is read. A text of tabs only, or of spaces only, shows
 its nesting rightly at any width.
 
-## `- ` before an object opens a block
+## An object after `- ` is nested in the list object
 
 2026-12-07
 
-`- ` followed by an object is an object without a name. Its value is the block that
-starts where that object is written: the object, and the lines at its column.
+`- ` followed by an object is an object without a name. Its value is that object, which
+has its place where it is written, and the lines that follow it at its place.
 
 ```
 steps:
@@ -1110,8 +1111,8 @@ becomes `nested-none`.
 
 2026-12-07
 
-What follows `- ` may be another `- `, which opens a block at its column as an object
-does. `- - a` is `[[a]]`, and `- -` is an error, as a `-` with nothing after it is
+What follows `- ` may be another `- `, which has its place at its column as an object
+has. `- - a` is `[[a]]`, and `- -` is an error, as a `-` with nothing after it is
 anywhere. The strings are written `- "- a"` and `- "-"`.
 
 This takes back "Only the first `- ` of a line makes a list object" of 2026-12-04.
@@ -1128,7 +1129,7 @@ A multi-line value ends at the first line that is whitespace and then only `"`. 
 line of the value starts with the whitespace of that line, which is removed. Brackets
 over lines end at a line with only `]` or `}`. Neither closing line has to be at a
 given column, and the lines inside may be shallower than the line that opened them.
-Inside brackets over lines, the blocks outside are not looked at.
+Inside brackets over lines, the objects outside are not looked at.
 
 **Why:** the writer of a file is free. Nothing else can be either line, so its column
 says nothing that is needed. Swift and C# remove the whitespace before the closing
@@ -1143,7 +1144,7 @@ too few tabs stopped it at once.
 
 2026-12-07
 
-- `|` is one line shorter than the `"` block, and `"` and `\` need no escape in it. But
+- `|` is one line shorter than a multi-line value, and `"` and `\` need no escape in it. But
   its lines end where the indentation goes back, so nothing can be nested in the object
   after it. There would be two ways to write a multi-line value, one of them without
   children. A value that is only `|` stays the string `|`.
@@ -1154,10 +1155,39 @@ too few tabs stopped it at once.
 
 2026-12-07
 
-`stringify` indents with two spaces for each block. An object without a name whose
-value is objects, and that is not written in brackets on one line, is written as `- `
+`stringify` indents the lines nested in an object with two spaces more. An object without
+a name whose value is objects, and that is not written in brackets on one line, is written as `- `
 with its first object, and the others below it. Brackets over lines are kept for an
 object that has both a value of objects and children, and inside `[` over lines.
 
 **Why:** `- ` is two columns, so with two spaces every line starts at a multiple of 2.
 Nim, Scala, MoonBit and Prettier use 2; Python, Rust, Kotlin and C# use 4.
+
+## No word for the objects at one column
+
+2026-12-07
+
+SPEC.md had the word "block" for objects that follow each other at one column. It is
+taken out. What it said is said with "place", "nested" and "follows": a line is compared
+with the object of the line before it, and is nested in it, follows it, or follows one of
+the objects it is nested in. An object after `- ` is nested in the list object. The node
+of the tree-sitter grammar for such objects is `nested`.
+
+**Why:** fewer words to keep. The others were already there, and "open" and "closed",
+which said what a parser holds and not what a text is, go with it. In YAML "block" is a
+style, the other one being "flow": a reader who comes from YAML reads another meaning.
+
+**What is given up:** the rule for a shallower line is longer, and the objects of a text,
+which are nested in nothing, are named by themselves.
+
+**Not made one with "nested":** the lines in brackets over lines. They may be shallower
+than the object that opened the brackets, and a nested line is deeper. They are "in the
+brackets". For the limit of 128 they count as nested in that object.
+
+What others do, read on 2026-12-07:
+
+- YAML 1.2.2 and NestedText have no noun for it. YAML says it with parent and sibling
+  nodes; NestedText with "the same indentation level" and "nested object".
+- Python has none either: a stack of indentation levels, and the tokens INDENT and
+  DEDENT.
+- Scala 3 has one: "indentation region".

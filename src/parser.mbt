@@ -2,12 +2,12 @@
 // with it. Nothing is kept half-built; each function returns what it has
 // read.
 //
-// A block is the objects that follow each other at one column. A line that
-// is deeper than the place of the object before it is nested in that object,
-// and opens a block at its own column.
+// A line that is deeper than the place of the object before it is nested in
+// that object. The lines nested in an object are at one column, that of the
+// first of them, and so are the objects of a text.
 
 ///|
-/// How deep blocks, and the values inside brackets, can be nested. SPEC.md
+/// How deep objects, and the values inside brackets, can be nested. SPEC.md
 /// sets it, so that every parser gives the same answer.
 const MAX_NESTING : Int32 = 128
 
@@ -48,9 +48,9 @@ pub fn parse(text : String) -> Document raise ParseError {
 }
 
 ///|
-/// Reads what is nested in an object at the column `place`: the block that
-/// the next line opens, if it is deeper than `place`. `None` if it is not.
-/// `depth` is how many blocks that block is nested in.
+/// Reads what is nested in an object at the column `place`: the objects at
+/// the column of the next line, if it is deeper than `place`. `None` if it
+/// is not. `depth` is how deep those objects are nested.
 fn read_nested(
   lines : Lines,
   place : Int32,
@@ -78,8 +78,8 @@ fn next_deeper(lines : Lines, place : Int32) -> Line? raise ParseError {
 }
 
 ///|
-/// Reads the objects of the block at `column`, which is nested in `depth`
-/// blocks: for as long as the next line is at `column`. It ends at a
+/// Reads the objects that follow each other at `column`, which are nested
+/// `depth` deep: for as long as the next line is at `column`. It ends at a
 /// shallower line, at the line that closes brackets, and at the end of the
 /// text.
 fn read_objects(
@@ -94,7 +94,7 @@ fn read_objects(
       break
     }
     // A deeper line is taken by the object before it. One that is left is
-    // at the column of no open block.
+    // at the place of no object it can follow.
     if l.column > column {
       raise unmatched(l)
     }
@@ -107,11 +107,11 @@ fn read_objects(
 /// Takes the line `l`, which is the next one, and reads the object written
 /// at `l.text[at]`, which is at the column `place`, with what is nested in
 /// it: a list object when a `- ` is there, and an object with a name
-/// otherwise. `depth` is how many blocks the object is nested in.
+/// otherwise. `depth` is how deep the object is nested.
 ///
-/// `- ` followed by an object, or by another `- `, opens a block at the
-/// column where what follows is written. The list object has that block as
-/// its value: what follows, and the lines at its column.
+/// An object after `- `, or another `- `, is nested in the list object, and
+/// has its place where it is written. The list object has as its value what
+/// follows the `- `, and the lines at that place.
 fn read_item(
   lines : Lines,
   l : Line,
@@ -155,22 +155,22 @@ fn read_item(
 }
 
 ///|
-/// The list object whose value is the block at `column`: `first`, which was
-/// written after its `- `, and the objects on the lines at that column.
+/// The list object whose value is the objects at `column`: `first`, which
+/// was written after its `- `, and the objects on the lines at that column.
 fn list_object_of(
   lines : Lines,
   first : Object,
   column : Int32,
   depth : Int32,
 ) -> Object raise ParseError {
-  let block = [first]
-  block.append(read_objects(lines, column, depth))
-  { name: None, value: Objects(block), children: None, }
+  let objects = [first]
+  objects.append(read_objects(lines, column, depth))
+  { name: None, value: Objects(objects), children: None, }
 }
 
 ///|
-/// Fails if a block that the `-` at `l.text[at]` opens would be nested
-/// deeper than a block can be.
+/// Fails if what follows the `-` at `l.text[at]` would be nested deeper
+/// than an object can be.
 fn check_depth(l : Line, at : Int32, depth : Int32) -> Unit raise ParseError {
   if depth > MAX_NESTING {
     raise fail(NestedTooDeep, l.number, at, l.end)
@@ -250,11 +250,11 @@ fn read_named(
 ///|
 /// Reads the lines in the brackets that the line `opener` opens at `at`,
 /// with `[` or `{`, up to the line that closes them: a line with only the
-/// closing bracket, at any column. `opener` is taken, and is nested in
-/// `depth` blocks.
+/// closing bracket, at any column. `opener` is taken, and is nested
+/// `depth` deep.
 ///
-/// The lines are a block at the column of the first of them, whatever it is.
-/// The blocks that are open outside the brackets are not looked at.
+/// The lines are at the column of the first of them, whatever it is. The
+/// objects outside the brackets are not looked at.
 ///
 /// Inside `{`, a line is an object. Inside `[`, a line is read as what
 /// follows `- `.

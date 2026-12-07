@@ -1093,7 +1093,7 @@ test "error: what is still open when the text ends is reported where it was open
 
 ///|
 test "error: `- ` on one line is nested at most 128 deep" {
-  // The n-th `-` is in a block nested n - 1 deep.
+  // The n-th `-` is nested n - 1 deep.
   assert_true(@argentum.parse("- ".repeat(129) + "a") is [_])
   assert_eq(line_and_code("- ".repeat(130) + "a"), (1, "indent-limit"))
 }
