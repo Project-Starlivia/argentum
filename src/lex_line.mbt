@@ -24,8 +24,12 @@ priv struct Line {
   number : Int32
   /// Where its content ends: trailing whitespace is ignored.
   end : Int32
-  /// How many tabs it starts with.
-  depth : Int32
+  /// Where its content starts: after the whitespace it starts with. 0 for a
+  /// blank line.
+  indent : Int32
+  /// The column of that place: a space is one column, and a tab goes to the
+  /// next column that is a multiple of 2. 0 for a blank line.
+  column : Int32
   /// How many `\` and `"` it has. Where there is none, the inside of quotes
   /// is read as it is written.
   marks : Int32
@@ -46,12 +50,18 @@ fn Line::read(
   number : Int32,
 ) -> Line raise ParseError {
   let n = text.length()
-  // The tabs it starts with.
-  let tabs = for i = from {
-    if i < n && text.unsafe_get(i) == '\t' {
-      continue i + 1
+  // The whitespace it starts with, and the column it ends at.
+  let (tabs, column) = for i = from, column = 0 {
+    if i < n {
+      let c = text.unsafe_get(i)
+      if c == ' ' {
+        continue i + 1, column + 1
+      }
+      if c == '\t' {
+        continue i + 1, next_tab_stop(column)
+      }
     }
-    break i
+    break (i, column)
   }
   // Where the line stops, and how many `\` and `"` it has. Nearly every
   // unit is a printable ASCII character: a lower-case letter first, then a
@@ -92,15 +102,20 @@ fn Line::read(
   } else {
     stop + 2
   }
-  // A line of whitespace only has no content, and so no depth.
-  let depth = if end == from { 0 } else { tabs - from }
+  // A line of whitespace only has no content, and so no indentation.
+  let (indent, column) = if end == from {
+    (0, 0)
+  } else {
+    (tabs - from, column)
+  }
   // `unsafe_view` skips a check that would refuse a line that starts with
   // the second half of a surrogate pair.
   {
     text: text.unsafe_view(start=from, end=stop),
     number,
     end: end - from,
-    depth,
+    indent,
+    column,
     marks,
     next,
   }
@@ -109,32 +124,47 @@ fn Line::read(
 ///|
 /// Whether the line is passed over: it is blank, or a comment.
 fn Line::is_skipped(self : Line) -> Bool {
-  self.end == 0 || self.text.unsafe_get(self.depth) == '#'
+  self.end == 0 || self.text.unsafe_get(self.indent) == '#'
 }
 
 ///|
-/// Fails if the line is not indented the way a line can be: with tabs only,
-/// at most `allowed` of them, and no more than a line can have.
-fn Line::check_indent(self : Line, allowed : Int32) -> Unit raise ParseError {
-  let s = self.text
-  if s[self.depth] == ' ' {
-    let after = for i = self.depth {
-      if i < self.end && s[i] == ' ' {
-        continue i + 1
-      }
-      break i
+/// Whether the line is whitespace and then only `c`.
+fn Line::is_only(self : Line, c : UInt16) -> Bool {
+  self.end == self.indent + 1 && self.text.unsafe_get(self.indent) == c
+}
+
+///|
+/// The column a tab at `column` goes to: the next one that is a multiple of
+/// 2.
+fn next_tab_stop(column : Int32) -> Int32 {
+  (column / 2 + 1) * 2
+}
+
+///|
+/// The error for a line that is at the place of no object it can follow. It points
+/// at the whitespace the line starts with.
+fn unmatched(l : Line) -> ParseError {
+  fail(ColumnUnmatched, l.number, 0, l.indent)
+}
+
+///|
+/// The column of `s[to]`, when `s[from]` is at `column` and `s[from:to]` is
+/// whitespace.
+fn column_after(
+  s : StringView,
+  from : Int32,
+  column : Int32,
+  to : Int32,
+) -> Int32 {
+  for i = from, column = column {
+    if i >= to {
+      break column
     }
-    raise fail(SpaceIndent, self.number, self.depth, after)
-  }
-  if self.depth > allowed {
-    raise fail(
-      TabsTooDeep(self.depth - allowed),
-      self.number,
-      allowed,
-      self.depth,
-    )
-  }
-  if self.depth > MAX_NESTING {
-    raise fail(TooManyTabs, self.number, 0, self.depth)
+    let next = if s.unsafe_get(i) == '\t' {
+      next_tab_stop(column)
+    } else {
+      column + 1
+    }
+    continue i + 1, next
   }
 }

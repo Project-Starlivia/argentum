@@ -1,25 +1,25 @@
 t: [
 #  ^ punctuation.bracket
-	red
-	# <- string
-	color: blue
-	# <- property
-	#    ^ punctuation.delimiter
-	#      ^ string
-	- a
-	# <- string
-	# ^ string
-	"x: y"
-	# ^ string
-	]
-	# <- punctuation.bracket
+  red
+  # <- string
+  color: blue
+  # <- property
+  #    ^ punctuation.delimiter
+  #      ^ string
+  - a
+  # <- string
+  # ^ string
+  "x: y"
+  # ^ string
+  ]
+  # <- punctuation.bracket
 p: {
 #  ^ punctuation.bracket
-	x: 1
-	# <- property
-	#  ^ number
-	}
-	# <- punctuation.bracket
-	n!
-	# <- property
-	#^ punctuation.special
+  x: 1
+  # <- property
+  #  ^ number
+  }
+  # <- punctuation.bracket
+  n!
+  # <- property
+  #^ punctuation.special

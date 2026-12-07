@@ -1,6 +1,6 @@
 - - a
 # <- punctuation.special
-# ^ string
+# ^ punctuation.special
 #   ^ string
 - k: v
 # <- punctuation.special

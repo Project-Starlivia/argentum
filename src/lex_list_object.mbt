@@ -70,8 +70,16 @@ fn may_be_object(s : StringView, at : Int32, end : Int32) -> Bool {
 
 ///|
 /// Whether a one-line string reads back as itself without quotes after
-/// `- `. There, a string that is exactly an object is not read as a value.
+/// `- `. There, a string that is exactly an object is not read as a value,
+/// and neither is one that starts like a list object: `-`, or `- ` and more.
 fn is_plain_after_dash(s : String) -> Bool {
+  is_plain_element(s) && read_dash(s[:], 0, s.length()) is NoDash
+}
+
+///|
+/// Whether a one-line string reads back as itself without quotes where an
+/// object with a name can be written too: after `- `, and inside `[`.
+fn is_plain_element(s : String) -> Bool {
   let n = s.length()
   is_plain(s) && !is_object(s[:], 0, n)
 }
@@ -280,8 +288,8 @@ fn is_plain_inline_list_value(s : String) -> Bool {
 
 ///|
 /// Whether a one-line string reads back as itself without quotes on a line
-/// inside `[` over lines. There it is read as after `- `, a line that starts
-/// with `#` is a comment, and a line of only `]` closes the brackets.
+/// inside `[` over lines. There a `- ` is text, a line that starts with `#`
+/// is a comment, and a line of only `]` closes the brackets.
 fn is_plain_list_line(s : String) -> Bool {
-  is_plain_after_dash(s) && s.at(0) != '#' && s != "]"
+  is_plain_element(s) && s.at(0) != '#' && s != "]"
 }

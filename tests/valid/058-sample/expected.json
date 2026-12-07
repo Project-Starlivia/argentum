@@ -80,22 +80,28 @@
     "name": "testes",
     "value": [
       {
-        "name": "luna",
         "value": [
           {
-            "name": "plena",
-            "value": true
-          },
-          {
-            "name": "irata",
-            "value": true
+            "name": "luna",
+            "value": [
+              {
+                "name": "plena",
+                "value": true
+              },
+              {
+                "name": "irata",
+                "value": true
+              }
+            ]
           }
         ]
       },
       {
-        "name": "felis",
-        "value": "Nihil vidit",
-        "children": [
+        "value": [
+          {
+            "name": "felis",
+            "value": "Nihil vidit"
+          },
           {
             "name": "fides",
             "value": 0
@@ -103,8 +109,12 @@
         ]
       },
       {
-        "name": "cochlear",
-        "value": null
+        "value": [
+          {
+            "name": "cochlear",
+            "value": null
+          }
+        ]
       }
     ]
   },
@@ -118,13 +128,17 @@
         "value": "Lac emere"
       },
       {
-        "name": "cras",
         "value": [
           {
-            "value": "Cochleari ignoscere"
-          },
-          {
-            "value": "Glandem reddere"
+            "name": "cras",
+            "value": [
+              {
+                "value": "Cochleari ignoscere"
+              },
+              {
+                "value": "Glandem reddere"
+              }
+            ]
           }
         ]
       }

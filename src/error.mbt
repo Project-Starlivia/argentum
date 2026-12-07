@@ -5,9 +5,8 @@ pub(all) enum ErrorCode {
   AfterBang
   BadChar
   EmptyListObject
-  IndentDeep
   IndentLimit
-  IndentSpace
+  IndentUnmatched
   InlineBracket
   InlineEmpty
   InlineJunk
@@ -18,6 +17,7 @@ pub(all) enum ErrorCode {
   NotAnObject
   QuoteBare
   QuoteEscape
+  QuoteIndent
   QuoteUnclosed
 }
 
@@ -28,9 +28,8 @@ pub fn ErrorCode::to_string(self : ErrorCode) -> String {
     AfterBang => "after-bang"
     BadChar => "bad-char"
     EmptyListObject => "empty-list-object"
-    IndentDeep => "indent-deep"
     IndentLimit => "indent-limit"
-    IndentSpace => "indent-space"
+    IndentUnmatched => "indent-unmatched"
     InlineBracket => "inline-bracket"
     InlineEmpty => "inline-empty"
     InlineJunk => "inline-junk"
@@ -41,6 +40,7 @@ pub fn ErrorCode::to_string(self : ErrorCode) -> String {
     NotAnObject => "not-an-object"
     QuoteBare => "quote-bare"
     QuoteEscape => "quote-escape"
+    QuoteIndent => "quote-indent"
     QuoteUnclosed => "quote-unclosed"
   }
 }
@@ -95,7 +95,7 @@ pub fn Diagnostic::line(self : Diagnostic) -> Int32 {
 }
 
 ///|
-/// One line: `line 2, column 1: a space in the indentation (indent-space)`.
+/// One line: `line 2, column 1: no line above starts at this column (indent-unmatched)`.
 pub impl Show for Diagnostic with fn output(self, logger) {
   let { line, column, } = self.span.start
   logger.write_string(
