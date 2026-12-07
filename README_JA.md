@@ -20,30 +20,30 @@ notae: [argentum, argentum, [fortasse argentum]]
 cochlear: {materia: lignum, numerus: 1, argenteum: false}
 
 factum: "
-	Cochlear meum non est argenteum,
-	sed cochlear ipsum errat.
-	"
-	fons: C:\somnia\heri.ag
-	hora: 3:17
+  Cochlear meum non est argenteum,
+  sed cochlear ipsum errat.
+  "
+  fons: C:\somnia\heri.ag
+  hora: 3:17
 
 factum: Glans argentea non exstat.
-	deinde: Quid ergo erat illud heri?
-		responsum: null
-	deinde: "Noli eam \"glandem\" vocare"
+  deinde: Quid ergo erat illud heri?
+    responsum: null
+  deinde: "Noli eam \"glandem\" vocare"
 
 testes:
-	- luna: {plena: true, irata: true}
-	- felis: Nihil vidit
-		fides: 0
-	# Noli quaerere cur.
-	- cochlear!
+  - luna: {plena: true, irata: true}
+  - felis: Nihil vidit
+    fides: 0
+  # Noli quaerere cur.
+  - cochlear!
 
 agenda:
-	- A luna veniam petere
-	- Lac emere
-	- cras:
-		- Cochleari ignoscere
-		- Glandem reddere
+  - A luna veniam petere
+  - Lac emere
+  - cras:
+      - Cochleari ignoscere
+      - Glandem reddere
 ```
 
 ## `{name}: {value}`
@@ -81,13 +81,13 @@ owner: null
 
 ```
 text: "
-	1行目
-	\"2行目\"
-	"
+  1行目
+  \"2行目\"
+  "
 ```
 
 - `"` だけの行で囲む。
-- 中の行は、開いた行よりタブ1つ深く書く。そのタブより先のタブやスペースは value の一部。
+- 中の行は、閉じの `"` の行と同じ空白で始める。その空白は取り除かれ、その先は value の一部。
 - 引用符付きなので、エスケープが効く。
 - 子は、閉じの `"` のあとに書く。
 
@@ -95,13 +95,18 @@ text: "
 
 ```
 tags:
-	- 赤
-	- 青
-	- color: 緑
+  - 赤
+  - 青
+steps:
+  - name: build
+    run: make
+  - name: test
 ```
 
-- `- ` で始まる行を並べる。
-- `- ` のあとには、value か、`name: value`、`name:`、`name!` を書く。
+- `- ` で始まる行を並べる。1行が、name のない object 1つ。
+- `- ` のあとには、value を書く。
+- または object（`name: value`、`name:`、`name!`）を書く。そのときは、その object と、その下で同じ桁から始まる行が value になる。`steps` には name のない object が2つあり、1つ目は `name` と `run` を持つ。
+- `- - a` は、リストの中のリスト。
 - `- ` のある行とない行は、続けて書ける。
 
 ##### inline list
@@ -111,7 +116,7 @@ tags: [赤, 青]
 matrix: [[1, 2], [3, 4]]
 ```
 
-- `[` で始まり `]` で終わる1行。`- ` のあとに書くもの（value か、`name: value`、`name!`）を、`,` で区切る。
+- `[` で始まり `]` で終わる1行。value か、`name: value`、`name!` を、`,` で区切る。
 - `,` や `[` `]` `{` `}` を含む value は、引用符で囲む。
 - `tags:` の下に、`- ` の行で1つずつ書くのと同じ value。
 - `name: value` に見える value は、引用符で囲む：`["todo: 牛乳を買う"]`。
@@ -121,25 +126,27 @@ matrix: [[1, 2], [3, 4]]
 ```
 pos: {x: 1, y: 2}
 steps:
-	- {name: build, run: make}
+  - {name: build, run: make}
 ```
 
 - `{` で始まり `}` で終わる1行。`name: value` か `name!` を、`,` で区切る。
 - `pos:` の下に、1行に1つずつ書くのと同じ value。
 - `,` や `[` `]` `{` `}` を含む value は、引用符で囲む。
 - inline list も inline objects も value。その行の下に、子を書ける。
-- `[` だけ、`{` だけの value は、括弧を複数行に開く。1つ深い行に、`,` で区切るものを1行ずつ書き、`]` だけ、`}` だけの行で閉じる。
+- `- {name: build, run: make}` は、`- name: build` の下に `run: make` を `name` と揃えて書くのと同じ。
+- `[` だけ、`{` だけの value は、括弧を複数行に開く。`,` で区切るものを1行ずつ書き、`]` だけ、`}` だけの行で閉じる。
 
 ## ネスト
 
 ```
 shop:
-	open: 9:00
-	item: りんご
-		count: 3
+  open: 9:00
+  item: りんご
+    count: 3
 ```
 
-- インデントはタブ。タブ1つ深い行は、上の行の下に入る。
+- インデントはスペースかタブ。上の行より深く始まる行は、その行の下に入る。同じ桁から始まる行は、続けて並ぶ。どれだけ深いかは問わない。
+- ライターはスペース2つで書く。タブは2桁と数える。
 - `name: value` の下の行は、子。
 - `name:` の下の行は、value。1行以上が必須。
 
@@ -172,9 +179,10 @@ value が null で、子はない。`name: null` の短い書き方。flag と�
 | 何もないときは `!` と書く | `title:` で終わるとエラー。`title!` と書く |
 | 行の途中から comment は書けない | `name: value # x` の `# x` は value の一部 |
 | 引用符で囲まなければ、記号もそのまま書ける | `path: C:\Users`。`"C:\Users"` と囲むとエラー |
-| インデントはタブだけ | スペースで深くした行はエラー |
+| インデントはスペースかタブ。深い行は下に入る | 上のどの行とも桁が合わない行はエラー |
 | 複数行の value は必ず引用符で囲む | `text: 1行目` の下の行で value を続けることはできない |
-| `[…]` の中の `name: value` は name を持つ | `[color: 青]` は `- color: 青`。文字列にするなら `["color: 青"]` |
+| `[…]` の中の `name: value` は name を持つ | `[color: 青]` は object `color` を持つ。文字列にするなら `["color: 青"]` |
+| `- name: value` は name のない object | `- color: 青` は `[{color: 青}]`。object `color` そのものは `color: 青` と書く |
 
 詳細: [SPEC.md](SPEC.md)。
 

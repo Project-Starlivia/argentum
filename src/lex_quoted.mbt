@@ -178,36 +178,8 @@ fn write_quoted(out : StringBuilder, s : String) -> Unit {
 }
 
 ///|
-/// A line between the `"` that opens a multi-line value and the `"` that
-/// closes it.
-priv enum ValueLine {
-  /// A line of the value.
-  Text
-  /// The line that closes the value.
-  Close
-}
-
-///|
-/// Says what a line is, after the `"` that opened a multi-line value whose
-/// lines are `tabs` tabs deep. A blank line is an empty line of the value.
-/// Nothing here is a comment or an object.
-fn read_value_line(l : Line, tabs : Int32) -> ValueLine raise ParseError {
-  if l.end == 0 {
-    return Text
-  }
-  if l.depth < tabs {
-    raise fail(MultilineNotClosedBy(tabs), l.number, l.depth, l.end)
-  }
-  if l.end == tabs + 1 && l.text[tabs] == '"' {
-    Close
-  } else {
-    Text
-  }
-}
-
-///|
-/// Writes a line of a multi-line value whose lines are `tabs` tabs deep:
-/// without its tabs, and with its escapes read.
+/// Writes a line of a multi-line value, without the `tabs` units of
+/// whitespace it starts with, and with its escapes read.
 fn write_value_line(
   out : StringBuilder,
   l : Line,

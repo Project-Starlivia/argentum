@@ -1,47 +1,87 @@
 [
   {
-    "name": "Key",
-    "value": "v"
-  },
-  {
-    "name": "2024",
-    "value": "x"
-  },
-  {
-    "name": "名前",
-    "value": "y"
-  },
-  {
-    "name": "a b",
-    "value": 1
-  },
-  {
-    "name": "stop it",
-    "value": null
-  },
-  {
-    "name": "group 1",
     "value": [
       {
-        "name": "a",
+        "name": "Key",
+        "value": "v"
+      }
+    ]
+  },
+  {
+    "value": [
+      {
+        "name": "2024",
+        "value": "x"
+      }
+    ]
+  },
+  {
+    "value": [
+      {
+        "name": "名前",
+        "value": "y"
+      }
+    ]
+  },
+  {
+    "value": [
+      {
+        "name": "a b",
         "value": 1
       }
     ]
   },
   {
-    "name": "a-b",
-    "value": 1
+    "value": [
+      {
+        "name": "stop it",
+        "value": null
+      }
+    ]
   },
   {
-    "name": "$ref",
-    "value": "x"
+    "value": [
+      {
+        "name": "group 1",
+        "value": [
+          {
+            "name": "a",
+            "value": 1
+          }
+        ]
+      }
+    ]
   },
   {
-    "name": "-x",
-    "value": 1
+    "value": [
+      {
+        "name": "a-b",
+        "value": 1
+      }
+    ]
   },
   {
-    "name": "closed",
-    "value": null
+    "value": [
+      {
+        "name": "$ref",
+        "value": "x"
+      }
+    ]
+  },
+  {
+    "value": [
+      {
+        "name": "-x",
+        "value": 1
+      }
+    ]
+  },
+  {
+    "value": [
+      {
+        "name": "closed",
+        "value": null
+      }
+    ]
   }
 ]

@@ -101,6 +101,32 @@ empty run of named lines or an empty list.
 **Considered instead:** the same freedom below a line. It was left out; only the
 top level was asked for.
 
+## A multi-line value is written one way, by splitting `""`
+
+2026-12-07
+
+```
+text: "
+	line 1
+	line 2
+	"
+```
+
+A value over several lines is written only this way: a `"` opens it, and a `"` on
+a line of its own closes it.
+
+**Considered instead:** more ways to write it, such as `|` and `''`. The `"` form
+takes at least three lines, a `"` in the text has to be written `\"` on every line,
+and people come with different ways of writing a string that they would like to keep.
+
+**Why not:** the ways to support would have no end: `''`, `` ``` `` and so on.
+There are as many ways to write a string as there are languages and formats. And
+each way that is added is one that somebody is made to write; being made to write
+`|` is hard on the people who would not have chosen it.
+
+Splitting `""` is simple, and it is the same rule as a quoted value on one line.
+For now it is taken as good enough. This is not closed for good.
+
 # The library
 
 Choices about the parser library (its functions and its types), not about the format.
@@ -1016,3 +1042,178 @@ text in another shape, with a `kind` on each value and a number as its text.
 same. And the page showed a shape that no library gives.
 
 Nothing in `js/` was changed for it.
+
+## Indentation is counted in columns
+
+2026-12-07
+
+A line is indented with spaces or tabs. A line that is deeper than the place of the
+object before it is nested in it, by one column or more. The lines nested in an object are
+at one column: the column of the first of them. A shallower line follows the object it is
+nested in that has its column as its place; if none has it, the line is an error
+(`indent-unmatched`). There is no unit, and no line is "too deep".
+
+**Why:** a writer should be free in how a file is indented, and people who come from
+YAML write spaces. And with columns the place of a word is where it is written, so what
+is seen and what is read cannot differ.
+
+**Considered instead:** levels of one unit for a file, set by the first indented line,
+as Haml does. Every shifted line is then an error.
+
+**Why not:** `- ` is two characters and a level may be four. The word after `- ` then
+has one place by the rule and another on the screen, and the fix was to demand
+`-   name`. The unit also needed rules of its own: which line sets it, what a multi-line
+value before it does, what the first `-` does.
+
+**What is given up:** a line one column too deep, right after a line that can have
+children, is read as its child without an error. It was so with one tab too many. YAML
+refuses it after `b: 2` only because a YAML value cannot have children.
+
+The first object of a text may be indented; its column is the column of the text.
+
+What others do, read in their sources and specifications on 2026-12-05 and 2026-12-07:
+
+- Depth by columns: YAML 1.2.2; Python; Scala 3 ("Indentation widths are the
+  indentation prefixes themselves, ordered by the string prefix relation").
+- One unit for a file: Haml, Pug, Stylus, Sass, CoffeeScript, GDScript, LiveScript.
+  Genie declares it (`[indent=4]`). None of them writes content on the line of a `- `.
+- Shifted lines, tried with the YAML parser of Bun 1.3.14: `b: 2` then ` c: 3` is an
+  error; `b:` then ` c: 3` is `{b: {c: 3}}`; `- b` then ` - c` is the string `b - c`.
+
+## A tab is two columns
+
+2026-12-07
+
+In indentation a space is one column, and a tab goes to the next column that is a
+multiple of 2. Tabs and spaces may be mixed.
+
+**Why:** a tab, two spaces and `- ` are then the same step, and two spaces is what the
+writer gives. A file of tabs reads as it did.
+
+**Considered instead:**
+
+- No tabs, as YAML, Nim, F# and Lean 4. The files of before were tabs.
+- One of tabs or spaces for a file, as Haml, Pug, Sass and GDScript.
+- The whitespace compared as text, as Scala 3. `- name` has a place that no whitespace
+  of tabs can name.
+- The width of a tab taken from the first indentation of the file. No language that was
+  looked at does this.
+- Another fixed width: Python and Haskell 8, CommonMark 4.
+
+**What is given up:** with tabs shown another width than 2, a text that mixes tabs and
+spaces may look otherwise than it is read. A text of tabs only, or of spaces only, shows
+its nesting rightly at any width.
+
+## An object after `- ` is nested in the list object
+
+2026-12-07
+
+`- ` followed by an object is an object without a name. Its value is that object, which
+has its place where it is written, and the lines that follow it at its place.
+
+```
+steps:
+  - name: build
+    run: make
+```
+
+`steps` holds one object without a name, with the value `name` and `run`. It is the
+shape YAML reads, with the same lines.
+
+This takes back "`- color: blue` is the same object as `color: blue`" of 2026-12-01. An
+object with a name in a list is written without `- `. `[color: blue]` still holds the
+object `color` itself, so that every tree can be written in brackets; in YAML it is
+`[{color: blue}]`.
+
+**Why:** a list of records is the most common shape of YAML, and it needed brackets:
+`- {name: build, run: make}`, or two more lines for each record. The `- ` before a name
+had no meaning; now it has one. No tree stops being writable.
+
+**What it costs:** texts written before change. `- a: 1` with or without lines below it
+changes its tree without an error; `- g:` with its value one level deeper than the `-`
+becomes `nested-none`.
+
+## `- - a` is a list in a list
+
+2026-12-07
+
+What follows `- ` may be another `- `, which has its place at its column as an object
+has. `- - a` is `[[a]]`, and `- -` is an error, as a `-` with nothing after it is
+anywhere. The strings are written `- "- a"` and `- "-"`.
+
+This takes back "Only the first `- ` of a line makes a list object" of 2026-12-04.
+Inside `[`, on one line and over lines, a `- ` stays text.
+
+**Why:** the rule for `- name` gives it with no word added, and YAML reads it so. As a
+string it differed from YAML without an error.
+
+## A closing line may be at any column
+
+2026-12-07
+
+A multi-line value ends at the first line that is whitespace and then only `"`. Every
+line of the value starts with the whitespace of that line, which is removed. Brackets
+over lines end at a line with only `]` or `}`. Neither closing line has to be at a
+given column, and the lines inside may be shallower than the line that opened them.
+Inside brackets over lines, the objects outside are not looked at.
+
+**Why:** the writer of a file is free. Nothing else can be either line, so its column
+says nothing that is needed. Swift and C# remove the whitespace before the closing
+quotes in the same way; YAML takes the first line, and needs `|2` for a value whose
+first line starts with spaces.
+
+**What is given up:** a multi-line value whose closing line is forgotten goes on to the
+closing line of the next one, and the error comes on a later line. Before, a line with
+too few tabs stopped it at once.
+
+## `|` and `>` of YAML are left out
+
+2026-12-07
+
+- `|` is one line shorter than a multi-line value, and `"` and `\` need no escape in it. But
+  its lines end where the indentation goes back, so nothing can be nested in the object
+  after it. There would be two ways to write a multi-line value, one of them without
+  children. A value that is only `|` stays the string `|`.
+- `>` makes line breaks into spaces by three rules. The value is not what is seen.
+- A line that is only `-` stays an error. `- name: value` writes the same tree.
+
+## The writer gives two spaces
+
+2026-12-07
+
+`stringify` indents the lines nested in an object with two spaces more. An object without
+a name whose value is objects, and that is not written in brackets on one line, is written as `- `
+with its first object, and the others below it. Brackets over lines are kept for an
+object that has both a value of objects and children, and inside `[` over lines.
+
+**Why:** `- ` is two columns, so with two spaces every line starts at a multiple of 2.
+Nim, Scala, MoonBit and Prettier use 2; Python, Rust, Kotlin and C# use 4.
+
+## No word for the objects at one column
+
+2026-12-07
+
+SPEC.md had the word "block" for objects that follow each other at one column. It is
+taken out. What it said is said with "place", "nested" and "follows": a line is compared
+with the object of the line before it, and is nested in it, follows it, or follows one of
+the objects it is nested in. An object after `- ` is nested in the list object. The node
+of the tree-sitter grammar for such objects is `nested`.
+
+**Why:** fewer words to keep. The others were already there, and "open" and "closed",
+which said what a parser holds and not what a text is, go with it. In YAML "block" is a
+style, the other one being "flow": a reader who comes from YAML reads another meaning.
+
+**What is given up:** the rule for a shallower line is longer, and the objects of a text,
+which are nested in nothing, are named by themselves.
+
+**Not made one with "nested":** the lines in brackets over lines. They may be shallower
+than the object that opened the brackets, and a nested line is deeper. They are "in the
+brackets". For the limit of 128 they count as nested in that object.
+
+What others do, read on 2026-12-07:
+
+- YAML 1.2.2 and NestedText have no noun for it. YAML says it with parent and sibling
+  nodes; NestedText with "the same indentation level" and "nested object".
+- Python has none either: a stack of indentation levels, and the tokens INDENT and
+  DEDENT.
+- Scala 3 has one: "indentation region".

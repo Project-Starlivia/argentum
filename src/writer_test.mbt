@@ -127,13 +127,13 @@ test "stringify: an object without a name is written after `- `, and one with a 
       #|
     ),
   )
-  // The `- ` before a name is not kept: it is the same object.
+  // `- ` before a name is an object without a name around it.
   inspect(
     @argentum.stringify(@argentum.parse("- a: 1\n- b\n- c!")),
     content=(
-      #|a: 1
+      #|- {a: 1}
       #|- b
-      #|c!
+      #|- {c!}
       #|
     ),
   )
@@ -158,9 +158,9 @@ test "stringify: a string after `- ` that looks like an object is quoted" {
       #|- a b: c
       #|- 9:00
       #|- -x
-      #|- - a
-      #|- -
-      #|- - b: c
+      #|- "- a"
+      #|- "-"
+      #|- "- b: c"
       #|
     ),
   )
@@ -194,24 +194,24 @@ test "stringify: a string after `- ` that looks like an object is quoted" {
     @argentum.stringify(over_lines),
     content=(
       #|l: [
-      #|	"Key: v"
-      #|	"\"a b\": 1"
-      #|	"a-b: 1"
-      #|	"closed !"
-      #|	"done!"
-      #|	"a:"
-      #|	Hello world!
-      #|	a b: c
-      #|	9:00
-      #|	-x
-      #|	- a
-      #|	-
-      #|	- b: c
-      #|	"#x"
-      #|	"]"
-      #|	}
-      #|	]
-      #|	c: 1
+      #|  "Key: v"
+      #|  "\"a b\": 1"
+      #|  "a-b: 1"
+      #|  "closed !"
+      #|  "done!"
+      #|  "a:"
+      #|  Hello world!
+      #|  a b: c
+      #|  9:00
+      #|  -x
+      #|  - a
+      #|  -
+      #|  - b: c
+      #|  "#x"
+      #|  "]"
+      #|  }
+      #|  ]
+      #|  c: 1
       #|
     ),
   )
@@ -319,10 +319,10 @@ test "stringify: null with nothing nested is `name!`, and children are not the v
     content=(
       #|a!
       #|b: null
-      #|	x: 1
+      #|  x: 1
       #|c: {x: 1}
       #|d: v
-      #|	x: 1
+      #|  x: 1
       #|e: {x!}
       #|f: [null]
       #|
@@ -433,12 +433,13 @@ test "stringify: a value is in brackets when the line is at most 80 long" {
     content=(
       #|n: [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
       #|n:
-      #|	- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      #|  - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
       #|p:
-      #|	n: [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+      #|  n:
+      #|    - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
       #|p:
-      #|	n:
-      #|		- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      #|  n:
+      #|    - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
       #|
     ),
   )
@@ -458,9 +459,9 @@ test "stringify: a value that cannot be in brackets is on nested lines" {
     @argentum.stringify(document),
     content=(
       #|q:
-      #|	r: 1
-      #|		s: 1
-      #|	- t
+      #|  r: 1
+      #|    s: 1
+      #|  - t
       #|
     ),
   )
@@ -526,29 +527,27 @@ test "stringify: children nested in a line with a value in brackets, or with a m
     @argentum.stringify(document),
     content=(
       #|a: [x]
-      #|	b: 1
+      #|  b: 1
       #|p: {x: 1}
-      #|	- c
+      #|  - c
       #|l: [
-      #|	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-      #|	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-      #|	]
-      #|	b: 1
-      #|- [
-      #|	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-      #|	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-      #|	]
+      #|  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      #|  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      #|  ]
+      #|  b: 1
+      #|- - aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      #|  - bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
       #|t: "
-      #|	line 1
-      #|	line 2\u{20}
-      #|	"
-      #|	b: 1
+      #|  line 1
+      #|  line 2\u{20}
+      #|  "
+      #|  b: 1
       #|- "
-      #|	line 1
+      #|  line 1
       #|
-      #|	line 3
-      #|	"
-      #|	b: 1
+      #|  line 3
+      #|  "
+      #|  b: 1
       #|
     ),
   )
@@ -599,19 +598,15 @@ test "stringify: a value whose objects have children is in brackets over lines, 
     @argentum.stringify(document),
     content=(
       #|a: {
-      #|	r: 1
-      #|		s: 1
-      #|	}
-      #|	b: 1
-      #|- {
-      #|	r: 1
-      #|		s: 1
-      #|	}
-      #|- [
-      #|	r: 1
-      #|		s: 1
-      #|	t
-      #|	]
+      #|  r: 1
+      #|    s: 1
+      #|  }
+      #|  b: 1
+      #|- r: 1
+      #|    s: 1
+      #|- r: 1
+      #|    s: 1
+      #|  - t
       #|
     ),
   )
@@ -646,7 +641,12 @@ test "stringify: lines and brackets are written up to 128 deep" {
     let deepest : @argentum.Document = [stairs_of(depth)]
     assert_eq(@argentum.parse(@argentum.stringify(deepest)), deepest)
   }
-  inspect(message([stairs_of(257)]), content="lines more than 128 tabs deep")
+  inspect(
+    message([stairs_of(257)]),
+    content=(
+      #|lines nested more than 128 deep
+    ),
+  )
   // The children make the value stay in brackets.
   let in_brackets = fn(depth : Int32) -> @argentum.Document {
     [
@@ -663,7 +663,12 @@ test "stringify: lines and brackets are written up to 128 deep" {
       in_brackets(depth),
     )
   }
-  inspect(message(in_brackets(257)), content="lines more than 128 tabs deep")
+  inspect(
+    message(in_brackets(257)),
+    content=(
+      #|lines nested more than 128 deep
+    ),
+  )
 }
 
 ///|
@@ -753,4 +758,104 @@ test "stringify: a number text is the text of a number a Double does not hold" {
     message([line("a", objects([value_object(Number(Text("1")))]))]),
     content="a number text of a number that a Double holds: 1",
   )
+}
+
+///|
+test "stringify: two spaces for each object a line is nested in" {
+  let document : @argentum.Document = [
+    @argentum.Object::named(
+      "a",
+      Objects([@argentum.Object::named("b", String("c"))]),
+      children=[@argentum.Object::named("d", String("e"))],
+    ),
+    @argentum.Object::named(
+      "f",
+      Objects([
+        @argentum.Object::named("g", String("h"), children=[
+          @argentum.Object::named("i", String("j")),
+        ]),
+      ]),
+    ),
+  ]
+  inspect(
+    @argentum.stringify(document),
+    content="a: {b: c}\n  d: e\nf:\n  g: h\n    i: j\n",
+  )
+}
+
+///|
+test "stringify: a list object that is not on one line starts with its first object" {
+  let long = "x".repeat(50)
+  let document : @argentum.Document = [
+    @argentum.Object::unnamed(
+      Objects([
+        @argentum.Object::named("a", String(long)),
+        @argentum.Object::named("b", String(long)),
+      ]),
+    ),
+  ]
+  inspect(@argentum.stringify(document), content="- a: \{long}\n  b: \{long}\n")
+}
+
+///|
+test "stringify: a list in a list that cannot be on one line" {
+  let inner = @argentum.Object::unnamed(String("a"), children=[
+    @argentum.Object::named("n", String("m")),
+  ])
+  let document : @argentum.Document = [
+    @argentum.Object::unnamed(
+      Objects([inner, @argentum.Object::unnamed(String("b"))]),
+    ),
+  ]
+  inspect(@argentum.stringify(document), content="- - a\n    n: m\n  - b\n")
+}
+
+///|
+test "stringify: a multi-line value is two columns deeper than its object" {
+  let document : @argentum.Document = [
+    @argentum.Object::named("t", String("x\ny")),
+    @argentum.Object::unnamed(
+      Objects([
+        @argentum.Object::named("u", String("x\ny")),
+        @argentum.Object::named("v", String("w".repeat(70))),
+      ]),
+    ),
+  ]
+  inspect(
+    @argentum.stringify(document),
+    content=(
+      #|t: "
+      #|  x
+      #|  y
+      #|  "
+      #|- u: "
+      #|    x
+      #|    y
+      #|    "
+      #|  v: wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+      #|
+    ),
+  )
+}
+
+///|
+test "stringify: inside `[` over lines, an object without a name keeps its brackets" {
+  let record = @argentum.Object::unnamed(
+    Objects([
+      @argentum.Object::named("a", String("b"), children=[
+        @argentum.Object::named("c", String("d")),
+      ]),
+    ]),
+  )
+  let document : @argentum.Document = [
+    @argentum.Object::named("l", Objects([record]), children=[
+      @argentum.Object::named("e", String("f")),
+    ]),
+  ]
+  let written = @argentum.stringify(document)
+  inspect(
+    written,
+    content="l: [\n  {\n    a: b\n      c: d\n    }\n  ]\n  e: f\n",
+  )
+  assert_eq(@argentum.parse(written), document)
 }

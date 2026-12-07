@@ -414,9 +414,9 @@ l:
 	- color: blue
 	- stop!
 	- group:
-		a: 1
+			a: 1
 	- size: large
-		unit: cm
+			unit: cm
 
 ```
 
@@ -431,7 +431,7 @@ l:
 - tags: [a, b]
 - q: " x "
 - sub:
-	- y
+		- y
 
 ```
 
@@ -551,30 +551,30 @@ notae: [argentum, argentum, [fortasse argentum]]
 cochlear: {materia: lignum, numerus: 1, argenteum: false}
 
 factum: "
-	Cochlear meum non est argenteum,
-	sed cochlear ipsum errat.
-	"
-	fons: C:\somnia\heri.ag
-	hora: 3:17
+  Cochlear meum non est argenteum,
+  sed cochlear ipsum errat.
+  "
+  fons: C:\somnia\heri.ag
+  hora: 3:17
 
 factum: Glans argentea non exstat.
-	deinde: Quid ergo erat illud heri?
-		responsum: null
-	deinde: "Noli eam \"glandem\" vocare"
+  deinde: Quid ergo erat illud heri?
+    responsum: null
+  deinde: "Noli eam \"glandem\" vocare"
 
 testes:
-	- luna: {plena: true, irata: true}
-	- felis: Nihil vidit
-		fides: 0
-	# Noli quaerere cur.
-	- cochlear!
+  - luna: {plena: true, irata: true}
+  - felis: Nihil vidit
+    fides: 0
+  # Noli quaerere cur.
+  - cochlear!
 
 agenda:
-	- A luna veniam petere
-	- Lac emere
-	- cras:
-		- Cochleari ignoscere
-		- Glandem reddere
+  - A luna veniam petere
+  - Lac emere
+  - cras:
+      - Cochleari ignoscere
+      - Glandem reddere
 
 ```
 
@@ -611,7 +611,7 @@ agenda:
 - "a b": 1
 - "stop it"!
 - "group 1":
-	a: 1
+		a: 1
 - a-b: 1
 - $ref: x
 - -x: 1
@@ -769,7 +769,7 @@ p: {x: 1}
 - {k: v}
 	e: 3
 - n: [z]
-	f: 4
+		f: 4
 
 ```
 
@@ -792,14 +792,12 @@ a: "\u{1f600}\u{1F600}\u{e9}\u{E9}"
 
 ```
 
-## 076-list-object-dash-in-value
+## 076-list-object-dash-after-dash
 
 ```text
 - - a
-- -
 - - b: c
 - -  d
-- - -
 l:
 	- a
 	- - b
@@ -934,6 +932,244 @@ inf: 1
 
 ```
 
+## 087-spaces-two
+
+```text
+a:
+  b: 1
+  c:
+    d: 2
+
+```
+
+## 088-spaces-any-width
+
+```text
+a:
+ b: 1
+ c:
+        d: 2
+e: 3
+
+```
+
+## 089-child-one-column
+
+```text
+a: 1
+b: 2
+ c: 3
+d: 4
+
+```
+
+## 090-tabs-and-spaces
+
+```text
+a:
+	b: 1
+  c: 2
+ 	d: 3
+
+```
+
+## 091-first-line-indented
+
+```text
+  a: 1
+  b: 2
+    c: 3
+
+```
+
+## 092-comment-any-column
+
+```text
+a:
+     # x
+
+  b: 1
+# y
+  c: [
+ # z
+    d
+
+    ]
+
+```
+
+## 093-multiline-closing-line
+
+```text
+text: "
+    line 1
+  line 2
+  "
+
+```
+
+## 094-multiline-closing-column-0
+
+```text
+a:
+  text: "
+  line 1
+"
+  b: 1
+
+```
+
+## 095-multiline-shallow-lines
+
+```text
+  text: "
+x
+
+y
+"
+
+```
+
+## 096-multiline-children
+
+```text
+text: "
+    x
+    "
+ note: y
+
+```
+
+## 097-multiline-tab-prefix
+
+```text
+a: "
+	x
+	  y
+	"
+
+```
+
+## 098-brackets-closing-any-column
+
+```text
+item: {
+  kind: fruit
+}
+  count: 3
+
+```
+
+## 099-brackets-shallow-lines
+
+```text
+  item: {
+kind: fruit
+  note: sweet
+      }
+    count: 3
+
+```
+
+## 100-brackets-empty
+
+```text
+a: [
+]
+b: {
+    }
+
+```
+
+## 101-list-object-record
+
+```text
+steps:
+  - name: build
+    run: make
+      shell: bash
+  - name: test
+
+```
+
+## 102-list-object-wide-dash
+
+```text
+-   name: build
+    run: make
+
+```
+
+## 103-list-object-children-of-first
+
+```text
+- size: large
+    unit: cm
+  color: red
+
+```
+
+## 104-list-in-list
+
+```text
+- - a
+  - b
+- - c
+
+```
+
+## 105-list-in-list-mixed
+
+```text
+- - a
+  x: 1
+- - - b
+
+```
+
+## 106-list-object-nested-value
+
+```text
+- g:
+    a: 1
+  h!
+
+```
+
+## 107-list-object-multiline
+
+```text
+- text: "
+    x
+    "
+  n: 1
+
+```
+
+## 108-list-object-tab-after-dash
+
+```text
+-	a: 1
+	b: 2
+
+```
+
+## 109-list-object-quoted-dash
+
+```text
+- "- a"
+- "-"
+
+```
+
+## 110-list-object-value-children
+
+```text
+- red
+ shade: dark
+
+```
+
 # invalid
 
 ## 001-control-char
@@ -948,62 +1184,6 @@ b: x[U+0000]y
 
 ```text
 a: x[U+000D]b
-
-```
-
-## 003-indent-space
-
-```text
-  a: 1
-
-```
-
-## 004-indent-space-child
-
-```text
-a:
-  b: 1
-
-```
-
-## 005-indent-space-after-child
-
-```text
-a: x
-	b: 1
-   y
-
-```
-
-## 006-indent-space-after-comment
-
-```text
-a: 1
-# c
-   x
-
-```
-
-## 007-indent-space-aligned-value-line
-
-```text
-a: 1
-   b
-
-```
-
-## 008-indent-deep
-
-```text
-a: 1
-		b: 2
-
-```
-
-## 009-indent-deep-first-line
-
-```text
-	a: 1
 
 ```
 
@@ -1137,14 +1317,6 @@ a!
 
 ```
 
-## 028-list-object-named-nested-after-bang
-
-```text
-- stop!
-	x: 1
-
-```
-
 ## 029-empty-list-object
 
 ```text
@@ -1183,16 +1355,7 @@ a: "
 
 ```
 
-## 038-quote-unclosed-shallow-close
-
-```text
-a: "
-	x
-"
-
-```
-
-## 039-quote-unclosed-shallow-object
+## 039-quote-unclosed-reads-on
 
 ```text
 a: "
@@ -1201,31 +1364,12 @@ b: 1
 
 ```
 
-## 040-quote-unclosed-shallow-comment
+## 040-quote-indent-comment-in-value
 
 ```text
 a: "
 	x
 # c
-	"
-
-```
-
-## 041-quote-unclosed-aligned-with-spaces
-
-```text
-a: "
-   x
-   "
-
-```
-
-## 042-quote-unclosed-nested
-
-```text
-s:
-	a: "
-	x
 	"
 
 ```
@@ -1255,7 +1399,7 @@ a: "
 
 ```
 
-## 046-quote-bare-deeper-close
+## 046-quote-indent-deeper-close
 
 ```text
 a: "
@@ -1789,7 +1933,7 @@ b: {
 
 ```
 
-## 103-brackets-not-closed-before-shallower-line
+## 103-indent-unmatched-shallower-line-in-brackets
 
 ```text
 a: [
@@ -1823,6 +1967,74 @@ a: {
 a: {
 	x: 1
 	]
+
+```
+
+## 107-indent-unmatched
+
+```text
+a:
+  x: 1
+ c: 3
+
+```
+
+## 108-indent-unmatched-top
+
+```text
+  a: 1
+b: 2
+
+```
+
+## 109-indent-unmatched-in-brackets
+
+```text
+a: {
+    x: 1
+  y: 2
+    }
+
+```
+
+## 110-quote-indent
+
+```text
+a: "
+  x
+    "
+
+```
+
+## 111-quote-indent-tab-for-spaces
+
+```text
+a: "
+  x
+	"
+
+```
+
+## 112-empty-list-object-after-dash
+
+```text
+- -
+
+```
+
+## 113-indent-unmatched-under-dash
+
+```text
+-   a: 1
+  b: 2
+
+```
+
+## 114-nested-none-at-the-name
+
+```text
+- g:
+  a: 1
 
 ```
 

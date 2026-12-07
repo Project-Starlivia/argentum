@@ -55,16 +55,20 @@
     ]
   },
   {
-    "name": "n",
     "value": [
       {
-        "value": "z"
-      }
-    ],
-    "children": [
-      {
-        "name": "f",
-        "value": 4
+        "name": "n",
+        "value": [
+          {
+            "value": "z"
+          }
+        ],
+        "children": [
+          {
+            "name": "f",
+            "value": 4
+          }
+        ]
       }
     ]
   }

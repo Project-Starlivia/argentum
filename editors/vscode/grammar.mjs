@@ -9,6 +9,10 @@
 // kept from one line to the next are an open multi-line quoted value, and
 // `[` open over lines with the line of the list that is being read.
 //
+// A column cannot be counted with a regular expression. Where one line has
+// to be deeper than another, it has to start with the whitespace of that
+// line and more: a tab and two spaces are not the same here.
+//
 // It only colors. A line that is not an object, a list object or a comment
 // gets no color, and most errors are not marked.
 
@@ -62,6 +66,9 @@ const NUMBER =
 const scope = name => ({ name: `${name}.argentum` });
 
 const DASH = scope('punctuation.definition.list-object');
+// `- `, and each `- ` after it: `- - a` is a list in a list.
+const DASHES = `-(?:${WS}+-)*`;
+const DASHES_SCOPE = { patterns: [{ match: '-', ...DASH }] };
 const COLON = scope('punctuation.separator.key-value');
 const BANG = scope('keyword.operator.null');
 const PLAIN_NAME = scope('support.type.property-name');
@@ -71,9 +78,9 @@ const QUOTED_NAME = {
 };
 
 // The start of a line that has a name, and the captures of its parts. The
-// tabs are capture 1. `kind` says what the line is:
+// indentation is capture 1. `kind` says what the line is:
 // - 'line': a line that starts with its name;
-// - 'dash': a list object, `- ` and then the name;
+// - 'dash': a list object, `- ` once or more and then the name;
 // - 'list': a line in `[`, read as what follows `- `. It starts where the
 //   pattern before it ended (`\G`), which is the start of the line.
 function named(kind, quoted) {
@@ -81,31 +88,29 @@ function named(kind, quoted) {
     ? (kind === 'line' ? QUOTED_LOOSE : QUOTED_STRICT)
     : (kind === 'line' ? PLAIN_AT_START : PLAIN_AFTER_DASH);
   const start = {
-    line: `^(\\t*)(${name})`,
-    dash: `^(\\t*)(-)${WS}+(${name})`,
-    list: `\\G(\\t*)(${name})`,
+    line: `^(${WS}*)(${name})`,
+    dash: `^(${WS}*)(${DASHES})${WS}+(${name})`,
+    list: `\\G(${WS}*)(${name})`,
   }[kind];
   const captures = kind === 'dash'
-    ? { 2: DASH, 3: quoted ? QUOTED_NAME : PLAIN_NAME }
+    ? { 2: DASHES_SCOPE, 3: quoted ? QUOTED_NAME : PLAIN_NAME }
     : { 2: quoted ? QUOTED_NAME : PLAIN_NAME };
   return { start, captures, next: kind === 'dash' ? 4 : 3 };
 }
 
 // The start of a line that has a value and no name: `- ` for a list object,
-// and nothing for a line in `[`. The tabs are capture 1.
+// and nothing for a line in `[`. The indentation is capture 1.
 const unnamed = kind => kind === 'dash'
-  ? { start: `^(\\t*)(-)${WS}+`, captures: { 2: DASH }, next: 3 }
-  : { start: '\\G(\\t*)', captures: {}, next: 2 };
+  ? { start: `^(${WS}*)(${DASHES})${WS}+`, captures: { 2: DASHES_SCOPE }, next: 3 }
+  : { start: `\\G(${WS}*)`, captures: {}, next: 2 };
 
-// `name: "` and `- "`: the lines that follow belong to the value, up to a
-// `"` one tab deeper than this line. A line that is not blank and has too
-// few tabs ends the value as well: it is an error, and the lines after it
-// are read as lines again.
+// `name: "` and `- "`: the lines that follow belong to the value, up to
+// the first line that is whitespace and then only `"`, at any column.
 function multiLine(begin, beginCaptures) {
   return {
     begin,
     beginCaptures,
-    end: `^(?:\\1\\t(")${END}|(?!\\1\\t|${WS}*$))`,
+    end: `^${WS}*(")${END}`,
     endCaptures: {
       1: {
         name: 'string.quoted.double.multi-line.argentum punctuation.definition.string.end.argentum',
@@ -121,14 +126,13 @@ const OPEN = {
 };
 
 // `name: [` and `- [`: the lines that follow are in the brackets, up to a
-// `]` one tab deeper than this line. A line with too few tabs that is not
-// blank and not a comment ends them as well: it is an error.
+// line with only `]`, at any column.
 function bracketList(begin, beginCaptures) {
   return {
     ...scope('meta.bracket-list'),
     begin,
     beginCaptures,
-    end: `^(?:\\1\\t(\\])${END}|(?!\\1\\t|${WS}*$|\\t*#))`,
+    end: `^${WS}*(\\])${END}`,
     endCaptures: { 1: scope('punctuation.definition.bracket-list.end') },
     patterns: [{ include: '#comment' }, { include: '#list-lines' }],
   };
@@ -178,11 +182,13 @@ function lines(kind) {
 }
 
 // A line in `[`, and the lines nested in it, which are deeper: they are
-// read as lines. Blank lines and comments do not end it. The tabs of the
-// line are capture 1 of `begin`.
+// read as lines. Blank lines and comments do not end it, and the line that
+// closes the brackets does. The indentation of the line is capture 1 of
+// `begin`. The end is looked for on the lines after the first: `\G` is
+// only on that one.
 const listLine = (begin, patterns) => ({
   begin,
-  while: `^(?=\\1\\t|${WS}*$|\\t*#)`,
+  end: `(?!\\G)^(?:(?!\\1${WS}|${WS}*$|${WS}*#)|(?=${WS}*\\]${END}))`,
   patterns: [{ include: '#comment' }, ...patterns, { include: '$self' }],
 });
 
@@ -190,25 +196,25 @@ const listLine = (begin, patterns) => ({
 // that opens a value over lines, is read by a pattern that starts where
 // the line starts (`\G`): it reads no nested line as the line of a list,
 // because that could only be a line the patterns for lines read the same
-// way. A line with any other value is taken from its tabs on, so that `\G`
-// is not at the start of a nested line.
+// way. A line with any other value is taken from its indentation on, so
+// that `\G` is not at the start of a nested line.
 const LINE_WITH_NAME =
   `(?:${QUOTED_STRICT}|${PLAIN_AFTER_DASH})${WS}*(?::(?:${WS}|$)|!${END})`;
 const listLines = {
   patterns: [
-    listLine(`^(?=(\\t*)(?:${LINE_WITH_NAME}|["\\[]${END}))`, lines('list')),
-    listLine(`^(\\t*)(?=${NW})`, [{ include: '#line-value' }]),
+    listLine(`^(?=(${WS}*)(?:${LINE_WITH_NAME}|["\\[]${END}))`, lines('list')),
+    listLine(`^(${WS}*)(?=${NW})`, [{ include: '#line-value' }]),
   ],
 };
 
 // The `}` that closes `{` over lines: a line with only `}`.
 const closeObjects = {
-  match: `^\\t*(\\})${END}`,
+  match: `^${WS}*(\\})${END}`,
   captures: { 1: scope('punctuation.definition.bracket-objects.end') },
 };
 
 const comment = {
-  match: '^\\t*((#).*)$',
+  match: `^${WS}*((#).*)$`,
   captures: {
     1: scope('comment.line.number-sign'),
     2: scope('punctuation.definition.comment'),

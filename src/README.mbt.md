@@ -67,7 +67,7 @@ pub(all) enum Number {
 The tree holds what is written, not how:
 
 - `[a, b]`, `{x: 1}` and the lines nested in `name:` are the same `Objects`.
-- `- name: a` is the same object as `name: a`.
+- `- name: a` is an object without a name whose value holds `name`: the same as `- {name: a}`.
 - `1`, `1.0` and `1e0` are the same `Double(1)`.
 
 An object can have a value and children:
@@ -77,9 +77,9 @@ An object can have a value and children:
 test "a value and children" {
   let text =
     #|user: alice
-    #|	age: 30
+    #|  age: 30
     #|server:
-    #|	host: localhost
+    #|  host: localhost
     #|
   let document = @argentum.parse(text)
   // `user: alice` has its value on the line, and the line nested in it is a child.
@@ -161,7 +161,7 @@ What is inside an object: the objects of its value, and its children.
 test "inside an object" {
   let text =
     #|tags: [red, blue]
-    #|	note: x
+    #|  note: x
     #|
   let document = @argentum.parse(text)
   guard document[0] is { value: Objects(tags), children: Some(children), .. } else {
@@ -248,7 +248,7 @@ test "write" {
     @argentum.stringify(document),
     content=(
       #|tags: [red, blue]
-      #|name: a
+      #|- {name: a}
       #|
     ),
   )
@@ -289,7 +289,7 @@ test "by hand" {
       #|debug!
       #|tags: [red, "true"]
       #|user: alice
-      #|	age: 30
+      #|  age: 30
       #|
     ),
   )
