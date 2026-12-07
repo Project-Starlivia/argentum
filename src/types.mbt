@@ -7,7 +7,7 @@
 //
 // - children that are empty
 // - a number text that `Number::parse` would not give
-// - lines more than 128 tabs deep
+// - lines nested more than 128 deep
 
 ///|
 /// What a document holds: its objects, in order.

@@ -3,7 +3,7 @@
 
 ///|
 /// How long a line may be for its value to be written in brackets, counted
-/// in UTF-16 code units, with a tab as one.
+/// in UTF-16 code units, with its indentation.
 const MAX_WIDTH : Int32 = 80
 
 ///|
@@ -22,15 +22,18 @@ const MAX_WIDTH : Int32 = 80
 ///   line is at most 80 long: in `[…]` when one of them has no name, and in
 ///   `{…}` when all have one
 /// - when the line would be longer, or one of the objects has children, it
-///   is written on lines nested in `name:`
-/// - where nested lines are not the value, it is written in brackets over
-///   lines instead: the value of an object without a name, and the value of
-///   an object that has children
+///   is written on lines nested in `name:`, and for an object without a name
+///   after `- `: the first object on the line of the `- `, the others below
+///   it
+/// - where neither can be, it is written in brackets over lines: the value
+///   of an object that has children, and of an object without a name inside
+///   `[` over lines
+/// - lines are indented with two spaces for each block they are nested in
 ///
 /// What no text reads back as is an error:
 ///
 /// - children that are empty
-/// - lines more than 128 tabs deep
+/// - lines nested more than 128 deep
 /// - a number text that `Number::parse` would not give
 ///
 /// # Example
@@ -63,7 +66,7 @@ priv enum Place {
 }
 
 ///|
-/// Writes objects, each on its line, `depth` tabs deep.
+/// Writes objects, each on its line, nested `depth` deep.
 fn write_objects(
   out : StringBuilder,
   objects : Array[Object],
@@ -76,18 +79,25 @@ fn write_objects(
 }
 
 ///|
-/// Writes an object and what is nested in it.
+/// Writes an object and what is nested in it. With `on_dash_line`, the
+/// object follows `- ` on a line that is already indented: it is the first
+/// object of a list object.
 fn write_object(
   out : StringBuilder,
   object : Object,
   depth : Int32,
   place : Place,
+  on_dash_line~ : Bool = false,
 ) -> Unit raise WriteError {
   let { name, value, children, } = object
   if children is Some([]) {
     raise WriteError("children with nothing in them")
   }
-  indent(out, depth)
+  if on_dash_line {
+    check_depth_written(depth)
+  } else {
+    indent(out, depth)
+  }
   // What comes before the value: `name: `, `- `, or nothing.
   let head = StringBuilder()
   match name {
@@ -107,9 +117,9 @@ fn write_object(
     }
     (_, Objects(objects), _) => {
       // On one line when it can be and the line is short enough.
-      let width = depth + head.length()
+      let width = 2 * depth + head.length()
       match inline_text(objects) {
-        // Past the last tab a line can have, it cannot be anywhere else.
+        // Past the depth a line can have, it cannot be anywhere else.
         Some(text) if objects.is_empty() ||
           width + text.length() <= MAX_WIDTH ||
           depth >= MAX_NESTING => {
@@ -122,6 +132,19 @@ fn write_object(
           out.write_string(head.trim_end(chars=" ").to_owned())
           out.write_char('\n')
           write_objects(out, objects, depth + 1, Line)
+        }
+        // After `- `, the first object opens the block that is the value.
+        // Inside `[` over lines no `- ` is written, and an object with
+        // children needs brackets to say where its value ends.
+        _ if name is None &&
+          children is None &&
+          place is Line &&
+          objects is [first, .. rest] => {
+          out.write_string(head)
+          write_object(out, first, depth + 1, Line, on_dash_line=true)
+          for object in rest {
+            write_object(out, object, depth + 1, Line)
+          }
         }
         _ => {
           out.write_string(head)
@@ -155,7 +178,7 @@ fn write_object(
 
 ///|
 /// Writes objects in brackets over lines, after what is already written of
-/// the line that opens them, which is `depth` tabs deep: `[` when one of
+/// the line that opens them, which is nested `depth` deep: `[` when one of
 /// them has no name, and `{` when all have one.
 fn write_brackets(
   out : StringBuilder,
@@ -193,13 +216,20 @@ fn inline_text(objects : Array[Object]) -> String? {
 }
 
 ///|
-/// Writes the tabs a line starts with. Fails past the depth a line can have.
+/// Writes the spaces a line starts with: two for each block it is nested in.
+/// Fails past the depth a line can have.
 fn indent(out : StringBuilder, depth : Int32) -> Unit raise WriteError {
-  if depth > MAX_NESTING {
-    raise WriteError("lines more than \{MAX_NESTING} tabs deep")
-  }
+  check_depth_written(depth)
   for _ in 0..<depth {
-    out.write_char('\t')
+    out.write_string("  ")
+  }
+}
+
+///|
+/// Fails past the depth a line can have.
+fn check_depth_written(depth : Int32) -> Unit raise WriteError {
+  if depth > MAX_NESTING {
+    raise WriteError("lines nested more than \{MAX_NESTING} deep")
   }
 }
 
