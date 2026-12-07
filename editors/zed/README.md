@@ -10,6 +10,14 @@ The grammar is [tree-sitter-argentum](../../tree-sitter-argentum), in this repos
 
 Zed fetches the grammar at the `rev` of `extension.toml` and builds it. It needs `git` for that, and downloads a compiler the first time.
 
+## The file icon
+
+A language extension cannot give its files an icon in Zed. Only an icon theme can.
+So this extension has an icon theme, `Argentum Icons`: the icons of Zed, and the Argentum logo for `.ag` files.
+
+To use it, run `icon theme selector: toggle` from the command palette and choose `Argentum Icons`.
+With another icon theme, `.ag` files have the icon that theme gives to a file it does not know.
+
 ## Changing the grammar
 
 Zed takes the grammar from the commit named by `rev` in `extension.toml`, and the queries from this folder.
