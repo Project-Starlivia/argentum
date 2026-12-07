@@ -98,32 +98,82 @@ fn read_objects(
     if l.column > column {
       raise unmatched(l)
     }
-    all.push(read_line(lines, l, depth))
+    all.push(read_item(lines, l, l.indent, l.column, depth))
   }
   all
 }
 
 ///|
-/// Takes the line `l`, which is the next one, and reads the object on it,
-/// with what is nested in it.
-fn read_line(lines : Lines, l : Line, depth : Int32) -> Object raise ParseError {
-  match read_kind(l.text, l.indent, l.end, l.number) {
-    Object =>
-      read_named(
-        lines,
-        l,
-        read_name(l.text, l.indent, l.end, l.number),
-        l.column,
-        depth,
-      )
-    ListObject =>
-      read_after_dash(
-        lines,
-        l,
-        after_dash(l.text, l.indent, l.end),
-        l.column,
-        depth,
-      )
+/// Takes the line `l`, which is the next one, and reads the object written
+/// at `l.text[at]`, which is at the column `place`, with what is nested in
+/// it: a list object when a `- ` is there, and an object with a name
+/// otherwise. `depth` is how many blocks the object is nested in.
+///
+/// `- ` followed by an object, or by another `- `, opens a block at the
+/// column where what follows is written. The list object has that block as
+/// its value: what follows, and the lines at its column.
+fn read_item(
+  lines : Lines,
+  l : Line,
+  at : Int32,
+  place : Int32,
+  depth : Int32,
+) -> Object raise ParseError {
+  let s = l.text
+  match read_dash(s, at, l.end) {
+    NoDash =>
+      read_named(lines, l, read_name(s, at, l.end, l.number), place, depth)
+    Alone => raise fail(NothingAfterDash, l.number, at, l.end)
+    ListObject => {
+      let next = after_dash(s, at, l.end)
+      let inner = column_after(s, at + 1, place + 1, next)
+      if read_dash(s, next, l.end) is NoDash {
+        // What follows `- ` is an object only if all of it reads as one.
+        if may_be_object(s, next, l.end) {
+          // The line number is only for the error, which is dropped.
+          try read_name(s, next, l.end, 0) catch {
+            _ => ()
+          } noraise {
+            name => {
+              check_depth(l, at, depth + 1)
+              let first = read_named(lines, l, name, inner, depth + 1)
+              return list_object_of(lines, first, inner, depth + 1)
+            }
+          }
+        }
+        lines.take()
+        let value = read_value(lines, l, next, depth)
+        let children = read_nested(lines, place, depth + 1)
+        { name: None, value, children, }
+      } else {
+        check_depth(l, at, depth + 1)
+        let first = read_item(lines, l, next, inner, depth + 1)
+        list_object_of(lines, first, inner, depth + 1)
+      }
+    }
+  }
+}
+
+///|
+/// The list object whose value is the block at `column`: `first`, which was
+/// written after its `- `, and the objects on the lines at that column.
+fn list_object_of(
+  lines : Lines,
+  first : Object,
+  column : Int32,
+  depth : Int32,
+) -> Object raise ParseError {
+  let block = [first]
+  block.append(read_objects(lines, column, depth))
+  { name: None, value: Objects(block), children: None, }
+}
+
+///|
+/// Fails if a block that the `-` at `l.text[at]` opens would be nested
+/// deeper than a block can be.
+fn check_depth(l : Line, at : Int32, depth : Int32) -> Unit raise ParseError {
+  if depth > MAX_NESTING {
+    raise fail(NestedTooDeep, l.number, at, l.end)
   }
 }
 
@@ -139,29 +189,26 @@ fn check_line(l : Line) -> Unit raise ParseError {
 }
 
 ///|
-/// Takes the line `l`, which is the next one, and reads what starts at
-/// `l.text[at]` as what follows `- `: an object if all of it reads as one,
-/// and a value otherwise. What is nested in the line is read with it.
-/// `place` is the column the object is nested from.
-fn read_after_dash(
+/// Takes the line `l`, which is the next one inside `[` over lines, and
+/// reads it: an object if all of it reads as one, and a value otherwise.
+/// A `- ` is text here. What is nested in the line is read with it.
+fn read_list_line(
   lines : Lines,
   l : Line,
-  at : Int32,
-  place : Int32,
   depth : Int32,
 ) -> Object raise ParseError {
-  // What follows `- ` is an object only if all of it reads as one.
+  let at = l.indent
   if may_be_object(l.text, at, l.end) {
     // The line number is only for the error, which is dropped.
     try read_name(l.text, at, l.end, 0) catch {
       _ => ()
     } noraise {
-      name => return read_named(lines, l, name, place, depth)
+      name => return read_named(lines, l, name, l.column, depth)
     }
   }
   lines.take()
   let value = read_value(lines, l, at, depth)
-  let children = read_nested(lines, place, depth + 1)
+  let children = read_nested(lines, l.column, depth + 1)
   { name: None, value, children, }
 }
 
@@ -241,7 +288,7 @@ fn read_brackets(
     }
     all.push(
       if list {
-        read_after_dash(lines, l, l.indent, l.column, depth + 1)
+        read_list_line(lines, l, depth + 1)
       } else {
         match read_kind(l.text, l.indent, l.end, l.number) {
           Object =>

@@ -1,0 +1,5 @@
+steps:
+  - name: build
+    run: make
+      shell: bash
+  - name: test

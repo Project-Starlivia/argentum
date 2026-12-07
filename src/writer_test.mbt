@@ -127,13 +127,13 @@ test "stringify: an object without a name is written after `- `, and one with a 
       #|
     ),
   )
-  // The `- ` before a name is not kept: it is the same object.
+  // `- ` before a name is an object without a name around it.
   inspect(
     @argentum.stringify(@argentum.parse("- a: 1\n- b\n- c!")),
     content=(
-      #|a: 1
+      #|- {a: 1}
       #|- b
-      #|c!
+      #|- {c!}
       #|
     ),
   )
@@ -158,9 +158,9 @@ test "stringify: a string after `- ` that looks like an object is quoted" {
       #|- a b: c
       #|- 9:00
       #|- -x
-      #|- - a
-      #|- -
-      #|- - b: c
+      #|- "- a"
+      #|- "-"
+      #|- "- b: c"
       #|
     ),
   )

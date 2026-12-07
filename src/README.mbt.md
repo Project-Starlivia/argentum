@@ -248,7 +248,7 @@ test "write" {
     @argentum.stringify(document),
     content=(
       #|tags: [red, blue]
-      #|name: a
+      #|- {name: a}
       #|
     ),
   )

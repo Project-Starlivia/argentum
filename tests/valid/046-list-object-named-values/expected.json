@@ -1,8 +1,10 @@
 [
   {
-    "name": "text",
-    "value": "a\nb",
-    "children": [
+    "value": [
+      {
+        "name": "text",
+        "value": "a\nb"
+      },
       {
         "name": "note",
         "value": "x"
@@ -10,25 +12,37 @@
     ]
   },
   {
-    "name": "tags",
     "value": [
       {
-        "value": "a"
-      },
-      {
-        "value": "b"
+        "name": "tags",
+        "value": [
+          {
+            "value": "a"
+          },
+          {
+            "value": "b"
+          }
+        ]
       }
     ]
   },
   {
-    "name": "q",
-    "value": " x "
-  },
-  {
-    "name": "sub",
     "value": [
       {
-        "value": "y"
+        "name": "q",
+        "value": " x "
+      }
+    ]
+  },
+  {
+    "value": [
+      {
+        "name": "sub",
+        "value": [
+          {
+            "value": "y"
+          }
+        ]
       }
     ]
   }

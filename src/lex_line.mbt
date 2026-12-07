@@ -146,3 +146,25 @@ fn next_tab_stop(column : Int32) -> Int32 {
 fn unmatched(l : Line) -> ParseError {
   fail(ColumnUnmatched, l.number, 0, l.indent)
 }
+
+///|
+/// The column of `s[to]`, when `s[from]` is at `column` and `s[from:to]` is
+/// whitespace.
+fn column_after(
+  s : StringView,
+  from : Int32,
+  column : Int32,
+  to : Int32,
+) -> Int32 {
+  for i = from, column = column {
+    if i >= to {
+      break column
+    }
+    let next = if s.unsafe_get(i) == '\t' {
+      next_tab_stop(column)
+    } else {
+      column + 1
+    }
+    continue i + 1, next
+  }
+}
