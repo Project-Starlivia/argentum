@@ -116,8 +116,8 @@ A value over several lines is written only this way: a `"` opens it, and a `"` o
 a line of its own closes it.
 
 **Considered instead:** more ways to write it, such as `|` and `''`. The `"` form
-takes at least three lines, the `"` looks odd in a value over several lines, and
-people come with different ways of writing a string that they would like to keep.
+takes at least three lines, a `"` in the text has to be written `\"` on every line,
+and people come with different ways of writing a string that they would like to keep.
 
 **Why not:** the ways to support would have no end: `''`, `` ``` `` and so on.
 There are as many ways to write a string as there are languages and formats. And
