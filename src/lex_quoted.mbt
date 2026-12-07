@@ -1,8 +1,6 @@
 // The inside of quotes, and its escapes: reading them, and writing them.
 
 ///|
-/// Writes a line of a multi-line value, without the `tabs` units of
-/// whitespace it starts with, and with its escapes read.|
 /// The index of the `"` that closes the quotes opened at `s[from]`, or `end`
 /// if nothing closes them.
 fn closing_quote(s : StringView, from : Int32, end : Int32) -> Int32 {

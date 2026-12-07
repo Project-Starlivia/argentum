@@ -105,8 +105,8 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
     NestedTooDeep =>
       (
         IndentLimit,
-        "nested more than {MAX_NESTING} deep",
-        Some("lines can be nested at most {MAX_NESTING} deep"),
+        "nested more than \{MAX_NESTING} deep",
+        Some("lines can be nested at most \{MAX_NESTING} deep"),
       )
     ColumnUnmatched =>
       (

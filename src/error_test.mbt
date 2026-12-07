@@ -1097,3 +1097,10 @@ test "error: `- ` on one line is nested at most 128 deep" {
   assert_true(@argentum.parse("- ".repeat(129) + "a") is [_])
   assert_eq(line_and_code("- ".repeat(130) + "a"), (1, "indent-limit"))
 }
+
+///|
+test "error: indent-limit says what the limit is" {
+  let found = diagnostic("- ".repeat(130) + "a")
+  assert_eq(found.message, "nested more than 128 deep")
+  assert_eq(found.help, Some("lines can be nested at most 128 deep"))
+}
