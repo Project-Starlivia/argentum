@@ -12,12 +12,10 @@ priv enum ErrorKind {
   NotACharacter(Int32)
   // empty-list-object
   NothingAfterDash
-  // indent-deep
-  TabsTooDeep(Int32)
   // indent-limit
-  TooManyTabs
-  // indent-space
-  SpaceIndent
+  NestedTooDeep
+  // indent-unmatched
+  ColumnUnmatched
   // inline-bracket
   BracketInInlineListValue(String)
   BracketInInlineObjectsValue(String)
@@ -59,10 +57,11 @@ priv enum ErrorKind {
   NothingAfterBackslash
   NotUnicodeEscape
   UnknownEscape(String)
+  // quote-indent
+  ValueLineIndent
   // quote-unclosed
   ClosingQuoteEscaped
   MultilineNotClosedAtEnd
-  MultilineNotClosedBy(Int32)
   NameNotClosed
   QuoteInInlineListNotClosed
   QuoteInInlineObjectsNotClosed
@@ -103,20 +102,20 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
         "nothing after `-`",
         Some("write `- value`; the empty string is `- \"\"`"),
       )
-    TabsTooDeep(tabs) =>
-      (
-        IndentDeep,
-        "\{tabs} tab(s) too deep",
-        Some("a line can be at most one tab deeper than the line before it"),
-      )
-    TooManyTabs =>
+    NestedTooDeep =>
       (
         IndentLimit,
-        "more than \{MAX_NESTING} tabs deep",
-        Some("a line can have at most \{MAX_NESTING} tabs"),
+        "nested more than {MAX_NESTING} deep",
+        Some("lines can be nested at most {MAX_NESTING} deep"),
       )
-    SpaceIndent =>
-      (IndentSpace, "a space in the indentation", Some("indent with tabs"))
+    ColumnUnmatched =>
+      (
+        IndentUnmatched,
+        "no line above starts at this column",
+        Some(
+          "start the line where a line above it starts, or deeper than the line before it",
+        ),
+      )
     BracketInInlineListValue(bracket) =>
       (
         InlineBracket,
@@ -140,9 +139,7 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
       (
         InlineBracket,
         "the `\{open}` is not closed",
-        Some(
-          "close it with a line of only `\{close}`, one tab deeper than the line that opened it",
-        ),
+        Some("close it with a line of only `\{close}`"),
       )
     }
     ListObjectInBraces =>
@@ -294,6 +291,12 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
         "unknown escape `\{escape}`",
         Some("the escapes are `\\\\`, `\\\"`, `\\n`, `\\t`, and `\\u{…}`"),
       )
+    ValueLineIndent =>
+      (
+        QuoteIndent,
+        "the line does not start with the whitespace of the closing line",
+        Some("indent the line as the closing `\"` is indented"),
+      )
     ClosingQuoteEscaped =>
       (
         QuoteUnclosed,
@@ -304,15 +307,7 @@ fn ErrorKind::describe(self : ErrorKind) -> (ErrorCode, String, String?) {
       (
         QuoteUnclosed,
         "the multi-line value is not closed",
-        Some("close it with a line of only `\"`, one tab deeper than this line"),
-      )
-    MultilineNotClosedBy(tabs) =>
-      (
-        QuoteUnclosed,
-        "the multi-line value is not closed",
-        Some(
-          "its lines are at least \{tabs} tab(s) deep, and it ends with a line of only `\"`",
-        ),
+        Some("close it with a line of only `\"`"),
       )
     NameNotClosed =>
       (

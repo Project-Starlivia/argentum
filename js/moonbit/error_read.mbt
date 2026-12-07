@@ -14,9 +14,8 @@ let codes : Array[@argentum.ErrorCode] = [
   AfterBang,
   BadChar,
   EmptyListObject,
-  IndentDeep,
   IndentLimit,
-  IndentSpace,
+  IndentUnmatched,
   InlineBracket,
   InlineEmpty,
   InlineJunk,
@@ -27,6 +26,7 @@ let codes : Array[@argentum.ErrorCode] = [
   NotAnObject,
   QuoteBare,
   QuoteEscape,
+  QuoteIndent,
   QuoteUnclosed,
 ]
 

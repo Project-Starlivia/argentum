@@ -108,35 +108,6 @@ test "error: empty-list-object" {
 }
 
 ///|
-test "error: indent-deep" {
-  // TabsTooDeep
-  inspect(
-    rendered("a:\n\t\t\tb: 1"),
-    content=(
-      #|error[indent-deep]: 2 tab(s) too deep
-      #| --> 2:2
-      #|  |
-      #|2 | 			b: 1
-      #|  | 	^^
-      #|  = help: a line can be at most one tab deeper than the line before it
-      #|
-    ),
-  )
-  inspect(
-    rendered("\ta: 1"),
-    content=(
-      #|error[indent-deep]: 1 tab(s) too deep
-      #| --> 1:1
-      #|  |
-      #|1 | 	a: 1
-      #|  | ^
-      #|  = help: a line can be at most one tab deeper than the line before it
-      #|
-    ),
-  )
-}
-
-///|
 test "error: a line has at most 128 tabs" {
   assert_true(@argentum.parse(stairs(129)) is [_])
   assert_true(is_too_many_tabs(diagnostic(stairs(130))))
@@ -178,47 +149,6 @@ test "error: inline objects are nested at most 128 deep" {
       },
       ..
     },
-  )
-}
-
-///|
-test "error: indent-space" {
-  // SpaceIndent
-  inspect(
-    rendered("a: 1\n  b: 2"),
-    content=(
-      #|error[indent-space]: a space in the indentation
-      #| --> 2:1
-      #|  |
-      #|2 |   b: 2
-      #|  | ^^
-      #|  = help: indent with tabs
-      #|
-    ),
-  )
-  inspect(
-    rendered("x:\n\t  y: 1"),
-    content=(
-      #|error[indent-space]: a space in the indentation
-      #| --> 2:2
-      #|  |
-      #|2 | 	  y: 1
-      #|  | 	^^
-      #|  = help: indent with tabs
-      #|
-    ),
-  )
-  inspect(
-    rendered("\u{FEFF}  a: 1"),
-    content=(
-      #|error[indent-space]: a space in the indentation
-      #| --> 1:1
-      #|  |
-      #|1 |   a: 1
-      #|  | ^^
-      #|  = help: indent with tabs
-      #|
-    ),
   )
 }
 
@@ -800,20 +730,7 @@ test "error: quote-unclosed" {
       #|  |
       #|2 | a: "
       #|  |    ^
-      #|  = help: close it with a line of only `"`, one tab deeper than this line
-      #|
-    ),
-  )
-  // MultilineNotClosedBy
-  inspect(
-    rendered("a: \"\n\tx\nb: 1"),
-    content=(
-      #|error[quote-unclosed]: the multi-line value is not closed
-      #| --> 3:1
-      #|  |
-      #|3 | b: 1
-      #|  | ^^^^
-      #|  = help: its lines are at least 1 tab(s) deep, and it ends with a line of only `"`
+      #|  = help: close it with a line of only `"`
       #|
     ),
   )
@@ -898,9 +815,9 @@ test "error: the earlier line is reported" {
 ///|
 test "error: shown as one line" {
   inspect(
-    diagnostic("a: 1\n  b: 2"),
+    diagnostic("a:\n  x: 1\n c: 3"),
     content=(
-      #|line 2, column 1: a space in the indentation (indent-space)
+      #|line 3, column 1: no line above starts at this column (indent-unmatched)
     ),
   )
 }
@@ -930,14 +847,10 @@ test "error: an emoji is two columns" {
 }
 
 ///|
-test "error: a jump of more than one tab is indent-deep, whatever the depth" {
+test "parse: a line may be any number of columns deeper than the line before it" {
   assert_true(
-    diagnostic("a:\n" + "\t".repeat(200) + "b: 1")
-    is {
-      code: IndentDeep,
-      span: { start: { line: 2, column: 2, }, end: { line: 2, column: 201, }, },
-      ..
-    },
+    @argentum.parse("a:\n" + "\t".repeat(200) + "b: 1")
+    is [{ name: Some("a"), value: Objects([{ name: Some("b"), .. }]), .. }],
   )
 }
 
@@ -1089,7 +1002,7 @@ test "error: brackets over lines" {
       #|  |
       #|1 | a: {
       #|  |    ^
-      #|  = help: close it with a line of only `}`, one tab deeper than the line that opened it
+      #|  = help: close it with a line of only `}`
       #|
     ),
   )
@@ -1097,12 +1010,12 @@ test "error: brackets over lines" {
   inspect(
     rendered("a: [\n\tx\nb: 1"),
     content=(
-      #|error[inline-bracket]: the `[` is not closed
+      #|error[indent-unmatched]: no line above starts at this column
       #| --> 3:1
       #|  |
       #|3 | b: 1
-      #|  | ^^^^
-      #|  = help: close it with a line of only `]`, one tab deeper than the line that opened it
+      #|  | ^
+      #|  = help: start the line where a line above it starts, or deeper than the line before it
       #|
     ),
   )
@@ -1119,11 +1032,10 @@ test "error: brackets over lines" {
       #|
     ),
   )
-  // The lines after the closing bracket can be one tab deeper than the line
-  // that opened the brackets, and no more.
-  inspect(
-    diagnostic("a: {\n\t}\n\t\tb: 1"),
-    content="line 3, column 2: 1 tab(s) too deep (indent-deep)",
+  // The lines after the closing bracket are nested in the line that opened
+  // the brackets, however deep they are.
+  assert_true(
+    @argentum.parse("a: {\n\t}\n\t\tb: 1") is [{ children: Some([_]), .. }],
   )
 }
 
@@ -1138,4 +1050,43 @@ test "error: one made by hand is shown as one that was read" {
   }
   assert_eq(by_hand, diagnostic(input))
   assert_eq(by_hand.render(input), diagnostic(input).render(input))
+}
+
+///|
+/// The line and the code of the error that reading `text` gives.
+fn line_and_code(text : String) -> (Int32, String) raise {
+  let found = diagnostic(text)
+  (found.line(), found.code.to_string())
+}
+
+///|
+test "error: indent-unmatched" {
+  // ColumnUnmatched
+  assert_eq(line_and_code("a:\n  x: 1\n c: 3"), (3, "indent-unmatched"))
+  assert_eq(line_and_code("  a: 1\nb: 2"), (2, "indent-unmatched"))
+  inspect(
+    rendered("a:\n  x: 1\n c: 3"),
+    content=(
+      #|error[indent-unmatched]: no line above starts at this column
+      #| --> 3:1
+      #|  |
+      #|3 |  c: 3
+      #|  | ^
+      #|  = help: start the line where a line above it starts, or deeper than the line before it
+      #|
+    ),
+  )
+}
+
+///|
+test "error: quote-indent" {
+  // ValueLineIndent
+  assert_eq(line_and_code("a: \"\n  x\n    \""), (2, "quote-indent"))
+  assert_eq(line_and_code("a: \"\n  x\n\t\""), (2, "quote-indent"))
+}
+
+///|
+test "error: what is still open when the text ends is reported where it was opened" {
+  assert_eq(line_and_code("a: 1\nb: \"\n  x"), (2, "quote-unclosed"))
+  assert_eq(line_and_code("a: 1\nb: [\n  x"), (2, "inline-bracket"))
 }

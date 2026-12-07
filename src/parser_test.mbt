@@ -159,3 +159,15 @@ test "parse: half of a surrogate pair is kept as it is" {
   let document = @argentum.parse("a: x" + low + "\n" + high + ": [" + low + "]")
   assert_eq(@argentum.parse(@argentum.stringify(document)), document)
 }
+
+///|
+test "parse: CRLF, with a multi-line value closed by its line" {
+  let document = @argentum.parse("a: \"\r\n  x\r\n  \"\r\nb: 1\r\n")
+  assert_true(
+    document
+    is [
+      { name: Some("a"), value: String("x"), children: None, },
+      { name: Some("b"), value: Number(_), children: None, },
+    ],
+  )
+}
