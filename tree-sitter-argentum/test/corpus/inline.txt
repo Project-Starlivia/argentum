@@ -272,11 +272,11 @@ Inline values after a dash, and children under inline values
 ================================================================================
 
 - [y]
-	d: 2
+  d: 2
 - {k: v}
-	- e
+  - e
 - n: [z]
-	f: 4
+  f: 4
 
 --------------------------------------------------------------------------------
 
@@ -301,10 +301,11 @@ Inline values after a dash, and children under inline values
             value: (string))))))
   (list_object
     (object
-      name: (name)
-      value: (inline_list
-        (string))
-      children: (nested
+      value: (nested
+        (object
+          name: (name)
+          value: (inline_list
+            (string)))
         (object
           name: (name)
           value: (number))))))

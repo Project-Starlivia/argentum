@@ -8,9 +8,9 @@ priv struct Lines {
   mut pos : Int32
   /// How many lines have been cut from the text.
   mut number : Int32
-  /// How many tabs the last object or list object had: a line can be at most
-  /// one deeper. -1 before the first line.
-  mut last_depth : Int32
+  /// The bracket that closes the innermost brackets over lines that are open,
+  /// or 0 when none are. A line with only it ends what is in them.
+  mut closer : UInt16
   /// The line last cut from the text: the one `next` took, or the one `peek`
   /// showed. It is measured once, however often it is looked at.
   mut line : Line
@@ -26,9 +26,17 @@ fn Lines::Lines(text : String) -> Lines {
     text,
     pos: start,
     number: 0,
-    last_depth: -1,
+    closer: 0,
     // No line yet: this one is never looked at.
-    line: { text: "", number: 0, end: 0, depth: 0, marks: 0, next: start, },
+    line: {
+      text: "",
+      number: 0,
+      end: 0,
+      indent: 0,
+      column: 0,
+      marks: 0,
+      next: start,
+    },
     waiting: false,
   }
 }
@@ -46,10 +54,16 @@ fn Lines::next(self : Lines) -> Bool raise ParseError {
 }
 
 ///|
-/// Takes the line that `peek` showed: a line `depth` tabs deep.
-fn Lines::take(self : Lines, depth : Int32) -> Unit {
+/// Takes the line that `peek` showed.
+fn Lines::take(self : Lines) -> Unit {
   self.waiting = false
-  self.last_depth = depth
+}
+
+///|
+/// Whether the line `l` closes the innermost brackets over lines that are
+/// open: it has only their closing bracket.
+fn Lines::is_closer(self : Lines, l : Line) -> Bool {
+  self.closer != 0 && l.is_only(self.closer)
 }
 
 ///|

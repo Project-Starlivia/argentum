@@ -22,8 +22,9 @@ To try a change without installing it, open this folder in VS Code and run it wi
 - `.ag` files are the language `argentum`.
 - `#` is the line comment, `[]` and `{}` are brackets, and `"` closes itself.
 - Folding follows the indentation.
-- The line after `name:`, and after a line that opens a value over lines (`name: "`, `name: [`, `name: {`, `- "`, …), is one tab deeper.
-- Indentation is written with tabs (`editor.insertSpaces` is `false` for `argentum`): a space in the indentation is an error in Argentum.
+- The line after `name:`, and after a line that opens a value over lines (`name: "`, `name: [`, `name: {`, `- "`, …), is one step deeper.
+- Indentation is written with two spaces, and a tab is shown two columns wide (`editor.insertSpaces` is `true` and `editor.tabSize` is `2` for `argentum`):
+  it is what a writer gives, and a tab is two columns in Argentum.
 
 ## The grammar
 
@@ -57,7 +58,8 @@ The names are those of the grammars of JSON, YAML and TOML that VS Code has, so 
 ### What the grammar does not see
 
 It only colors. A line that is not an object, a list object or a comment has no color, and no other error is marked, except an escape that is unknown, or that is not a Unicode scalar value.
-It does not look at how deep a line is, apart from the lines of a multi-line quoted value and the lines in `[` over lines.
+It does not look at the column of a line. In `[` over lines, a line is nested in a line of the list when it starts with the whitespace of that line and more:
+where tabs and spaces are mixed, that is not always what the columns say.
 A `}` alone on a line is colored as the bracket that closes `{` over lines, wherever it is.
 
 ## Working on it

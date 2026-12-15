@@ -37,12 +37,12 @@ closed !
 #   ^ property
 #      ^ punctuation.special
 a:
-	b: 1
-	# <- property
-	#^ punctuation.delimiter
-	#  ^ number
-	c! : 2
-	# <- property
-	#^ property
-	#  ^ punctuation.delimiter
-	#    ^ number
+  b: 1
+  # <- property
+  #^ punctuation.delimiter
+  #  ^ number
+  c! : 2
+  # <- property
+  #^ property
+  #  ^ punctuation.delimiter
+  #    ^ number

@@ -20,30 +20,30 @@ notae: [argentum, argentum, [fortasse argentum]]
 cochlear: {materia: lignum, numerus: 1, argenteum: false}
 
 factum: "
-	Cochlear meum non est argenteum,
-	sed cochlear ipsum errat.
-	"
-	fons: C:\somnia\heri.ag
-	hora: 3:17
+  Cochlear meum non est argenteum,
+  sed cochlear ipsum errat.
+  "
+  fons: C:\somnia\heri.ag
+  hora: 3:17
 
 factum: Glans argentea non exstat.
-	deinde: Quid ergo erat illud heri?
-		responsum: null
-	deinde: "Noli eam \"glandem\" vocare"
+  deinde: Quid ergo erat illud heri?
+    responsum: null
+  deinde: "Noli eam \"glandem\" vocare"
 
 testes:
-	- luna: {plena: true, irata: true}
-	- felis: Nihil vidit
-		fides: 0
-	# Noli quaerere cur.
-	- cochlear!
+  - luna: {plena: true, irata: true}
+  - felis: Nihil vidit
+    fides: 0
+  # Noli quaerere cur.
+  - cochlear!
 
 agenda:
-	- A luna veniam petere
-	- Lac emere
-	- cras:
-		- Cochleari ignoscere
-		- Glandem reddere
+  - A luna veniam petere
+  - Lac emere
+  - cras:
+      - Cochleari ignoscere
+      - Glandem reddere
 ```
 
 ## `{name}: {value}`
@@ -81,13 +81,13 @@ owner: null
 
 ```
 text: "
-	line 1
-	\"line 2\"
-	"
+  line 1
+  \"line 2\"
+  "
 ```
 
 - Wrap the lines in lines that contain only `"`.
-- The lines inside are one tab deeper than the line that opens them. Tabs and spaces after that tab are part of the value.
+- The lines inside start with the whitespace that the closing `"` line starts with. It is removed; what comes after it is part of the value.
 - It is quoted, so the escapes apply.
 - Children come after the closing `"`.
 
@@ -95,13 +95,19 @@ text: "
 
 ```
 tags:
-	- red
-	- blue
-	- color: green
+  - red
+  - blue
+steps:
+  - name: build
+    run: make
+  - name: test
 ```
 
-- Write lines that start with `- `, one after another.
-- After `- ` comes a value, or `name: value`, `name:`, or `name!`.
+- Write lines that start with `- `, one after another. Each is an object without a name.
+- After `- ` comes a value.
+- Or an object comes after it: `name: value`, `name:`, or `name!`. Then that object, and the lines below it that start
+  where it starts, are the value. `steps` has two objects without a name; the first holds `name` and `run`.
+- `- - a` is a list in a list.
 - Lines with `- ` and lines without it can follow each other.
 
 ##### inline list
@@ -111,8 +117,7 @@ tags: [red, blue]
 matrix: [[1, 2], [3, 4]]
 ```
 
-- One line that starts with `[` and ends with `]`. What would follow `- ` on each line is separated by `,`:
-  a value, or `name: value` or `name!`.
+- One line that starts with `[` and ends with `]`. Inside are values, `name: value` or `name!`, separated by `,`.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
 - The same value as `- ` lines nested in `tags:`, one for each.
 - Quote a value that looks like `name: value`: `["todo: buy milk"]`.
@@ -122,26 +127,29 @@ matrix: [[1, 2], [3, 4]]
 ```
 pos: {x: 1, y: 2}
 steps:
-	- {name: build, run: make}
+  - {name: build, run: make}
 ```
 
 - One line that starts with `{` and ends with `}`. Inside are `name: value` or `name!`, separated by `,`.
 - The same value as the objects nested in `pos:`, one on each line.
 - Quote a value that contains `,`, `[`, `]`, `{`, or `}`.
 - An inline list and inline objects are values: the line can have children nested in it.
-- A value that is only `[` or only `{` opens the brackets over several lines. Each line, one tab deeper, is what a `,`
+- `- {name: build, run: make}` is the same as `- name: build` with `run: make` below `name`.
+- A value that is only `[` or only `{` opens the brackets over several lines. Each line is what a `,`
   would separate, and a line of only `]` or `}` closes them.
 
 ## Nested
 
 ```
 shop:
-	open: 9:00
-	item: apple
-		count: 3
+  open: 9:00
+  item: apple
+    count: 3
 ```
 
-- Indentation is tabs. A line one tab deeper is nested in the line above it.
+- Indentation is spaces or tabs. A line that starts deeper is nested in the line above it, and lines that start at the
+  same column follow each other. How much deeper does not matter.
+- Two spaces is what a writer gives. A tab counts as two columns.
 - The lines nested in `name: value` are its children.
 - The lines nested in `name:` are its value. There must be some.
 
@@ -174,9 +182,10 @@ A comment cannot start in the middle of a line. In `name: value # x`, the `# x` 
 | Write `!` when there is nothing | ending with `title:` is an error; write `title!` |
 | No comments in the middle of a line | in `name: value # x`, the `# x` is part of the value |
 | Without quotes, symbols are written as is | `path: C:\Users`; quoting it as `"C:\Users"` is an error |
-| Indentation is tabs only | a line indented with spaces is an error |
+| Indentation is spaces or tabs: deeper is nested | a line at a column where no line above starts is an error |
 | A multi-line value is always quoted | a line after `text: line 1` cannot continue the value |
-| In `[…]`, `name: value` has a name | `[color: blue]` is `- color: blue`; for the string, write `["color: blue"]` |
+| In `[…]`, `name: value` has a name | `[color: blue]` holds the object `color`; for the string, write `["color: blue"]` |
+| `- name: value` is an object without a name | `- color: blue` is `[{color: blue}]`; for the object `color` itself, write `color: blue` |
 
 Details: [SPEC.md](SPEC.md).
 

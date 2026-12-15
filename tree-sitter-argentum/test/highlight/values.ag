@@ -27,8 +27,8 @@ y: null
 z: nulls
 #  ^ string
 m: "
-	x\ty
-	"
+  x\ty
+  "
 #^ string
 # a comment
 # <- comment

@@ -95,14 +95,19 @@
               "type": "ALIAS",
               "content": {
                 "type": "SYMBOL",
-                "name": "_dash_with_name"
+                "name": "_dash_with_object"
               },
               "named": false,
               "value": "-"
             },
             {
-              "type": "SYMBOL",
-              "name": "object"
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "object_with_nested"
+              },
+              "named": true,
+              "value": "object"
             }
           ]
         },
@@ -113,7 +118,7 @@
               "type": "ALIAS",
               "content": {
                 "type": "SYMBOL",
-                "name": "_dash_without_name"
+                "name": "_dash_with_value"
               },
               "named": false,
               "value": "-"
@@ -131,81 +136,51 @@
         }
       ]
     },
+    "object_with_nested": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "SYMBOL",
+            "name": "nested"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_dedent"
+        }
+      ]
+    },
     "object_without_name": {
       "type": "SYMBOL",
       "name": "_value_and_children"
     },
     "_value_and_children": {
-      "type": "CHOICE",
+      "type": "SEQ",
       "members": [
         {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "FIELD",
-              "name": "value",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_line_value"
-              }
-            },
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "FIELD",
-                  "name": "children",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_nested"
-                  }
-                },
-                {
-                  "type": "BLANK"
-                }
-              ]
-            }
-          ]
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_line_value"
+          }
         },
         {
-          "type": "SEQ",
+          "type": "CHOICE",
           "members": [
             {
               "type": "FIELD",
-              "name": "value",
+              "name": "children",
               "content": {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "bracket_list"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "bracket_objects"
-                  }
-                ]
+                "type": "SYMBOL",
+                "name": "_nested"
               }
             },
             {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "FIELD",
-                  "name": "children",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "nested"
-                  }
-                },
-                {
-                  "type": "BLANK"
-                }
-              ]
-            },
-            {
-              "type": "SYMBOL",
-              "name": "_dedent"
+              "type": "BLANK"
             }
           ]
         }
@@ -222,10 +197,6 @@
           },
           "named": false,
           "value": "["
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_indent"
         },
         {
           "type": "REPEAT",
@@ -288,10 +259,6 @@
           },
           "named": false,
           "value": "{"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_indent"
         },
         {
           "type": "REPEAT",
@@ -438,6 +405,14 @@
         {
           "type": "SYMBOL",
           "name": "inline_objects"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "bracket_list"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "bracket_objects"
         }
       ]
     },
@@ -888,11 +863,11 @@
     },
     {
       "type": "SYMBOL",
-      "name": "_dash_with_name"
+      "name": "_dash_with_object"
     },
     {
       "type": "SYMBOL",
-      "name": "_dash_without_name"
+      "name": "_dash_with_value"
     },
     {
       "type": "SYMBOL",

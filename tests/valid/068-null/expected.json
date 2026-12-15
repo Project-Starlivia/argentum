@@ -34,7 +34,11 @@
     "value": null
   },
   {
-    "name": "f",
-    "value": null
+    "value": [
+      {
+        "name": "f",
+        "value": null
+      }
+    ]
   }
 ]

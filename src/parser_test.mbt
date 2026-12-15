@@ -32,11 +32,15 @@ test "parse: objects without a name, in brackets and nested, are the same tree" 
 }
 
 ///|
-test "parse: the `- ` before a name changes nothing" {
-  assert_eq(@argentum.parse("- a: 1"), [one("a")])
-  assert_eq(@argentum.parse("- a: 1"), @argentum.parse("a: 1"))
+test "parse: `- ` before a name is an object without a name that holds it" {
+  assert_eq(@argentum.parse("- a: 1"), @argentum.parse("- {a: 1}"))
+  assert_eq(
+    @argentum.parse("- a: 1\n  b: 1"),
+    @argentum.parse("- {a: 1, b: 1}"),
+  )
   assert_eq(@argentum.parse("l: [x: 1]"), @argentum.parse("l: {x: 1}"))
-  assert_eq(@argentum.parse("l:\n\t- x: 1"), @argentum.parse("l:\n\tx: 1"))
+  assert_eq(@argentum.parse("l:\n\t- x: 1"), @argentum.parse("l: [{x: 1}]"))
+  assert_eq(@argentum.parse("- - a\n  - b"), @argentum.parse("- [a, b]"))
 }
 
 ///|
@@ -54,7 +58,7 @@ test "parse: an object in an inline list is read as after `- `" {
     },
   ]
   assert_eq(@argentum.parse("l: [a, x: 1, y!, z: {w: 1}]"), l)
-  assert_eq(@argentum.parse("l:\n\t- a\n\t- x: 1\n\t- y!\n\t- z: {w: 1}"), l)
+  assert_eq(@argentum.parse("l:\n\t- a\n\tx: 1\n\ty!\n\tz: {w: 1}"), l)
   assert_eq(
     @argentum.parse("l: [\"x\": 1, \"y\" !]"),
     @argentum.parse("l: [x: 1, y!]"),
@@ -90,11 +94,11 @@ test "parse: objects with and without a name follow each other, at any depth" {
     one("c"),
     { name: Some("d"), value: Boolean(true), children: None, },
   ]
-  assert_eq(@argentum.parse("a: 1\n- b\n- c: 1\nd: true"), lines)
+  assert_eq(@argentum.parse("a: 1\n- b\nc: 1\nd: true"), lines)
   let nested : @argentum.Document = [
     { name: Some("top"), value: Objects(lines), children: None, },
   ]
-  assert_eq(@argentum.parse("top:\n\ta: 1\n\t- b\n\t- c: 1\n\td: true"), nested)
+  assert_eq(@argentum.parse("top:\n\ta: 1\n\t- b\n\tc: 1\n\td: true"), nested)
 }
 
 ///|
@@ -158,4 +162,16 @@ test "parse: half of a surrogate pair is kept as it is" {
   // Read back from what is written.
   let document = @argentum.parse("a: x" + low + "\n" + high + ": [" + low + "]")
   assert_eq(@argentum.parse(@argentum.stringify(document)), document)
+}
+
+///|
+test "parse: CRLF, with a multi-line value closed by its line" {
+  let document = @argentum.parse("a: \"\r\n  x\r\n  \"\r\nb: 1\r\n")
+  assert_true(
+    document
+    is [
+      { name: Some("a"), value: String("x"), children: None, },
+      { name: Some("b"), value: Number(_), children: None, },
+    ],
+  )
 }

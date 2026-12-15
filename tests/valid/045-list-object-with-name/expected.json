@@ -6,29 +6,45 @@
         "value": "red"
       },
       {
-        "name": "color",
-        "value": "blue"
-      },
-      {
-        "name": "stop",
-        "value": null
-      },
-      {
-        "name": "group",
         "value": [
           {
-            "name": "a",
-            "value": 1
+            "name": "color",
+            "value": "blue"
           }
         ]
       },
       {
-        "name": "size",
-        "value": "large",
-        "children": [
+        "value": [
           {
-            "name": "unit",
-            "value": "cm"
+            "name": "stop",
+            "value": null
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "name": "group",
+            "value": [
+              {
+                "name": "a",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "name": "size",
+            "value": "large",
+            "children": [
+              {
+                "name": "unit",
+                "value": "cm"
+              }
+            ]
           }
         ]
       }

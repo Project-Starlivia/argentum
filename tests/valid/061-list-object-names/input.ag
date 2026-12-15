@@ -4,7 +4,7 @@
 - "a b": 1
 - "stop it"!
 - "group 1":
-	a: 1
+		a: 1
 - a-b: 1
 - $ref: x
 - -x: 1

@@ -1,0 +1,1 @@
+[{"name":"steps","value":[{"value":[{"name":"name","value":"build"},{"name":"run","value":"make","children":[{"name":"shell","value":"bash"}]}]},{"value":[{"name":"name","value":"test"}]}]}]

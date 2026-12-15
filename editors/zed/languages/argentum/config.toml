@@ -2,13 +2,13 @@ name = "Argentum"
 grammar = "argentum"
 path_suffixes = ["ag"]
 line_comments = ["# "]
-hard_tabs = true
-tab_size = 4
+hard_tabs = false
+tab_size = 2
 autoclose_before = ",]}"
 brackets = [
     { start = "[", end = "]", close = true, newline = false },
     { start = "{", end = "}", close = true, newline = false },
     { start = "\"", end = "\"", close = true, newline = false, not_in = ["string", "comment"] },
 ]
-# The line after `name:`, `name: "` and `- "` is one tab deeper.
+# The line after `name:`, `name: "` and `- "` is two spaces deeper.
 increase_indent_pattern = '(:[ \t]*"?[ \t]*$)|(^[ \t]*-[ \t]+"[ \t]*$)'

@@ -80,8 +80,8 @@ test('a quote that is not closed ends with its line', () => {
   ]);
 });
 
-test('what follows `- ` is an object or a value', () => {
-  assert.deepEqual(read('- name: 1\n- "a b"!\n- 9:00\n- "todo: buy milk"\n- a b: 1\n- - a'), [
+test('what follows `- ` is an object, another `- ` or a value', () => {
+  assert.deepEqual(read('- name: 1\n- "a b"!\n- 9:00\n- "todo: buy milk"\n- a b: 1\n- - a\n-\t- k: v\n- -5'), [
     [['-', DASH], ['name', NAME], [':', COLON], ['1', 'constant.numeric']],
     [['-', DASH], ['"a b"', NAME], ['!', 'keyword.operator.null']],
     [['-', DASH], ['9:00', 'string.unquoted']],
@@ -92,18 +92,20 @@ test('what follows `- ` is an object or a value', () => {
       ['"', 'string.quoted.double punctuation.definition.string.end'],
     ],
     [['-', DASH], ['a b: 1', 'string.unquoted']],
-    [['-', DASH], ['- a', 'string.unquoted']],
+    [['-', DASH], ['-', DASH], ['a', 'string.unquoted']],
+    [['-', DASH], ['-', DASH], ['k', NAME], [':', COLON], ['v', 'string.unquoted']],
+    [['-', DASH], ['-5', 'constant.numeric']],
   ]);
 });
 
 test('a multi-line quoted value', () => {
   assert.deepEqual(
-    read('\ta: "\n\t\tname: \\t# no\n\n\t\t\t"\n\t\t"\n\tb: 1'),
+    read('  a: "\n    name: \\t# no\n\n    " x\n"\n  b: 1'),
     [
       [['a', NAME], [':', COLON], ['"', `${MULTI} punctuation.definition.string.begin`]],
-      [['\t\tname: ', MULTI], ['\\t', `${MULTI} constant.character.escape`], ['# no', MULTI]],
+      [['    name: ', MULTI], ['\\t', `${MULTI} constant.character.escape`], ['# no', MULTI]],
       [],
-      [['\t\t\t"', MULTI]],
+      [['    " x', MULTI]],
       [['"', `${MULTI} punctuation.definition.string.end`]],
       [['b', NAME], [':', COLON], ['1', 'constant.numeric']],
     ],
@@ -119,10 +121,11 @@ test('a multi-line quoted value of an object without a name', () => {
   ]);
 });
 
-test('a multi-line quoted value that is not closed ends at a line with too few tabs', () => {
-  assert.deepEqual(read('\ta: "\n\t\ttext\n\tb: 1')[2], [
-    ['b', NAME], [':', COLON], ['1', 'constant.numeric'],
-  ]);
+test('a multi-line quoted value ends only at a line with only `"`, at any column', () => {
+  const lines = read('  a: "\n    text\nb: 1\n      " \nc: 2');
+  assert.deepEqual(lines[2], [['b: 1', MULTI]]);
+  assert.deepEqual(lines[3], [['"', `${MULTI} punctuation.definition.string.end`]]);
+  assert.deepEqual(lines[4], [['c', NAME], [':', COLON], ['2', 'constant.numeric']]);
 });
 
 test('inline objects: each object is read as a name and a value', () => {
@@ -182,7 +185,7 @@ test('an inline list: what is not exactly an object is a value', () => {
 
 test('brackets over lines: a line in `[` is read as what follows `- `', () => {
   const LIST = 'meta.bracket-list';
-  assert.deepEqual(read('a: [\n\t- x\n\t\t- y\n\n\t\t# c\n\t\tk: 1\n\t]\n\tb: 2'), [
+  assert.deepEqual(read('a: [\n  - x\n    - y\n\n    # c\n    k: 1\n  ]\n  b: 2'), [
     [
       ['a', `${LIST} ${NAME}`],
       [':', `${LIST} ${COLON}`],
@@ -202,16 +205,47 @@ test('brackets over lines: a line in `[` is read as what follows `- `', () => {
   ]);
 });
 
-test('brackets over lines: `{`, and brackets that are not closed', () => {
-  const lines = read('a: {\n\tx: 1\n\t}\nb: [\n\tc\nd: 1');
+test('brackets over lines: `{`, and lines shallower than the line that opens them', () => {
+  const LIST = 'meta.bracket-list';
+  const lines = read('  a: {\nx: 1\n      }\n  b: [\nc\nd: 1\n  e\n    ]\n  f');
   assert.deepEqual(lines[0][2], ['{', 'punctuation.definition.bracket-objects.begin']);
   assert.deepEqual(lines[2], [['}', 'punctuation.definition.bracket-objects.end']]);
-  // A line with too few tabs ends the brackets.
-  assert.deepEqual(lines[5], [['d', NAME], [':', COLON], ['1', 'constant.numeric']]);
+  // No line ends the brackets but the one with only `]`.
+  assert.deepEqual(lines[4], [['c', `${LIST} string.unquoted`]]);
+  assert.deepEqual(lines[5], [
+    ['d', `${LIST} ${NAME}`], [':', `${LIST} ${COLON}`], ['1', `${LIST} constant.numeric`],
+  ]);
+  // A line nested in a line of the list is a line like any other: this one
+  // is not an object, and has no color.
+  assert.deepEqual(lines[6], [['  e', LIST]]);
+  assert.deepEqual(lines[7], [[']', `${LIST} punctuation.definition.bracket-list.end`]]);
+  assert.deepEqual(lines[8], [['  f', '']]);
+});
+
+test('brackets over lines inside one another', () => {
+  const LIST = 'meta.bracket-list';
+  const lines = read('a: [\n  x: [\n    1\n      ]\n  y\n  ]\nb: 2');
+  assert.deepEqual(lines[3], [[']', `${LIST} ${LIST} punctuation.definition.bracket-list.end`]]);
+  assert.deepEqual(lines[4], [['y', `${LIST} string.unquoted`]]);
+  assert.deepEqual(lines[5], [[']', `${LIST} punctuation.definition.bracket-list.end`]]);
+  assert.deepEqual(lines[6], [['b', NAME], [':', COLON], ['2', 'constant.numeric']]);
+});
+
+test('indentation is spaces, tabs, or both', () => {
+  for (const indentation of ['  ', '\t', ' \t ', '      ']) {
+    assert.deepEqual(read(`${indentation}a: 1\n${indentation}- b\n${indentation}# c`), [
+      [['a', NAME], [':', COLON], ['1', 'constant.numeric']],
+      [['-', DASH], ['b', 'string.unquoted']],
+      [
+        ['#', 'comment.line.number-sign punctuation.definition.comment'],
+        [' c', 'comment.line.number-sign'],
+      ],
+    ], JSON.stringify(indentation));
+  }
 });
 
 test('a line that is not an object has no color', () => {
-  for (const line of ['a b: 1', 'name:value', '-red', '{a: 1}', ' # no comment']) {
+  for (const line of ['a b: 1', 'name:value', '-red', '{a: 1}']) {
     assert.deepEqual(read(line)[0], [[line, '']], line);
   }
 });

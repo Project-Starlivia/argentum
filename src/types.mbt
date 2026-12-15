@@ -1,13 +1,13 @@
 // The tree a file is read as. It holds what is written, not how: a value in
 // brackets and the same value on nested lines are the same tree, and so are
-// `- name: a` and `name: a`.
+// `- name: a` and `- {name: a}`.
 //
 // The types allow only what can be written, with these exceptions, which
 // `stringify` reports as an error:
 //
 // - children that are empty
 // - a number text that `Number::parse` would not give
-// - lines more than 128 tabs deep
+// - lines nested more than 128 deep
 
 ///|
 /// What a document holds: its objects, in order.
@@ -17,8 +17,8 @@ pub type Document = Array[Object]
 /// An object: `name: value`, `name:`, `name!`, or `- value`.
 #derive(Eq, Debug)
 pub(all) struct Object {
-  /// `None` for `- value`. The `- ` before a name changes nothing:
-  /// `- name: a` is the same object as `name: a`.
+  /// `None` for a list object: `- value`, and `- name: a`, whose value holds
+  /// the object `name`.
   name : String?
   /// What is written on the line. For `name:`, the lines nested in it.
   /// `name!` has the value null.

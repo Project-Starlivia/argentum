@@ -41,9 +41,8 @@ pub(all) enum ErrorCode {
   AfterBang
   BadChar
   EmptyListObject
-  IndentDeep
   IndentLimit
-  IndentSpace
+  IndentUnmatched
   InlineBracket
   InlineEmpty
   InlineJunk
@@ -54,6 +53,7 @@ pub(all) enum ErrorCode {
   NotAnObject
   QuoteBare
   QuoteEscape
+  QuoteIndent
   QuoteUnclosed
 }
 pub fn ErrorCode::to_string(Self) -> String

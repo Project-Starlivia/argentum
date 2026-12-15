@@ -20,7 +20,7 @@ test "named: with children" {
     value: String("alice"),
     children: Some([age]),
   })
-  assert_eq(@argentum.stringify([user]), "user: alice\n\tage: young\n")
+  assert_eq(@argentum.stringify([user]), "user: alice\n  age: young\n")
 }
 
 ///|
@@ -35,5 +35,5 @@ test "unnamed: with children" {
   let x = @argentum.Object::named("x", String("y"))
   let red = @argentum.Object::unnamed(String("red"), children=[x])
   assert_eq(red, { name: None, value: String("red"), children: Some([x]), })
-  assert_eq(@argentum.stringify([red]), "- red\n\tx: y\n")
+  assert_eq(@argentum.stringify([red]), "- red\n  x: y\n")
 }
