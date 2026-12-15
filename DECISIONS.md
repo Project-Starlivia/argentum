@@ -1217,3 +1217,51 @@ What others do, read on 2026-12-07:
 - Python has none either: a stack of indentation levels, and the tokens INDENT and
   DEDENT.
 - Scala 3 has one: "indentation region".
+
+## Nothing gives a value as a string
+
+2026-12-15
+
+A value that was read as a number or as `true` is sometimes wanted as text: a `title`
+that happens to be `1984`. A user of the TypeScript package wrote this for it:
+
+```ts
+const str = (value: AgValue | undefined): string =>
+  Array.isArray(value) ? "" : String(value ?? "");
+```
+
+It is not added to the package, for now.
+
+**Why:** what it does for a number and a boolean is `String(value)`. The rest is three
+choices that no one answer fits: what `null` is, what a value that is not there is
+(and whether `undefined` is taken at all), and what a value that is objects is. And it
+does not give what was written: `1.10` is `"1.1"`, since the tree does not keep the
+writing ([#85](https://github.com/Project-Starlivia/argentum/issues/85)). A number that
+a `number` does not hold is read with `object.exact ?? String(object.value)`.
+
+**What others do:** no reader of a format for JavaScript that was looked at has one:
+yaml, js-yaml, smol-toml, @iarna/toml, kdljs, @bgotink/kdl, jsonc-parser, json5. The
+nearest is `Scalar#toString()` of yaml, which is `String(this.value)`. `_.toString` of
+lodash gives `""` for `null` and `undefined`, and joins an array.
+
+In other languages many have one, most often beside a strict one. All of them give a
+number and a boolean as text, and they do not agree on the rest:
+
+| | strict | as a string | null | not there | objects, lists |
+|---|---|---|---|---|---|
+| Jackson 2 | `textValue()` | `asText()` | `"null"` | `""` | `""` |
+| Jackson 3 | `stringValue()` | `asString()` | `""` | `""` | throws |
+| SwiftyJSON | `.string` | `.stringValue` | `""` | `""` | `""` |
+| gjson | | `String()` | `""` | `""` | the JSON text |
+| viper | | `GetString` | `""` | `""` | `""` |
+| config-rs | | `get_string` | an error | an error | an error |
+| Typesafe Config | | `getString` | throws | throws | throws |
+
+Jackson changed its answer between 2 and 3. serde_json, toml, serde_yaml and kdl-rs
+(`as_str`), nlohmann/json and the `json` package of MoonBit have the strict one only.
+
+The function above is the one of SwiftyJSON and of viper. With it, a value that is not
+there, a null, an empty string and objects cannot be told apart.
+
+This is not closed for good. It is looked at again when a use asks for it, with the
+three choices answered.
